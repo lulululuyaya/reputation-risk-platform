@@ -25,7 +25,7 @@ import { SopDetailPage } from './pages/SopDetailPage';
 import { SopsPage } from './pages/SopsPage';
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage';
 import { WorkOrdersPage } from './pages/WorkOrdersPage';
-import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, pageMetaForLocation, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
+import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sunflower.navigation.sidebarCollapsed.v1';
 
@@ -49,7 +49,6 @@ function PlatformFrame({ children, user, showScope = false, showIdentity = false
       <Sidebar user={user} />
       <section className="workspace-content">
         {showScope ? <ScopeContextBar /> : <div className="scope-context real"><strong>数据源已连接</strong><span>当前为真实接口模式；资源权限由后端接口校验。</span></div>}
-        <WorkspacePageBar />
         <AssistantLauncher />
         <ErrorBoundary key={`${location.pathname}${location.search}`}>{children}</ErrorBoundary>
       </section>
@@ -129,13 +128,6 @@ function SidebarLink({ to, icon, label, active }: { to: string; icon: string; la
 
 function PlannedSidebarItem({ icon, label }: { icon: string; label: string }) {
   return <span className="planned-sidebar-item-tooltip" title="相关页面与接口尚未开放"><button className="sidebar-planned-item" type="button" disabled><b aria-hidden="true">{icon}</b><span>{label}</span><small>规划中</small></button></span>;
-}
-
-function WorkspacePageBar() {
-  const location = useLocation(); const [now, setNow] = useState(new Date());
-  useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 60_000); return () => window.clearInterval(timer); }, []);
-  const page = pageMetaForLocation({ pathname: location.pathname, search: location.search });
-  return <div className="workspace-page-bar"><div><span>{page.section}</span><strong>{page.title}</strong></div><div><time>当前时间 {now.toLocaleString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</time></div></div>;
 }
 
 function PlatformRoutes({ guarded = false }: { guarded?: boolean }) {

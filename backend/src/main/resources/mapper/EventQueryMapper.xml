@@ -51,7 +51,8 @@
 
     <sql id="EventFilters">
         <where>
-            EXISTS (SELECT 1 FROM event_content_relation present_relation
+            e.is_active = 1
+            AND EXISTS (SELECT 1 FROM event_content_relation present_relation
                         WHERE present_relation.event_id = e.id AND present_relation.relation_type_code = 'PRIMARY_CONTENT')
             <if test="keyword != null and keyword != ''">AND (e.event_title LIKE CONCAT('%', #{keyword}, '%') OR e.event_summary LIKE CONCAT('%', #{keyword}, '%'))</if>
             <if test="status != null">AND e.status_code = #{status}</if>
@@ -171,6 +172,12 @@
         <include refid="LatestFormalRiskJoin"/>
         <include refid="EventSentimentJoin"/>
         WHERE e.event_code = #{eventCode}
+    </select>
+
+    <select id="findMergedIntoEventCode" resultType="string">
+        SELECT target.event_code FROM public_opinion_event source
+        JOIN public_opinion_event target ON target.id = source.merged_into_event_id
+        WHERE source.id = #{eventId}
     </select>
 
     <select id="findRepresentative" resultMap="RepresentativeRow">

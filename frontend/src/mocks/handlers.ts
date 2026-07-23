@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { AllowedAction, EventQueryDetail, WorkOrder, WorkOrderFeedbackRequest, WorkOrderRejectionRequest } from '../api/contract';
 import type { OpinionDetail } from '../api/opinions';
 import type { AssistantChatResponse } from '../api/assistant';
+import type { EventTrendPrediction, EventTrendTimeline } from '../api/events';
 import { dashboardOverview, eventContents, eventDetails, setWorkOrderActions, workOrders } from './data';
 import { getActiveMockPersona, type MockPersona } from './identity';
 
@@ -15,6 +16,27 @@ const versionConflict = () => error('VERSION_CONFLICT', '数据已更新，请�
 const stateDenied = () => error('STATE_TRANSITION_NOT_ALLOWED', '当前资源状态不允许执行该操作。', 409);
 
 function deepCopy<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
+const trendDirections: EventTrendPrediction['trendDirection'][] = ['RAPID_RISING', 'SLOW_RISING', 'STABLE', 'DECREASING', 'REBOUNDING'];
+function deterministicTrend(eventId: string): { timeline: EventTrendTimeline; prediction: EventTrendPrediction } {
+  const index = Math.max(0, eventDetails.findIndex((item) => item.eventId === eventId));
+  const direction = trendDirections[index % trendDirections.length];
+  let likeCount = 80 + index * 13; let commentCount = 20 + index * 4; let shareCount = 8 + index * 2; let viewCount = 1800 + index * 220;
+  const points = Array.from({ length: 60 }, (_, hour) => {
+    const phase = direction === 'RAPID_RISING' ? 3 + Math.pow(1.065, hour)
+      : direction === 'SLOW_RISING' ? 5 + hour * .12
+        : direction === 'STABLE' ? 7 + Math.sin(hour / 3) * .3
+          : direction === 'DECREASING' ? 2 + 16 * Math.exp(-hour / 16)
+            : hour < 30 ? 3 + 14 * Math.exp(-hour / 10) : 3 + Math.pow(1.06, hour - 29);
+    likeCount += Math.max(1, Math.round(phase)); commentCount += Math.max(1, Math.round(phase * .38)); shareCount += Math.max(0, Math.round(phase * .2)); viewCount += Math.round(phase * 16);
+    return { time: new Date(Date.UTC(2026, 6, 19, 0, 0, 0) + hour * 3_600_000).toISOString(), likeCount, commentCount, shareCount, viewCount, contentCount: 3 + Math.floor(hour / 18), newContentCount: hour % 18 === 0 ? 1 : 0, platformCount: hour < 20 ? 1 : 2, negativeRatio: Math.min(.86, .42 + hour * .003), mediaCount: hour < 32 ? 0 : 1, kolCount: hour < 42 ? 0 : 1 };
+  });
+  const dataStartTime = points[0].time; const dataEndTime = points.at(-1)!.time;
+  const probability = direction === 'RAPID_RISING' ? .86 : direction === 'REBOUNDING' ? .74 : direction === 'SLOW_RISING' ? .61 : direction === 'STABLE' ? .34 : .18;
+  return {
+    timeline: { eventCode: eventId, dataStartTime, dataEndTime, lastUpdatedAt: dataEndTime, dataCompleteness: .93, points },
+    prediction: { eventCode: eventId, trendDirection: direction, escalationProbability: probability, predictionConfidence: .79, predictionWindowHours: 24, predictedReasons: direction === 'REBOUNDING' ? ['互动增量在回落后连续重新上升', '新增1个传播平台'] : ['最近3小时评论保持连续变化', '时间序列覆盖60个小时'], predictionTime: '2026-07-21T12:15:00.000Z', dataStartTime, dataEndTime, snapshotCount: points.length, ruleVersion: 'trend-rule-mvp-v1', dataCompleteness: .93, insufficientDataReason: null },
+  };
+}
 function relatedDepartmentCodes(event: EventQueryDetail) { return event.primaryDepartment ? [event.primaryDepartment.code] : []; }
 export function canViewEvent(persona: MockPersona, event: EventQueryDetail) {
   return persona.currentUser.dataScope.scopeCode === 'GLOBAL' || relatedDepartmentCodes(event).some((code) => persona.currentUser.dataScope.departmentCodes.includes(code));
@@ -29,6 +51,12 @@ function permittedWorkOrderActions(persona: MockPersona, order: WorkOrder): Allo
   return order.allowedActions.filter((item) => item.code === 'VIEW_DETAIL');
 }
 function scopedWorkOrder(persona: MockPersona, order: WorkOrder): WorkOrder { const copy = deepCopy(order); copy.allowedActions = deepCopy(permittedWorkOrderActions(persona, order)); return copy; }
+function permittedEventActions(persona: MockPersona, event: EventQueryDetail): AllowedAction[] {
+  const roles=persona.currentUser.roles.map(role=>role.roleCode); const early=['NEW','ANALYZED','REVIEW'].includes(event.status); const high=['HIGH','CRITICAL'].includes(event.currentRiskLevel);
+  const permitted=(roles.includes('RISK_REVIEWER')||roles.includes('OPINION_ANALYST')&&!high)&&early&&!workOrders.some(order=>order.eventId===event.eventId);
+  return permitted ? [{ code:'SPLIT_EVENT', enabled:true, requiredInput:['contentCodes','reason','expectedVersion','idempotencyKey'] },{ code:'MERGE_EVENT', enabled:true, requiredInput:['targetEventCode','sourceEventCodes','reason','expectedVersions','idempotencyKey'] }] : [];
+}
+function scopedEvent(persona: MockPersona, event: EventQueryDetail): EventQueryDetail { const copy=deepCopy(event); copy.allowedActions=permittedEventActions(persona,event); return copy; }
 function hasAction(actions: AllowedAction[], code: AllowedAction['code']) { return actions.some((item) => item.code === code && item.enabled); }
 function compareDirection(direction: string | null) { return direction === 'ASC' ? 1 : -1; }
 function eventList(request: Request, persona: MockPersona) {
@@ -185,15 +213,41 @@ export const handlers = [
   http.get('*/api/v1/me', () => HttpResponse.json(envelope(deepCopy(getActiveMockPersona().currentUser)))),
   http.get('*/api/v1/dashboard/overview', () => HttpResponse.json(envelope(dashboardOverview()))),
   http.get('*/api/v1/events', ({ request }) => HttpResponse.json(envelope(eventList(request, getActiveMockPersona())))),
+  http.get('*/api/v1/events/:eventId/metrics/timeline', ({ params }) => {
+    const event = eventDetails.find((item) => item.eventId === params.eventId); if (!event) return notFound();
+    return canViewEvent(getActiveMockPersona(), event) ? HttpResponse.json(envelope(deterministicTrend(event.eventId).timeline)) : forbidden();
+  }),
+  http.get('*/api/v1/events/:eventId/prediction/latest', ({ params }) => {
+    const event = eventDetails.find((item) => item.eventId === params.eventId); if (!event) return notFound();
+    return canViewEvent(getActiveMockPersona(), event) ? HttpResponse.json(envelope(deterministicTrend(event.eventId).prediction)) : forbidden();
+  }),
+  http.post('*/api/v1/events/:eventId/prediction/recalculate', ({ params }) => {
+    const event = eventDetails.find((item) => item.eventId === params.eventId); if (!event) return notFound();
+    const roles = getActiveMockPersona().currentUser.roles.map((role) => role.roleCode);
+    if (!canViewEvent(getActiveMockPersona(), event) || !roles.some((role) => role === 'OPINION_ANALYST' || role === 'RISK_REVIEWER')) return forbidden();
+    return HttpResponse.json(envelope(deterministicTrend(event.eventId).prediction));
+  }),
   http.get('*/api/v1/events/:eventId', ({ params }) => {
     const event = eventDetails.find((item) => item.eventId === params.eventId);
     if (!event) return notFound();
-    return canViewEvent(getActiveMockPersona(), event) ? HttpResponse.json(envelope(deepCopy(event))) : forbidden();
+    return canViewEvent(getActiveMockPersona(), event) ? HttpResponse.json(envelope(scopedEvent(getActiveMockPersona(), event))) : forbidden();
   }),
   http.get('*/api/v1/events/:eventId/contents', ({ params, request }) => {
     const event = eventDetails.find((item) => item.eventId === params.eventId);
     if (!event) return notFound();
     return canViewEvent(getActiveMockPersona(), event) ? HttpResponse.json(envelope(eventContentList(event.eventId, request))) : forbidden();
+  }),
+  http.post('*/api/v1/events/:eventId/split/preview', async ({ params, request }) => {
+    const event=eventDetails.find(item=>item.eventId===params.eventId); const body=await request.json() as { contentCodes?:string[]; expectedVersion?:number }; if(!event)return notFound(); if(!canViewEvent(getActiveMockPersona(),event)||!hasAction(permittedEventActions(getActiveMockPersona(),event),'SPLIT_EVENT'))return forbidden(); if(body.expectedVersion!==event.version)return versionConflict(); const selected=body.contentCodes??[]; const members=eventContents[event.eventId]??[]; const allowed=selected.length>0&&selected.length<members.length&&selected.every(code=>members.some(member=>member.contentId===code)); return HttpResponse.json(envelope({allowed,prohibitedReasons:allowed?[]:['必须选择部分且属于该事件的核心舆情。'],contentCounts:{[event.eventCode]:members.length},expectedContentCount:selected.length,duplicateContentCount:0,businessCategoryConflicts:[],issueCodeConflicts:[],riskConflicts:[],estimatedBusinessCategoryCode:event.businessCategoryCode,estimatedIssueCode:event.issueCode,estimatedCurrentRiskLevel:event.currentRiskLevel,estimatedPotentialRiskLevel:event.potentialRiskLevel,impactHints:['Mock 演示：真实模式由后端事务执行。']}));
+  }),
+  http.post('*/api/v1/events/:eventId/split', async ({ params, request }) => {
+    const event=eventDetails.find(item=>item.eventId===params.eventId); const body=await request.json() as { contentCodes?:string[]; newEventTitle?:string; expectedVersion?:number }; if(!event)return notFound(); if(!canViewEvent(getActiveMockPersona(),event)||!hasAction(permittedEventActions(getActiveMockPersona(),event),'SPLIT_EVENT'))return forbidden(); if(body.expectedVersion!==event.version)return versionConflict(); const selected=new Set(body.contentCodes??[]); const members=eventContents[event.eventId]??[]; if(!selected.size||members.length-selected.size<1||[...selected].some(code=>!members.some(member=>member.contentId===code)))return error('VALIDATION_ERROR','拆分内容选择不合法。',400); const newCode=`EVT-MOCK-SPLIT-${eventDetails.length+1}`; const moved=members.filter(member=>selected.has(member.contentId)); eventContents[event.eventId]=members.filter(member=>!selected.has(member.contentId)); const created:EventQueryDetail={...deepCopy(event),eventId:newCode,eventCode:newCode,title:body.newEventTitle?.trim()||moved[0].title||'人工拆分事件',summary:moved[0].textSummary,fullSummary:moved[0].textSummary,status:'REVIEW',contentCount:moved.length,platforms:[...new Set(moved.map(member=>member.platformCode))],representativeContentId:moved[0].contentId,representativeContent:{contentId:moved[0].contentId,title:moved[0].title,textSummary:moved[0].textSummary,platformCode:moved[0].platformCode,publishedAt:moved[0].publishedAt},memberContentStats:{totalCount:moved.length,primaryContentCount:moved.length,platformCount:new Set(moved.map(member=>member.platformCode)).size,allRelatedContentCount:moved.length,allRelatedPlatformCount:new Set(moved.map(member=>member.platformCode)).size,allRelatedPublisherCount:moved.length},version:0,createdAt:now,updatedAt:now,adjustmentRecords:[]}; eventContents[newCode]=moved; event.contentCount=eventContents[event.eventId].length; event.memberContentStats.totalCount=event.contentCount; event.memberContentStats.primaryContentCount=event.contentCount; event.version+=1; eventDetails.push(created); return HttpResponse.json(envelope({adjustmentRecordCode:`EAR-MOCK-${Date.now()}`,operationType:'SPLIT',targetEventCode:event.eventCode,newEventCodes:[newCode],sourceEventCodes:[event.eventCode],idempotentReplay:false}));
+  }),
+  http.post('*/api/v1/events/merge/preview', async ({ request }) => {
+    const body=await request.json() as { targetEventCode?:string; sourceEventCodes?:string[]; expectedVersions?:Record<string,number> }; const events=[body.targetEventCode,...(body.sourceEventCodes??[])].map(code=>eventDetails.find(item=>item.eventCode===code)).filter((item):item is EventQueryDetail=>Boolean(item)); if(events.length!==(body.sourceEventCodes??[]).length+1)return notFound(); if(events.some(event=>!canViewEvent(getActiveMockPersona(),event)||!hasAction(permittedEventActions(getActiveMockPersona(),event),'MERGE_EVENT')))return forbidden(); if(events.some(event=>body.expectedVersions?.[event.eventCode]!==event.version))return versionConflict(); const count=events.flatMap(event=>eventContents[event.eventId]??[]).length; return HttpResponse.json(envelope({allowed:true,prohibitedReasons:[],contentCounts:Object.fromEntries(events.map(event=>[event.eventCode,(eventContents[event.eventId]??[]).length])),expectedContentCount:count,duplicateContentCount:0,businessCategoryConflicts:[],issueCodeConflicts:[],riskConflicts:[],estimatedBusinessCategoryCode:events[0].businessCategoryCode,estimatedIssueCode:events[0].issueCode,estimatedCurrentRiskLevel:events[0].currentRiskLevel,estimatedPotentialRiskLevel:events[0].potentialRiskLevel,impactHints:['Mock 演示：真实模式由后端事务执行。']}));
+  }),
+  http.post('*/api/v1/events/merge', async ({ request }) => {
+    const body=await request.json() as { targetEventCode?:string; sourceEventCodes?:string[]; expectedVersions?:Record<string,number> }; const target=eventDetails.find(item=>item.eventCode===body.targetEventCode); const sources=(body.sourceEventCodes??[]).map(code=>eventDetails.find(item=>item.eventCode===code)); if(!target||sources.some(item=>!item))return notFound(); const items=[target,...sources as EventQueryDetail[]]; if(items.some(event=>!canViewEvent(getActiveMockPersona(),event)||!hasAction(permittedEventActions(getActiveMockPersona(),event),'MERGE_EVENT')))return forbidden(); if(items.some(event=>body.expectedVersions?.[event.eventCode]!==event.version))return versionConflict(); for(const source of sources as EventQueryDetail[]){eventContents[target.eventId]=[...(eventContents[target.eventId]??[]),...(eventContents[source.eventId]??[])]; eventContents[source.eventId]=[]; source.isActive=false; source.mergedIntoEventCode=target.eventCode; source.version+=1;} target.contentCount=eventContents[target.eventId].length; target.memberContentStats.totalCount=target.contentCount; target.memberContentStats.primaryContentCount=target.contentCount; target.status='REVIEW'; target.version+=1; return HttpResponse.json(envelope({adjustmentRecordCode:`EAR-MOCK-${Date.now()}`,operationType:'MERGE',targetEventCode:target.eventCode,newEventCodes:[],sourceEventCodes:body.sourceEventCodes??[],idempotentReplay:false}));
   }),
   http.get('*/api/v1/opinions/:opinionId', ({ params }) => {
     const result = opinionDetail(String(params.opinionId), getActiveMockPersona());

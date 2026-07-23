@@ -66,7 +66,7 @@ class AssistantChatServiceTest {
         when(tools.getLatestRouting(EVENT_ID)).thenReturn(new AssistantToolResult<>(AssistantTool.GET_LATEST_ROUTING, true, 1, EVENT_ID, null,
                 new AssistantToolData.LatestRouting(true, "ROU-01J0000000000", new AssistantToolData.Department("CREDIT_RISK", "信用风险管理部"),
                         List.of(), List.of(), true, null, false, null, List.of())));
-        when(tools.getEventWorkOrders(EVENT_ID)).thenReturn(workOrders(List.of(new AssistantToolData.WorkOrder("WO-01J0000000000", "处置工单", "PROCESSING",
+        when(tools.getEventWorkOrders(EVENT_ID)).thenReturn(workOrders(List.of(new AssistantToolData.WorkOrder("WO-01J0000000000", "处置工单", "IN_PROGRESS",
                 new AssistantToolData.Department("CREDIT_RISK", "信用风险管理部"), null, null, null, null, null, false, List.of()))));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.success("主责部门尚未确定。"));
 

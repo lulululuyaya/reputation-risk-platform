@@ -8,7 +8,6 @@ import { EmptyState, LoadError, Loading, NoResultsState, RefreshError } from '..
 import { ForbiddenState } from '../components/ForbiddenState';
 import { EventStatusTag, RiskTag } from '../components/StatusTag';
 import { codeLabel, departmentLabel, eventSortFieldLabel, eventStatusLabel, issueDisplayLabel, platformLabel, riskLabel } from '../ui/labels';
-import { pageMetaForLocation } from '../ui/navigation';
 
 const statuses: EventStatusCode[] = ['NEW', 'ANALYZED', 'REVIEW', 'ROUTED', 'PROCESSING', 'OBSERVING', 'CLOSED', 'REOPENED'];
 const risks: RiskLevelCode[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -49,11 +48,10 @@ export function EventsPage() {
   const update = (key: keyof EventListQuery, value: string) => { const next = new URLSearchParams(searchParams); value ? next.set(key, value) : next.delete(key); if (key !== 'pageNo') next.delete('pageNo'); setSearchParams(next); };
   const changePage = (pageNo: number) => update('pageNo', String(pageNo));
   const hasFilters = Boolean(query.keyword || query.status || query.currentRiskLevel || query.potentialRiskLevel || query.businessCategoryCode || query.platformCode || query.publishedFrom || query.publishedTo || query.sentimentScope !== 'NEGATIVE');
-  const presentation = pageMetaForLocation({ pathname: '/events', search: searchParams.toString() ? `?${searchParams.toString()}` : '' });
   if (forbidden) return <main><ForbiddenState /></main>;
   if (authenticationRequired) return <main><Loading /></main>;
   if (error && !result) return <main><LoadError message={error} onRetry={() => void load()} /></main>;
-  return <main><div className="page-heading"><div><p className="eyebrow">事件数据</p><h1>{presentation.title}</h1><p className="muted">{query.status === 'REVIEW' ? '展示待人工复核的事件；复核结论仍以服务端资源权限和状态机为准。' : query.status === 'OBSERVING' ? '展示处于观察跟踪中的事件；不会由前端自动改变事件状态。' : '只读展示已生成的正式事件结果。'}</p></div></div>
+  return <main>
     {refreshError && <RefreshError message={refreshError} onRetry={() => void load()} />}
     <section className="panel filters">
       <label>关键词<input value={query.keyword ?? ''} onChange={(event) => update('keyword', event.target.value)} /></label>

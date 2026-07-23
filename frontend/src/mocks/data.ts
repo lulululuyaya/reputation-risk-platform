@@ -26,6 +26,18 @@ export const eventDetails: EventQueryDetail[] = [
     machineAnalysisSummary: { analysisKey: 'llm-analysis-v1', successfulContentCount: 0, currentRiskLevel: 'LOW', potentialRiskLevel: 'MEDIUM', confidence: null },
     aggregationRuleVersion: 'rule-event-cluster-v1', humanReview: null, createdAt: '2026-07-21T09:20:00.000+08:00',
   },
+  {
+    eventId: 'EVT-0215NY607ZWV7', eventCode: 'EVT-0215NY607ZWV7', title: '账单金额说明争议', summary: '用于人工事件纠正演示的低风险早期事件。', status: 'REVIEW',
+    businessCategoryCode: 'BILLING', businessCategoryName: '账单服务', issueCode: 'INTEREST_FEE', currentRiskLevel: 'LOW', potentialRiskLevel: 'MEDIUM', riskAssessmentSource: 'AGGREGATION_SUMMARY', eventSentiment: 'NEGATIVE', priorityLevel: 'MEDIUM',
+    contentCount: 2, platforms: ['WEIBO', 'ZHIHU'], firstPublishedAt: '2026-07-21T08:20:00.000+08:00', lastPublishedAt: '2026-07-21T09:30:00.000+08:00', representativeContentId: 'OPN-WEIBO-0215NY603ZW5Q', primaryDepartment: null, updatedAt: timestamp, version: 1,
+    fullSummary: '该演示事件未确认路由、未创建工单、未生成知识候选，可由舆情分析人员执行拆分或合并。', representativeContent: { contentId: 'OPN-WEIBO-0215NY603ZW5Q', title: '账单金额与说明不一致', textSummary: '用户认为账单金额与页面说明存在差异。', platformCode: 'WEIBO', publishedAt: '2026-07-21T08:20:00.000+08:00' }, memberContentStats: { totalCount: 2, primaryContentCount: 2, platformCount: 2, allRelatedContentCount: 2, allRelatedPlatformCount: 2, allRelatedPublisherCount: 2 }, machineAnalysisSummary: { analysisKey: 'llm-analysis-v1', successfulContentCount: 2, currentRiskLevel: 'LOW', potentialRiskLevel: 'MEDIUM', confidence: 0.71 }, aggregationRuleVersion: 'rule-event-cluster-v1', humanReview: null, createdAt: '2026-07-21T09:35:00.000+08:00', adjustmentRecords: [],
+  },
+  {
+    eventId: 'EVT-0215NY607ZWV8', eventCode: 'EVT-0215NY607ZWV8', title: '账单规则咨询重复事件', summary: '用于合并演示的重复早期事件。', status: 'ANALYZED',
+    businessCategoryCode: 'BILLING', businessCategoryName: '账单服务', issueCode: 'INTEREST_FEE', currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', riskAssessmentSource: 'AGGREGATION_SUMMARY', eventSentiment: 'NEGATIVE', priorityLevel: 'LOW',
+    contentCount: 1, platforms: ['WEIBO'], firstPublishedAt: '2026-07-21T09:50:00.000+08:00', lastPublishedAt: '2026-07-21T09:50:00.000+08:00', representativeContentId: 'OPN-WEIBO-0215NY603ZW5S', primaryDepartment: null, updatedAt: timestamp, version: 1,
+    fullSummary: '该演示事件可与账单金额说明争议事件合并。', representativeContent: { contentId: 'OPN-WEIBO-0215NY603ZW5S', title: '账单规则看不明白', textSummary: '用户询问账单金额和规则说明。', platformCode: 'WEIBO', publishedAt: '2026-07-21T09:50:00.000+08:00' }, memberContentStats: { totalCount: 1, primaryContentCount: 1, platformCount: 1, allRelatedContentCount: 1, allRelatedPlatformCount: 1, allRelatedPublisherCount: 1 }, machineAnalysisSummary: { analysisKey: 'llm-analysis-v1', successfulContentCount: 1, currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', confidence: 0.68 }, aggregationRuleVersion: 'rule-event-cluster-v1', humanReview: null, createdAt: '2026-07-21T09:55:00.000+08:00', adjustmentRecords: [],
+  },
 ];
 
 export const eventContents: Record<string, EventContent[]> = {
@@ -50,6 +62,13 @@ export const eventContents: Record<string, EventContent[]> = {
       latestAnalysis: null, currentRiskLevel: null, potentialRiskLevel: null, issueCode: null, businessCategoryCode: null,
       relationType: 'PRIMARY_CONTENT', aggregationScore: 0.85, aggregationReasons: ['BUSINESS_CATEGORY_MATCH'], representative: true,
     },
+  ],
+  'EVT-0215NY607ZWV7': [
+    { contentId: 'OPN-WEIBO-0215NY603ZW5Q', title: '账单金额与说明不一致', textSummary: '用户认为账单金额与页面说明存在差异。', platformCode: 'WEIBO', platformNatureCode: 'SOCIAL', publisher: { name: '模拟用户甲', type: 'USER', verified: false, followerCount: 80 }, publishedAt: '2026-07-21T08:20:00.000+08:00', likeCount: 6, favoriteCount: 1, commentCount: 3, repostCount: 1, latestAnalysis: { analysisKey: 'llm-analysis-v1', analysisStatus: 'SUCCESS', relevanceCode: 'RELEVANT', sentimentCode: 'NEGATIVE', businessCategoryCode: 'BILLING', issueCode: 'INTEREST_FEE', currentRiskLevel: 'LOW', potentialRiskLevel: 'MEDIUM', confidence: 0.71 }, currentRiskLevel: 'LOW', potentialRiskLevel: 'MEDIUM', issueCode: 'INTEREST_FEE', businessCategoryCode: 'BILLING', relationType: 'PRIMARY_CONTENT', aggregationScore: 0.86, aggregationReasons: ['DEMO_EARLY_EVENT'], representative: true },
+    { contentId: 'OPN-ZHIHU-0215NY603ZW5R', title: '账单说明需要更清楚', textSummary: '用户建议改善账单规则解释。', platformCode: 'ZHIHU', platformNatureCode: 'SOCIAL', publisher: { name: '模拟用户乙', type: 'USER', verified: false, followerCount: 35 }, publishedAt: '2026-07-21T09:30:00.000+08:00', likeCount: 2, favoriteCount: 0, commentCount: 1, repostCount: 0, latestAnalysis: { analysisKey: 'llm-analysis-v1', analysisStatus: 'SUCCESS', relevanceCode: 'RELEVANT', sentimentCode: 'NEGATIVE', businessCategoryCode: 'BILLING', issueCode: 'INTEREST_FEE', currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', confidence: 0.69 }, currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', issueCode: 'INTEREST_FEE', businessCategoryCode: 'BILLING', relationType: 'PRIMARY_CONTENT', aggregationScore: 0.81, aggregationReasons: ['DEMO_EARLY_EVENT'], representative: false },
+  ],
+  'EVT-0215NY607ZWV8': [
+    { contentId: 'OPN-WEIBO-0215NY603ZW5S', title: '账单规则看不明白', textSummary: '用户询问账单金额和规则说明。', platformCode: 'WEIBO', platformNatureCode: 'SOCIAL', publisher: { name: '模拟用户丙', type: 'USER', verified: false, followerCount: 20 }, publishedAt: '2026-07-21T09:50:00.000+08:00', likeCount: 1, favoriteCount: 0, commentCount: 0, repostCount: 0, latestAnalysis: { analysisKey: 'llm-analysis-v1', analysisStatus: 'SUCCESS', relevanceCode: 'RELEVANT', sentimentCode: 'NEGATIVE', businessCategoryCode: 'BILLING', issueCode: 'INTEREST_FEE', currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', confidence: 0.68 }, currentRiskLevel: 'LOW', potentialRiskLevel: 'LOW', issueCode: 'INTEREST_FEE', businessCategoryCode: 'BILLING', relationType: 'PRIMARY_CONTENT', aggregationScore: 0.79, aggregationReasons: ['DEMO_EARLY_EVENT'], representative: true },
   ],
 };
 

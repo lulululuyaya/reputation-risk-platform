@@ -57,10 +57,12 @@ final class LocalJwtAuthenticationFilter extends OncePerRequestFilter {
             if (!"GET".equals(method)) {
                 String action = parts.length >= 6 ? parts[5] : "";
                 if ("reviews".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "RISK_REVIEWER");
+                else if ("prediction".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "RISK_REVIEWER");
                 else if ("routing".equals(action) || "work-orders".equals(action)) access.requireRole(principal, "OPINION_ANALYST");
                 else if ("observe".equals(action) || "close".equals(action) || "reopen".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "MANAGER");
                 else if ("knowledge-candidates".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "BUSINESS_HANDLER", "CONSUMER_PROTECTION", "BRAND_PR", "MANAGER");
                 else if ("handling-recommendations".equals(action) || "multi-agent-assessments".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "RISK_REVIEWER", "BUSINESS_HANDLER", "CONSUMER_PROTECTION", "BRAND_PR", "LEGAL_COMPLIANCE", "MANAGER");
+                else if ("prediction".equals(action)) access.requireRole(principal, "OPINION_ANALYST", "RISK_REVIEWER", "MANAGER");
                 else access.requireRole(principal, "OPINION_ANALYST", "MANAGER");
             }
         }

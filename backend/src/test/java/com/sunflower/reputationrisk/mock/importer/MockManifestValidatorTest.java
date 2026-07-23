@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MockManifestValidatorTest {
 
     @Test
-    void validatesTheFrozenV1ManifestAndCrossFileBusinessKeys() {
+    void validatesTheFrozenV3ManifestAndCrossFileBusinessKeys() {
         ValidatedMockData data = new MockManifestValidator().validate(Path.of("..", "data", "mock"));
 
         assertThat(data.batchCode()).isEqualTo(MockManifestValidator.DATA_VERSION);

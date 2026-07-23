@@ -157,7 +157,6 @@ const legacyIssueLabels: Record<string, string> = {
 };
 
 const commonCodeLabels: Record<string, string> = {
-  CREATED: '待接单',
   PENDING: '待处理',
   SUCCESS: '成功',
   FAILED: '失败',

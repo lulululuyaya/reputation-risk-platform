@@ -1,10 +1,10 @@
 # Stage C foundation configuration. Credentials and database settings are not used here.
-batch_id=SUNFLOWER_MOCK_DATA_V2
+batch_id=SUNFLOWER_MOCK_DATA_V3
 global_seed=20260720
 baseline_time=2026-07-22 12:00:00.000
 publisher_accounts_per_platform=18
 output_encoding=utf-8
-generator_version=simulation-data-v2
+generator_version=simulation-data-v3
 
 # Optional platform-specific publisher count override:
 # publisher_count.WEIBO=20

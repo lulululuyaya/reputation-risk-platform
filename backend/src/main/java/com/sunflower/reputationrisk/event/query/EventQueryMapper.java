@@ -23,6 +23,7 @@ public interface EventQueryMapper {
 
     /** event_code is the only public EVT-* identifier; database ids never cross this boundary. */
     EventQueryRow findEventByEventCode(@Param("eventCode") String eventCode);
+    String findMergedIntoEventCode(@Param("eventId") long eventId);
     EventRepresentativeRow findRepresentative(@Param("eventId") long eventId);
     EventMemberStatsRow findMemberStats(@Param("eventId") long eventId);
     long countSuccessfulLlmAnalyses(@Param("eventId") long eventId);

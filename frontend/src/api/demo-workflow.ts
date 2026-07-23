@@ -1,12 +1,12 @@
 import { getData, postData } from './client';
-import type { RiskLevelCode } from './contract';
+import type { RiskLevelCode, WorkOrderStatusCode } from './contract';
 
 export interface DemoDepartment { code: string; name: string; }
 export interface DemoRisk { source: 'EVENT_RISK_ASSESSMENT' | 'PROVISIONAL_EVENT_SUMMARY'; label: string; currentRiskLevel: RiskLevelCode; potentialRiskLevel: RiskLevelCode; confidence: number | null; assessmentKey?: string; ruleVersion?: string; }
 export interface DemoReview { reviewId: string; modelCurrentRiskLevel: RiskLevelCode | null; modelPotentialRiskLevel: RiskLevelCode | null; manualCurrentRiskLevel: RiskLevelCode | null; manualPotentialRiskLevel: RiskLevelCode | null; reviewDecision: 'CONFIRMED' | 'MODIFIED' | 'RETURNED'; reviewComment: string | null; reviewer: string; reviewedAt: string; }
 export interface DemoRouting { routingId: string | null; issueCode: string | null; recommendedPrimaryDepartmentCode?: string | null; recommendedPrimaryDepartment: DemoDepartment | null; recommendedAssistDepartments: DemoDepartment[]; recommendedAssistDepartmentCodes?: string[]; finalPrimaryDepartment?: DemoDepartment | null; finalAssistDepartments?: DemoDepartment[]; routeReasons: Array<{ code: string; detail: string }>; manualReviewRequired: boolean; manualConfirmed: boolean; routingRuleVersion: string; operator?: string; createdAt?: string; }
 export type WorkOrderCancellationReasonCode = 'DUPLICATE' | 'CREATED_BY_MISTAKE' | 'EVENT_MERGED' | 'FALSE_POSITIVE' | 'ROUTING_ERROR';
-export interface DemoWorkOrder { workOrderId: string; title: string; primaryDepartment: string; status: 'CREATED' | 'ACCEPTED' | 'PROCESSING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED'; priority: RiskLevelCode; assignee: string | null; handlingRequirement: string | null; createdAt: string; acceptedAt: string | null; completedAt: string | null; updatedAt: string; }
+export interface DemoWorkOrder { workOrderId: string; title: string; primaryDepartment: string; status: WorkOrderStatusCode; priority: RiskLevelCode; assignee: string | null; handlingRequirement: string | null; createdAt: string; acceptedAt: string | null; completedAt: string | null; updatedAt: string; }
 export interface TimelineItem { public_id: string; operation_type: string; operation_summary: string; operator: string; related_public_id: string | null; created_at: string; }
 export interface DemoWorkflow { eventId: string; workflowStatus: string; risk: DemoRisk; latestReview: DemoReview | null; latestRouting: DemoRouting | null; workOrders: DemoWorkOrder[]; demoDefault: { issueCode: string; defaultWorkOrderTitle: string; defaultHandlingRequirement: string } | null; }
 

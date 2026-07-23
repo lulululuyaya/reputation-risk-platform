@@ -2,6 +2,7 @@
 export type RiskLevelCode = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 export type EventStatusCode = 'NEW' | 'ANALYZED' | 'REVIEW' | 'ROUTED' | 'PROCESSING' | 'OBSERVING' | 'CLOSED' | 'REOPENED';
 export type WorkOrderStatusCode = 'DRAFT' | 'ASSIGNED' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'REROUTED' | 'CANCELLED';
+export const workOrderStatusCodes = ['DRAFT', 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'REROUTED', 'CANCELLED'] as const satisfies readonly WorkOrderStatusCode[];
 export type SlaStatusCode = 'ON_TIME' | 'DUE_SOON' | 'OVERDUE' | 'ESCALATED';
 export type RoleCode = 'OPINION_ANALYST' | 'RISK_REVIEWER' | 'CONSUMER_PROTECTION' | 'BRAND_PR' | 'BUSINESS_HANDLER' | 'LEGAL_COMPLIANCE' | 'MANAGER' | 'SYSTEM_ADMIN' | 'TECHNICAL_READONLY';
 export type DataScopeCode = 'GLOBAL' | 'DEPARTMENT_RELATED' | 'OWN_DEPARTMENT' | 'READ_ONLY';
@@ -13,7 +14,8 @@ export type ActionCode =
   | 'ACCEPT_WORK_ORDER' | 'START_WORK_ORDER' | 'SUBMIT_WORK_ORDER_FEEDBACK'
   | 'REJECT_WORK_ORDER' | 'REQUEST_WORK_ORDER_REROUTING' | 'APPROVE_WORK_ORDER_REROUTING'
   | 'CANCEL_WORK_ORDER' | 'ACKNOWLEDGE_SECONDARY_ALERT' | 'RESOLVE_SECONDARY_ALERT'
-  | 'CREATE_RULE_SET' | 'PUBLISH_RULE_SET' | 'MANAGE_USER_ROLES';
+  | 'CREATE_RULE_SET' | 'PUBLISH_RULE_SET' | 'MANAGE_USER_ROLES' | 'SPLIT_EVENT' | 'MERGE_EVENT';
+export type EventAdjustmentActionCode = 'SPLIT_EVENT' | 'MERGE_EVENT';
 
 export interface ApiEnvelope<T> { code: 'SUCCESS'; message: string; traceId: string; timestamp: string; data: T; }
 export interface ErrorEnvelope { code: ErrorCode; message: string; traceId: string; timestamp: string; details?: Array<{ field: string; reasonCode: string; message?: string }>; }
@@ -47,7 +49,12 @@ export interface EventMachineAnalysisSummary {
 export interface EventQueryDetail extends EventQuerySummary {
   fullSummary: string; representativeContent: EventRepresentativeContent; memberContentStats: EventMemberContentStats;
   machineAnalysisSummary: EventMachineAnalysisSummary; aggregationRuleVersion: 'rule-event-cluster-v1'; humanReview: null; createdAt: string;
+  isActive?: boolean; mergedIntoEventCode?: string | null; allowedActions?: AllowedAction[];
+  adjustmentRecords?: EventAdjustmentRecord[];
 }
+export interface EventAdjustmentRecord { adjustmentRecordCode: string; operationType: 'SPLIT' | 'MERGE'; sourceEventCodes: string[]; targetEventCode: string; newEventCodes: string[]; movedContentCount: number; reason: string; operatorUserId: string; operatorRole: string; operatedAt: string; }
+export interface EventAdjustmentPreview { allowed: boolean; prohibitedReasons: string[]; contentCounts: Record<string, number>; expectedContentCount: number; duplicateContentCount: number; businessCategoryConflicts: string[]; issueCodeConflicts: string[]; riskConflicts: string[]; estimatedBusinessCategoryCode: string | null; estimatedIssueCode: string | null; estimatedCurrentRiskLevel: RiskLevelCode | null; estimatedPotentialRiskLevel: RiskLevelCode | null; impactHints: string[]; }
+export interface EventAdjustmentResult { adjustmentRecordCode: string; operationType: 'SPLIT' | 'MERGE'; targetEventCode: string; newEventCodes: string[]; sourceEventCodes: string[]; idempotentReplay: boolean; }
 export interface EventContentPublisher { name: string | null; type: string | null; verified: boolean | null; followerCount: number | null; }
 export interface EventContentAnalysisSummary {
   analysisKey: 'llm-analysis-v1'; analysisStatus: 'SUCCESS'; relevanceCode: string; sentimentCode: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE' | 'MIXED' | 'UNKNOWN';

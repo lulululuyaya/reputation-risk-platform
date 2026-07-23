@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared deterministic configuration and CSV helpers for mock-data V1."""
+"""Shared deterministic configuration and CSV helpers for mock-data V3."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Sequence, Tuple
 
 
-GENERATOR_VERSION = "simulation-data-v2"
+GENERATOR_VERSION = "simulation-data-v3"
 CSV_LINE_TERMINATOR = "\r\n"
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
 
@@ -38,7 +38,7 @@ PLATFORMS: Tuple[PlatformDefinition, ...] = (
     PlatformDefinition(10, "FINANCE_OBSERVER", "财经观察网", "FINANCIAL_VERTICAL_MEDIA"),
 )
 
-# The generator, CSV validator and local importer share these frozen V1
+# The generator, CSV validator and local importer share these frozen V3
 # vocabularies.  Values intentionally follow persisted-code conventions; the
 # Chinese business-topic values are legacy business keys, not display labels.
 PLATFORM_CODES: Tuple[str, ...] = tuple(platform.code for platform in PLATFORMS)
@@ -63,7 +63,7 @@ EVENT_STATUS_CODES: Tuple[str, ...] = (
 
 @dataclass(frozen=True)
 class MockDataConfig:
-    batch_id: str = "SUNFLOWER_MOCK_DATA_V2"
+    batch_id: str = "SUNFLOWER_MOCK_DATA_V3"
     global_seed: int = 20260720
     baseline_time: str = "2026-07-22 12:00:00.000"
     publisher_accounts_per_platform: int = 18

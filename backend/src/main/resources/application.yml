@@ -30,6 +30,24 @@ assistant:
   model-enabled: ${ASSISTANT_MODEL_ENABLED:false}
   knowledge-enabled: ${ASSISTANT_KNOWLEDGE_ENABLED:true}
 
+trend-prediction:
+  enabled: ${TREND_PREDICTION_ENABLED:true}
+  aggregation-cron: ${TREND_PREDICTION_AGGREGATION_CRON:0 5 * * * *}
+  prediction-cron: ${TREND_PREDICTION_PREDICTION_CRON:0 15 * * * *}
+  default-window-hours: ${TREND_PREDICTION_DEFAULT_WINDOW_HOURS:24}
+  minimum-snapshot-count: ${TREND_PREDICTION_MINIMUM_SNAPSHOT_COUNT:3}
+  minimum-span-hours: ${TREND_PREDICTION_MINIMUM_SPAN_HOURS:2}
+  rule-version: ${TREND_PREDICTION_RULE_VERSION:trend-rule-mvp-v1}
+  stable-rate-threshold: ${TREND_PREDICTION_STABLE_RATE_THRESHOLD:0.08}
+  rapid-activity-multiplier: ${TREND_PREDICTION_RAPID_ACTIVITY_MULTIPLIER:1.8}
+  growth-weight: ${TREND_PREDICTION_GROWTH_WEIGHT:1.2}
+  acceleration-weight: ${TREND_PREDICTION_ACCELERATION_WEIGHT:0.9}
+  cross-platform-weight: ${TREND_PREDICTION_CROSS_PLATFORM_WEIGHT:0.8}
+  media-kol-weight: ${TREND_PREDICTION_MEDIA_KOL_WEIGHT:0.7}
+  negative-growth-weight: ${TREND_PREDICTION_NEGATIVE_GROWTH_WEIGHT:0.8}
+  sensitive-risk-weight: ${TREND_PREDICTION_SENSITIVE_RISK_WEIGHT:0.9}
+  probability-intercept: ${TREND_PREDICTION_PROBABILITY_INTERCEPT:-1.7}
+
 # Model gateway settings are available in every runtime profile, but the gateway itself is
 # created only when MODEL_ENABLED=true. This lets local .env.local configuration enable the
 # assistant model without requiring a second Spring profile at launch time.

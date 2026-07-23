@@ -15,9 +15,9 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Validates the immutable SUNFLOWER_MOCK_DATA_V2 manifest and cross-file business keys. */
+/** Validates the immutable SUNFLOWER_MOCK_DATA_V3 manifest and cross-file business keys. */
 public final class MockManifestValidator {
-    public static final String DATA_VERSION = "SUNFLOWER_MOCK_DATA_V2";
+    public static final String DATA_VERSION = "SUNFLOWER_MOCK_DATA_V3";
     public static final List<String> REQUIRED_FILES = List.of(
             "source_platform.csv", "source_account.csv", "raw_public_opinion.csv",
             "public_opinion_comment.csv", "metric_snapshot.csv", "public_opinion_event.csv",
@@ -26,7 +26,10 @@ public final class MockManifestValidator {
     private static final Set<String> EVENT_STATUS_CODES = Set.of(
             "NEW", "ANALYZED", "REVIEW", "ROUTED", "PROCESSING", "OBSERVING", "CLOSED", "REOPENED");
     private static final Pattern PUBLIC_ID = Pattern.compile("^(?:PUB-[A-Z0-9_]+|OPN-[A-Z0-9_]+|CMT-[A-Z0-9_]+|MET-[A-Z0-9_]+|EVT|ECR|CPR|GTL)-[0-9A-HJKMNP-TV-Z]{13}$");
-    private static final List<String> BUSINESS_TEXT_MARKERS = List.of("模拟", "样本", "合成", "测试", "虚构", "评测");
+    private static final List<String> BUSINESS_TEXT_MARKERS = List.of("模拟", "样本", "合成", "测试", "虚构", "评测", "不对应任何真实", "不对应真实");
+    private static final List<Pattern> BUSINESS_TEXT_META_PATTERNS = List.of(
+            Pattern.compile("(?:记录|评论|受理)(?:编号)?[ ：:：-]*[A-Za-z]*-?\\d{2,}"),
+            Pattern.compile("\\b(?:CASE|COMMENT)-\\d+\\b", Pattern.CASE_INSENSITIVE));
 
     private final MockCsvReader csvReader;
 
@@ -220,7 +223,8 @@ public final class MockManifestValidator {
             for (Map<String, String> row : data.get(entry.getKey())) {
                 for (String field : entry.getValue()) {
                     String value = row.getOrDefault(field, "");
-                    if (BUSINESS_TEXT_MARKERS.stream().anyMatch(value::contains)) {
+                    if (BUSINESS_TEXT_MARKERS.stream().anyMatch(value::contains)
+                            || BUSINESS_TEXT_META_PATTERNS.stream().anyMatch(pattern -> pattern.matcher(value).find())) {
                         throw new MockDataValidationException("Business-visible marker in " + entry.getKey() + "." + field);
                     }
                 }

@@ -18,6 +18,8 @@ import com.sunflower.reputationrisk.event.api.EventRepresentativeContentResponse
 import com.sunflower.reputationrisk.event.api.EventSummaryResponse;
 import com.sunflower.reputationrisk.auth.LocalAuthorizationPolicy;
 import com.sunflower.reputationrisk.auth.LocalUser;
+import com.sunflower.reputationrisk.event.adjustment.EventAdjustmentResponse;
+import com.sunflower.reputationrisk.event.adjustment.EventAdjustmentService;
 import com.sunflower.reputationrisk.infrastructure.id.PublicIdCodec;
 import com.sunflower.reputationrisk.opinion.api.PageInfoResponse;
 import org.springframework.beans.factory.ObjectProvider;
@@ -50,11 +52,12 @@ public class EventQueryService {
     private final EventQueryMapper mapper;
     private final ObjectMapper json;
     private final LocalAuthorizationPolicy access;
+    private final EventAdjustmentService adjustments;
 
-    public EventQueryService(EventQueryMapper mapper, ObjectMapper json) { this(mapper, json, (LocalAuthorizationPolicy) null); }
+    public EventQueryService(EventQueryMapper mapper, ObjectMapper json) { this(mapper, json, (LocalAuthorizationPolicy) null, (EventAdjustmentService) null); }
     @Autowired
-    public EventQueryService(EventQueryMapper mapper, ObjectMapper json, ObjectProvider<LocalAuthorizationPolicy> access) { this(mapper, json, access.getIfAvailable()); }
-    private EventQueryService(EventQueryMapper mapper, ObjectMapper json, LocalAuthorizationPolicy access) { this.mapper = mapper; this.json = json; this.access = access; }
+    public EventQueryService(EventQueryMapper mapper, ObjectMapper json, ObjectProvider<LocalAuthorizationPolicy> access, ObjectProvider<EventAdjustmentService> adjustments) { this(mapper, json, access.getIfAvailable(), adjustments.getIfAvailable()); }
+    private EventQueryService(EventQueryMapper mapper, ObjectMapper json, LocalAuthorizationPolicy access, EventAdjustmentService adjustments) { this.mapper = mapper; this.json = json; this.access = access; this.adjustments = adjustments; }
 
     public EventPageResponse list(EventQueryRequest request) {
         validateEventRequest(request);
@@ -89,6 +92,8 @@ public class EventQueryService {
 
     public EventDetailResponse get(String eventId) {
         EventQueryRow event = requireEvent(eventId);
+        String mergedInto = mapper.findMergedIntoEventCode(event.internalEventId());
+        if (mergedInto != null) return mergedDetail(event, mergedInto);
         if (event.contentCount() == null || event.contentCount() < 1) {
             throw new EventDataIntegrityException(eventId, "缺少 PRIMARY_CONTENT 成员或代表内容");
         }
@@ -108,15 +113,16 @@ public class EventQueryService {
                 new EventMemberContentStatsResponse(stats.totalCount(), stats.primaryContentCount(), stats.platformCount(),
                         stats.allRelatedContentCount(), stats.allRelatedPlatformCount(), stats.allRelatedPublisherCount()),
                 new EventMachineAnalysisSummaryResponse(ANALYSIS_KEY, successful, event.currentRiskLevel(), event.potentialRiskLevel(),
-                        decimal(representative.analysisConfidence())), AGGREGATION_KEY, null, time(event.createdAt()));
+                        decimal(representative.analysisConfidence())), AGGREGATION_KEY, null, time(event.createdAt()), true, null, List.of(), List.of());
     }
 
-    public EventDetailResponse get(String eventId, LocalUser user) { requireRead(user, eventId); return get(eventId); }
+    public EventDetailResponse get(String eventId, LocalUser user) { requireRead(user, eventId); EventDetailResponse value=get(eventId); return adjustments==null?value:new EventDetailResponse(value.eventId(),value.eventCode(),value.title(),value.summary(),value.status(),value.businessCategoryCode(),value.businessCategoryName(),value.issueCode(),value.currentRiskLevel(),value.potentialRiskLevel(),value.riskAssessmentSource(),value.eventSentiment(),value.priorityLevel(),value.contentCount(),value.platforms(),value.firstPublishedAt(),value.lastPublishedAt(),value.representativeContentId(),value.primaryDepartment(),value.updatedAt(),value.version(),value.fullSummary(),value.representativeContent(),value.memberContentStats(),value.machineAnalysisSummary(),value.aggregationRuleVersion(),value.humanReview(),value.createdAt(),value.isActive(),value.mergedIntoEventCode(),adjustments.allowedActions(eventId,user),adjustments.records(eventId)); }
 
     public EventContentPageResponse contents(String eventId, int pageNo, int pageSize, String sortBy, String sortDirection) {
         EventQueryRow event = requireEvent(eventId);
         validateContentSort(sortBy, sortDirection);
         long total = mapper.countContents(event.internalEventId());
+        if (total < 1 && mapper.findMergedIntoEventCode(event.internalEventId()) != null) return new EventContentPageResponse(List.of(), page(pageNo,pageSize,0));
         if (total < 1) throw new EventDataIntegrityException(eventId, "缺少 PRIMARY_CONTENT 成员");
         List<EventContentResponse> items = mapper.findContents(event.internalEventId(), sortBy, sortDirection, pageSize, offset(pageNo, pageSize))
                 .stream().map(row -> content(row, event)).toList();
@@ -134,6 +140,11 @@ public class EventQueryService {
         EventQueryRow event = mapper.findEventByEventCode(eventId);
         if (event == null) throw new EventNotFoundException(eventId);
         return event;
+    }
+
+    private EventDetailResponse mergedDetail(EventQueryRow event, String target) {
+        EventSummaryResponse summary=summary(event);
+        return new EventDetailResponse(summary.eventId(),summary.eventCode(),summary.title(),summary.summary(),summary.status(),summary.businessCategoryCode(),summary.businessCategoryName(),summary.issueCode(),summary.currentRiskLevel(),summary.potentialRiskLevel(),summary.riskAssessmentSource(),summary.eventSentiment(),summary.priorityLevel(),0,List.of(),summary.firstPublishedAt(),summary.lastPublishedAt(),null,null,summary.updatedAt(),summary.version(),summary.summary(),null,new EventMemberContentStatsResponse(0,0,0,0,0,0),new EventMachineAnalysisSummaryResponse(ANALYSIS_KEY,0,summary.currentRiskLevel(),summary.potentialRiskLevel(),null),AGGREGATION_KEY,null,time(event.createdAt()),false,target,List.of(),List.of());
     }
 
     private EventSummaryResponse summary(EventQueryRow row) {

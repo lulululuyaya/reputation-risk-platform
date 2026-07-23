@@ -28,6 +28,33 @@ class DemoFastTrackServiceTest {
         assertThat(repo.countSql).noneSatisfy(sql -> assertThat(sql).contains("sop WHERE status='PUBLISHED' AND primary_department=?"));
     }
 
+    @Test
+    void listNormalizesHistoricalAndCanonicalPersistenceValuesAtTheApiBoundary() {
+        StatusCapturingRepository repo = new StatusCapturingRepository();
+        DemoFastTrackService service = new DemoFastTrackService(repo, new DistributedIdGenerator(1), new ObjectMapper());
+
+        Map<String, Object> page = service.workOrders(null, null, null, null, null, null, null, null, 1, 20);
+
+        @SuppressWarnings("unchecked") List<Map<String, Object>> items = (List<Map<String, Object>>) page.get("items");
+        assertThat(items).extracting(item -> item.get("status"))
+                .containsExactly("ASSIGNED", "ASSIGNED", "IN_PROGRESS", "IN_PROGRESS");
+    }
+
+    @Test
+    void listFilterIncludesHistoricalAndCanonicalPersistenceValues() {
+        StatusCapturingRepository repo = new StatusCapturingRepository();
+        DemoFastTrackService service = new DemoFastTrackService(repo, new DistributedIdGenerator(1), new ObjectMapper());
+
+        service.workOrders("ASSIGNED", null, null, null, null, null, null, null, 1, 20);
+        assertThat(repo.requestedStatuses).containsExactly("CREATED", "ASSIGNED");
+
+        service.workOrders("IN_PROGRESS", null, null, null, null, null, null, null, 1, 20);
+        assertThat(repo.requestedStatuses).containsExactly("PROCESSING", "IN_PROGRESS");
+
+        service.workOrders("COMPLETED", null, null, null, null, null, null, null, 1, 20);
+        assertThat(repo.requestedStatuses).containsExactly("COMPLETED");
+    }
+
     private static final class CapturingRepository extends DemoFastTrackRepository {
         private final List<String> countSql = new ArrayList<>();
 
@@ -54,6 +81,34 @@ class DemoFastTrackServiceTest {
         @Override
         public List<Map<String, Object>> recentWorkOrders(String department) {
             return List.of();
+        }
+    }
+
+    private static final class StatusCapturingRepository extends DemoFastTrackRepository {
+        private List<String> requestedStatuses = List.of();
+
+        private StatusCapturingRepository() {
+            super(null);
+        }
+
+        @Override
+        public long workOrderCount(List<String> statuses, String priority, String department, String eventCode, String keyword, String createdFrom, String createdTo) {
+            requestedStatuses = List.copyOf(statuses);
+            return 4;
+        }
+
+        @Override
+        public List<Map<String, Object>> workOrders(List<String> statuses, String priority, String department, String eventCode, String keyword, String createdFrom, String createdTo, String order, int size, long offset) {
+            requestedStatuses = List.copyOf(statuses);
+            return List.of(
+                    row("WO-1", "CREATED"),
+                    row("WO-2", "ASSIGNED"),
+                    row("WO-3", "PROCESSING"),
+                    row("WO-4", "IN_PROGRESS"));
+        }
+
+        private Map<String, Object> row(String id, String status) {
+            return Map.of("public_id", id, "event_code", "EVT-TEST", "event_title", "测试事件", "title", "测试工单", "status", status, "priority", "MEDIUM", "primary_department", "OPERATIONS");
         }
     }
 }

@@ -5,6 +5,7 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 DATA_DIR="$PROJECT_ROOT/data/mock"
+DATA_VERSION="SUNFLOWER_MOCK_DATA_V3"
 DB_NAME="reputation_risk_dev"
 DB_USER="reputation_risk_app"
 LOGIN_PATH="${MYSQL_LOGIN_PATH:-reputation-risk-dev}"
@@ -26,19 +27,8 @@ if [[ "$actual_database" != "$DB_NAME" || "$actual_user" != "${DB_USER}@localhos
 fi
 
 python3 "$PROJECT_ROOT/scripts/mock_data/generate_mock_opinion_data.py" \
-  --output-dir "$DATA_DIR" --replace --verify-repeatability
-
-if command -v rg >/dev/null 2>&1; then
-  marker_matches="$(rg -n -i '模拟|样本|合成|测试|虚构|评测' "$DATA_DIR" --glob '*.csv' || true)"
-else
-  marker_matches="$(grep -R -n -i -E '模拟|样本|合成|测试|虚构|评测' --include='*.csv' "$DATA_DIR" || true)"
-fi
-
-if [[ -n "$marker_matches" ]]; then
-  printf '%s\n' "$marker_matches" >&2
-  echo "Visible text validation failed: a prohibited marker remains in generated CSV data." >&2
-  exit 4
-fi
+    --output-dir "$DATA_DIR" --replace --verify-repeatability
+python3 "$PROJECT_ROOT/scripts/mock_data/validate_mock_opinion_data.py" --output-dir "$DATA_DIR"
 
 run_import() {
   local reset_existing="$1"
@@ -85,14 +75,14 @@ SELECT version, description, success
   FROM flyway_schema_history
  WHERE version IN ('9005', '9006', '9007')
  ORDER BY version;
-SELECT 'publisher_account' AS table_name, COUNT(*) AS row_count FROM publisher_account WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'raw_public_opinion', COUNT(*) FROM raw_public_opinion WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'public_opinion_comment', COUNT(*) FROM public_opinion_comment WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'metric_snapshot', COUNT(*) FROM metric_snapshot WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'public_opinion_event', COUNT(*) FROM public_opinion_event WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'event_content_relation', COUNT(*) FROM event_content_relation WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'content_propagation_relation', COUNT(*) FROM content_propagation_relation WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2'
-UNION ALL SELECT 'mock_ground_truth', COUNT(*) FROM mock_ground_truth WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2';
+SELECT 'publisher_account' AS table_name, COUNT(*) AS row_count FROM publisher_account WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'raw_public_opinion', COUNT(*) FROM raw_public_opinion WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'public_opinion_comment', COUNT(*) FROM public_opinion_comment WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'metric_snapshot', COUNT(*) FROM metric_snapshot WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'public_opinion_event', COUNT(*) FROM public_opinion_event WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'event_content_relation', COUNT(*) FROM event_content_relation WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'content_propagation_relation', COUNT(*) FROM content_propagation_relation WHERE is_simulated=1 AND data_version='$DATA_VERSION'
+UNION ALL SELECT 'mock_ground_truth', COUNT(*) FROM mock_ground_truth WHERE is_simulated=1 AND data_version='$DATA_VERSION';
 SELECT table_name, extra
   FROM information_schema.columns
  WHERE table_schema=DATABASE() AND column_name='id'
@@ -105,11 +95,11 @@ SELECT
   (SELECT COUNT(*) FROM event_content_relation r LEFT JOIN raw_public_opinion o ON o.id=r.content_id WHERE o.id IS NULL) AS relations_without_content,
   (SELECT COUNT(*) FROM mock_ground_truth g LEFT JOIN raw_public_opinion o ON o.id=g.opinion_id WHERE o.id IS NULL) AS ground_truth_without_content;
 SELECT
-  (SELECT COUNT(*) FROM raw_public_opinion WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ', title,content_text,cleaned_text,CAST(raw_payload AS CHAR)) REGEXP '模拟|样本|合成|测试|虚构|评测')
- + (SELECT COUNT(*) FROM public_opinion_comment WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND comment_text REGEXP '模拟|样本|合成|测试|虚构|评测')
- + (SELECT COUNT(*) FROM publisher_account WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',display_name,profile_url) REGEXP '模拟|样本|合成|测试|虚构|评测')
- + (SELECT COUNT(*) FROM public_opinion_event WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',event_title,event_summary) REGEXP '模拟|样本|合成|测试|虚构|评测')
- + (SELECT COUNT(*) FROM mock_ground_truth WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',core_appeal,label_source_code) REGEXP '模拟|样本|合成|测试|虚构|评测') AS visible_text_marker_count;
+  (SELECT COUNT(*) FROM raw_public_opinion WHERE is_simulated=1 AND data_version='$DATA_VERSION' AND CONCAT_WS(' ', title,content_text,cleaned_text,CAST(raw_payload AS CHAR)) REGEXP '模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+')
+ + (SELECT COUNT(*) FROM public_opinion_comment WHERE is_simulated=1 AND data_version='$DATA_VERSION' AND comment_text REGEXP '模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+')
+ + (SELECT COUNT(*) FROM publisher_account WHERE is_simulated=1 AND data_version='$DATA_VERSION' AND CONCAT_WS(' ',display_name,profile_url) REGEXP '模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+')
+ + (SELECT COUNT(*) FROM public_opinion_event WHERE is_simulated=1 AND data_version='$DATA_VERSION' AND CONCAT_WS(' ',event_title,event_summary) REGEXP '模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+')
+ + (SELECT COUNT(*) FROM mock_ground_truth WHERE is_simulated=1 AND data_version='$DATA_VERSION' AND CONCAT_WS(' ',core_appeal,label_source_code) REGEXP '模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+') AS visible_text_marker_count;
 WITH pinned(event_code) AS (
   SELECT 'EVT-0215NY607ZWV5' UNION ALL SELECT 'EVT-0215NY607ZWV6' UNION ALL SELECT 'EVT-0215NY607ZWV7' UNION ALL SELECT 'EVT-0215NY607ZWV8'
   UNION ALL SELECT 'EVT-0215NY607ZWV9' UNION ALL SELECT 'EVT-0215NY607ZWVA' UNION ALL SELECT 'EVT-0215NY607ZWVB' UNION ALL SELECT 'EVT-0215NY607ZWVC'
@@ -124,7 +114,7 @@ SELECT p.event_code,
        COUNT(DISTINCT work.id) AS work_order_count,
        COUNT(DISTINCT kc.id) AS knowledge_candidate_count
   FROM pinned p
-  LEFT JOIN public_opinion_event e ON e.event_code=p.event_code AND e.data_version='SUNFLOWER_MOCK_DATA_V2'
+  LEFT JOIN public_opinion_event e ON e.event_code=p.event_code AND e.data_version='$DATA_VERSION'
   LEFT JOIN event_content_relation r ON r.event_id=e.id AND r.relation_type_code='PRIMARY_CONTENT'
   LEFT JOIN event_risk_assessment risk ON risk.event_id=e.id AND risk.assessment_key='event-risk-baseline-v1' AND risk.assessment_status IN ('SUCCESS','PARTIAL')
   LEFT JOIN routing_record route ON route.event_id=e.id

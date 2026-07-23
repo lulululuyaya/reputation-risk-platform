@@ -5,12 +5,12 @@
         <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="contentId" column="content_id"/><result property="snapshotAt" column="snapshot_at"/>
         <result property="likeCount" column="like_count"/><result property="favoriteCount" column="favorite_count"/>
         <result property="commentCount" column="comment_count"/><result property="repostCount" column="repost_count"/>
-        <result property="shareCount" column="share_count"/><result property="viewCount" column="view_count"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+        <result property="shareCount" column="share_count"/><result property="viewCount" column="view_count"/><result property="hotRank" column="hot_rank"/><result property="dataSource" column="data_source"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
     </resultMap>
-    <sql id="BaseColumns">id, public_id, content_id, snapshot_at, like_count, favorite_count, comment_count, repost_count, share_count, view_count, created_at, updated_at</sql>
+    <sql id="BaseColumns">id, public_id, content_id, snapshot_at, like_count, favorite_count, comment_count, repost_count, share_count, view_count, hot_rank, data_source, created_at, updated_at</sql>
     <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.MetricSnapshot">
-        INSERT INTO metric_snapshot (id, public_id, content_id, snapshot_at, like_count, favorite_count, comment_count, repost_count, share_count, view_count)
-        VALUES (#{id}, #{publicId}, #{contentId}, #{snapshotAt}, #{likeCount}, #{favoriteCount}, #{commentCount}, #{repostCount}, #{shareCount}, #{viewCount})
+        INSERT INTO metric_snapshot (id, public_id, content_id, snapshot_at, like_count, favorite_count, comment_count, repost_count, share_count, view_count, hot_rank, data_source)
+        VALUES (#{id}, #{publicId}, #{contentId}, #{snapshotAt}, #{likeCount}, #{favoriteCount}, #{commentCount}, #{repostCount}, #{shareCount}, #{viewCount}, #{hotRank}, #{dataSource})
     </insert>
     <select id="findById" resultMap="MetricSnapshotResultMap">SELECT <include refid="BaseColumns"/> FROM metric_snapshot WHERE id = #{id}</select>
 </mapper>

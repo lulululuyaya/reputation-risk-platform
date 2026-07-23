@@ -156,11 +156,15 @@ export function AssistantLauncher() {
 function AssistantResponse({ response, onQuickQuestion, onSuggestedAction }: { response: AssistantChatResponse; onQuickQuestion: (question: string) => void; onSuggestedAction: (action: AssistantSuggestedAction) => void }) {
   const fallback = response.warnings.find((item) => item.code === 'TEMPLATE_FALLBACK');
   return <div className="assistant-response" aria-live="polite">
-    <section><div className="assistant-section-heading"><h3>回答</h3><span className={`assistant-mode ${response.answerMode.toLowerCase()}`}>{response.answerMode === 'MODEL' ? '模型回答' : '模板降级'}</span></div><p className="assistant-answer">{response.answer}</p><div className={`assistant-generation-status ${response.answerMode.toLowerCase()}`}><strong>{response.answerMode === 'MODEL' ? '本次已调用大模型' : '本次未使用模型回答'}</strong><p>{response.answerMode === 'MODEL' ? '回答由大模型根据当前事件的实时只读数据生成。' : fallback?.message ?? '已基于当前事件的实时只读数据安全降级。'}</p></div></section>
+    <section><div className="assistant-section-heading"><h3>回答</h3><span className={`assistant-mode ${response.answerMode.toLowerCase()}`}>AI 辅助结果</span></div><p className="assistant-answer">{response.answer}</p><div className={`assistant-generation-status ${response.answerMode.toLowerCase()}`}><strong>仅供人工研判参考</strong><p>{fallback ? '当前结果由规则辅助生成，需要人工重点核验。' : '回答基于当前事件的可见数据整理，仍需人工确认。'}</p></div></section>
     <section><h3>快捷问题</h3><div className="assistant-quick-questions">{response.quickQuestions.map((item) => <button type="button" key={item} onClick={() => onQuickQuestion(item)}>{item}</button>)}</div></section>
-    <section><h3>提示与限制</h3>{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').length ? <ul className="assistant-warnings">{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').map((item) => <li key={`${item.code}-${item.message}`}>{item.message}</li>)}</ul> : <p className="muted">回答基于当前可见的事件数据，仅供研判参考。</p>}</section>
+    <section><h3>提示与限制</h3>{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').length ? <ul className="assistant-warnings">{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').map((item) => <li key={`${item.code}-${item.message}`}>{businessWarning(item.code, item.message)}</li>)}</ul> : <p className="muted">回答基于当前可见的事件数据，仅供研判参考。</p>}</section>
     <section><h3>建议操作</h3><ul className="assistant-list assistant-actions">{response.suggestedActions.map((item) => <SuggestedAction key={item.actionCode} action={item} onClick={() => onSuggestedAction(item)} />)}</ul></section>
   </div>;
+}
+
+function businessWarning(code: string, message: string) {
+  return /MODEL|FALLBACK|TEMPLATE/.test(code) ? '当前部分结果由规则辅助生成，需要人工重点核验。' : message;
 }
 
 function SuggestedAction({ action, onClick }: { action: AssistantSuggestedAction; onClick: () => void }) {

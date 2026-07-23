@@ -33,11 +33,24 @@ class UnifiedMockOpinionDataTests(unittest.TestCase):
             self.assertEqual(len(truths), 600)
             self.assertTrue(all(row["should_cluster"] in {"0", "1"} for row in truths))
             self.assertTrue(all(not row["ground_truth_event_code"] for row in truths if row["should_cluster"] == "0"))
-            forbidden = ("模拟", "样本", "合成", "测试", "虚构", "评测")
-            for filename in ("source_account.csv", "raw_public_opinion.csv", "public_opinion_comment.csv", "public_opinion_event.csv", "simulation_ground_truth.csv"):
-                exported = (output / filename).read_text(encoding="utf-8")
-                for marker in forbidden:
-                    self.assertNotIn(marker, exported)
+            forbidden = ("模拟", "样本", "合成", "测试", "虚构", "评测", "不对应任何真实", "不对应真实")
+            display_fields = {
+                "source_account.csv": ("display_name", "profile_url", "profile_description"),
+                "raw_public_opinion.csv": ("title", "content_text", "source_url", "raw_payload"),
+                "public_opinion_comment.csv": ("comment_text",),
+                "public_opinion_event.csv": ("event_title", "event_summary"),
+                "simulation_ground_truth.csv": ("label_reason",),
+            }
+            for filename, fields in display_fields.items():
+                with (output / filename).open(encoding="utf-8", newline="") as source:
+                    rows = csv.DictReader(source)
+                    for row in rows:
+                        for field in fields:
+                            value = row[field]
+                            for marker in forbidden:
+                                self.assertNotIn(marker, value)
+                            self.assertNotRegex(value, r"(?:记录|评论|受理)(?:编号)?[ ：:：-]*[A-Za-z]*-?\d{2,}")
+                            self.assertNotRegex(value, r"\b(?:CASE|COMMENT)-\d+\b")
 
     def test_same_config_is_byte_identical_and_batches_are_namespaced(self):
         default = MockDataConfig()

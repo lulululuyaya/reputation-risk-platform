@@ -1,6 +1,7 @@
 package com.sunflower.reputationrisk.mock.importer;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunflower.reputationrisk.demo.workflow.WorkOrderStatusAdapter;
 import com.sunflower.reputationrisk.infrastructure.id.DistributedIdGenerator;
 import com.sunflower.reputationrisk.infrastructure.id.PublicIdCodec;
 import org.springframework.context.annotation.Profile;
@@ -22,7 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Imports only the immutable V2 local demonstration data into an explicitly configured mock-local database. */
+/** Imports only the immutable V3 local demonstration data into an explicitly configured mock-local database. */
 @Service
 @Profile("mock-local")
 public class MockDataImportService {
@@ -30,27 +31,28 @@ public class MockDataImportService {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final LocalDateTime DEMO_CHAIN_TIME = LocalDateTime.of(2026, 7, 23, 10, 0);
     private static final List<HighValueEvent> HIGH_VALUE_EVENTS = List.of(
-            new HighValueEvent("EVT-0215NY607ZWV5", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "ROUTED", "CREATED"),
-            new HighValueEvent("EVT-0215NY607ZWV6", "INSTALLMENT_PRODUCT", "CUSTOMER_OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
-            new HighValueEvent("EVT-0215NY607ZWV7", "COLLECTION_METHOD", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
-            new HighValueEvent("EVT-0215NY607ZWV8", "CREDIT_REPORT_DISPUTE", "CREDIT_RISK", "REVIEW_PENDING", "ROUTED", "CREATED"),
-            new HighValueEvent("EVT-0215NY607ZWV9", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWV5", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "ROUTED", "ASSIGNED"),
+            new HighValueEvent("EVT-0215NY607ZWV6", "INSTALLMENT_PRODUCT", "CUSTOMER_OPERATIONS", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
+            new HighValueEvent("EVT-0215NY607ZWV7", "COLLECTION_METHOD", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
+            new HighValueEvent("EVT-0215NY607ZWV8", "CREDIT_REPORT_DISPUTE", "CREDIT_RISK", "REVIEW_PENDING", "ROUTED", "ASSIGNED"),
+            new HighValueEvent("EVT-0215NY607ZWV9", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
             new HighValueEvent("EVT-0215NY607ZWVA", "REPAYMENT_CHANNEL_FAILURE", "OPERATIONS", "REVIEW_PENDING", "CLOSED", "COMPLETED"),
             new HighValueEvent("EVT-0215NY607ZWVB", "REPAYMENT_CHANNEL_FAILURE", "OPERATIONS", "REVIEW_PENDING", "OBSERVING", "COMPLETED"),
-            new HighValueEvent("EVT-0215NY607ZWVC", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWVC", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "ASSIGNED"),
             new HighValueEvent("EVT-0215NY607ZWVE", "CREDIT_REPORT_DISPUTE", "CREDIT_RISK", "REVIEW_PENDING", "PROCESSING", "ACCEPTED"),
-            new HighValueEvent("EVT-0215NY607ZWVF", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
-            new HighValueEvent("EVT-0215NY607ZWVG", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "CREATED"),
-            new HighValueEvent("EVT-0215NY607ZWVH", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
-            new HighValueEvent("EVT-0215NY607ZWVP", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWVF", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
+            new HighValueEvent("EVT-0215NY607ZWVG", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "ASSIGNED"),
+            new HighValueEvent("EVT-0215NY607ZWVH", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
+            new HighValueEvent("EVT-0215NY607ZWVP", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS"),
             new HighValueEvent("EVT-0215NY607ZWVQ", "ACCOUNT_SECURITY", "CUSTOMER_SERVICE", "REVIEW_PENDING", "OBSERVING", "COMPLETED"),
-            new HighValueEvent("EVT-0215NY607ZWVR", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "ROUTED", "CREATED"),
-            new HighValueEvent("EVT-0215NY607ZWVT", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING")
+            new HighValueEvent("EVT-0215NY607ZWVR", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "ROUTED", "ASSIGNED"),
+            new HighValueEvent("EVT-0215NY607ZWVT", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "IN_PROGRESS")
     );
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final MockManifestValidator validator;
     private final DistributedIdGenerator idGenerator;
+    private final MockTrendSeriesGenerator trendSeriesGenerator;
 
     @Autowired
     public MockDataImportService(JdbcTemplate jdbc, TransactionTemplate transactions, DistributedIdGenerator idGenerator) {
@@ -63,6 +65,7 @@ public class MockDataImportService {
         this.transactions = transactions;
         this.validator = validator;
         this.idGenerator = idGenerator;
+        this.trendSeriesGenerator = new MockTrendSeriesGenerator(jdbc, idGenerator);
     }
 
     public MockDataImportResult importFrozenData(Path directory) {
@@ -100,9 +103,14 @@ public class MockDataImportService {
             jdbc.update("DELETE detail FROM event_aggregation_detail detail LEFT JOIN raw_public_opinion opinion "
                     + "ON opinion.id = detail.content_id LEFT JOIN public_opinion_event event ON event.id = detail.event_id "
                     + "WHERE opinion.is_simulated = 1 OR event.is_simulated = 1");
+            jdbc.update("DELETE audit FROM event_semantic_match_audit audit LEFT JOIN public_opinion_event event ON event.id=audit.event_id "
+                    + "LEFT JOIN raw_public_opinion candidate ON candidate.id=audit.candidate_content_id "
+                    + "LEFT JOIN raw_public_opinion matched ON matched.id=audit.matched_content_id "
+                    + "WHERE event.is_simulated=1 OR candidate.is_simulated=1 OR matched.is_simulated=1");
             jdbc.update("DELETE run FROM event_aggregation_run run LEFT JOIN event_aggregation_detail detail ON detail.run_id = run.id "
                     + "WHERE detail.id IS NULL AND run.manifest_path LIKE '%data/mock%'");
             jdbc.update("DELETE FROM mock_ground_truth WHERE is_simulated = 1");
+            jdbc.update("DELETE embedding FROM event_content_embedding embedding JOIN raw_public_opinion opinion ON opinion.id=embedding.content_id WHERE opinion.is_simulated=1");
             jdbc.update("DELETE analysis FROM content_analysis analysis JOIN raw_public_opinion opinion ON opinion.id = analysis.content_id "
                     + "WHERE opinion.is_simulated = 1");
             jdbc.update("DELETE FROM content_propagation_relation WHERE is_simulated = 1");
@@ -129,6 +137,7 @@ public class MockDataImportService {
     }
 
     private MockDataImportResult importInTransaction(ValidatedMockData data) {
+        trendSeriesGenerator.clearGeneratedSeries();
         clearCurrentBatch(data);
         Map<String, Long> platformIds = loadPlatformIds(data);
         Map<String, Long> accountIds = importAccounts(data.rows("source_account.csv"), platformIds, data.batchCode());
@@ -139,6 +148,7 @@ public class MockDataImportService {
         importEventRelations(data.rows("event_content_relation.csv"), eventIds, contentIds, data.batchCode());
         importPropagationRelations(data.rows("content_propagation_relation.csv"), contentIds, data.batchCode());
         importGroundTruth(data.rows("simulation_ground_truth.csv"), contentIds, eventIds, data.batchCode());
+        int trendSnapshotCount = trendSeriesGenerator.generate();
         seedHighValueEventChains(data.batchCode());
 
         Map<String, Integer> counts = expectedCounts(data);
@@ -146,6 +156,7 @@ public class MockDataImportService {
         verifyImportedSemantics(data.batchCode());
         verifyHighValueEventChains(data.batchCode());
         verifyNoBusinessTextMarkers(data.batchCode());
+        counts.put("trend_metric_snapshot", trendSnapshotCount);
         int importedCount = counts.values().stream().mapToInt(Integer::intValue).sum();
         jdbc.update("UPDATE ingestion_batch SET status = 'SUCCESS', imported_record_count = ?, failed_record_count = 0, "
                         + "completed_at = CURRENT_TIMESTAMP(3), error_message = NULL WHERE batch_code = ?",
@@ -177,7 +188,15 @@ public class MockDataImportService {
         String version = data.batchCode();
 
         clearDemoWorkflowForVersion(version);
+        jdbc.update("DELETE assessment FROM event_risk_assessment assessment JOIN public_opinion_event event "
+                        + "ON event.id=assessment.event_id WHERE event.is_simulated=1 AND event.data_version=?", version);
+        jdbc.update("DELETE detail FROM event_aggregation_detail detail LEFT JOIN raw_public_opinion opinion ON opinion.id=detail.content_id "
+                        + "LEFT JOIN public_opinion_event event ON event.id=detail.event_id WHERE opinion.data_version=? OR event.data_version=?", version, version);
+        jdbc.update("DELETE audit FROM event_semantic_match_audit audit LEFT JOIN public_opinion_event event ON event.id=audit.event_id "
+                        + "LEFT JOIN raw_public_opinion candidate ON candidate.id=audit.candidate_content_id LEFT JOIN raw_public_opinion matched ON matched.id=audit.matched_content_id "
+                        + "WHERE event.data_version=? OR candidate.data_version=? OR matched.data_version=?", version, version, version);
         jdbc.update("DELETE FROM mock_ground_truth WHERE is_simulated = 1 AND data_version = ?", version);
+        jdbc.update("DELETE embedding FROM event_content_embedding embedding JOIN raw_public_opinion opinion ON opinion.id=embedding.content_id WHERE opinion.is_simulated=1 AND opinion.data_version=?", version);
         jdbc.update("DELETE analysis FROM content_analysis analysis JOIN raw_public_opinion opinion "
                         + "ON opinion.id = analysis.content_id WHERE opinion.is_simulated = 1 AND opinion.data_version = ?", version);
         jdbc.update("DELETE FROM content_propagation_relation WHERE is_simulated = 1 AND data_version = ?", version);
@@ -485,11 +504,11 @@ public class MockDataImportService {
         long id = idGenerator.nextId();
         String publicId = PublicIdCodec.encode("WO", null, id);
         Long routePk = jdbc.queryForObject("SELECT id FROM routing_record WHERE public_id=?", Long.class, routeId);
-        Timestamp acceptedAt = List.of("ACCEPTED", "PROCESSING", "COMPLETED").contains(pinned.workOrderStatus()) ? Timestamp.valueOf(time.plusMinutes(1)) : null;
+        Timestamp acceptedAt = List.of("ACCEPTED", "IN_PROGRESS", "COMPLETED").contains(pinned.workOrderStatus()) ? Timestamp.valueOf(time.plusMinutes(1)) : null;
         Timestamp completedAt = "COMPLETED".equals(pinned.workOrderStatus()) ? Timestamp.valueOf(time.plusMinutes(2)) : null;
         jdbc.update("INSERT INTO work_order (id,public_id,event_id,routing_record_id,title,primary_department,status,priority,assignee,handling_requirement,created_at,accepted_at,completed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 id, publicId, eventId, routePk, "【高价值事件】" + text(event, "event_title"), pinned.primaryDepartment(),
-                pinned.workOrderStatus(), text(event, "potential_risk_level"), acceptedAt == null ? null : "SYSTEM_HANDLER",
+                WorkOrderStatusAdapter.toPersistedStatus(pinned.workOrderStatus()), text(event, "potential_risk_level"), acceptedAt == null ? null : "SYSTEM_HANDLER",
                 "固定链路工单：完成事实核验、口径确认、用户沟通和处置结果沉淀。", Timestamp.valueOf(time), acceptedAt, completedAt);
         return publicId;
     }
@@ -557,6 +576,21 @@ public class MockDataImportService {
 
     private void clearDemoWorkflow(String eventPredicate, Object... args) {
         jdbc.update("DELETE cancel FROM work_order_cancellation_request cancel JOIN work_order work ON work.id=cancel.work_order_id JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE cancel FROM work_order_cancellation_request cancel JOIN public_opinion_event event ON event.id=cancel.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE draft FROM handling_plan_draft draft JOIN public_opinion_event event ON event.id=draft.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE adoption FROM handling_recommendation_adoption_record adoption JOIN event_handling_recommendation recommendation ON recommendation.id=adoption.recommendation_id JOIN public_opinion_event event ON event.id=recommendation.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE recommendation FROM event_handling_recommendation recommendation JOIN public_opinion_event event ON event.id=recommendation.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE assessment FROM event_multi_agent_assessment assessment JOIN public_opinion_event event ON event.id=assessment.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE run FROM event_agent_run run JOIN public_opinion_event event ON event.id=run.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE defaults FROM demo_event_workflow_default defaults JOIN public_opinion_event event ON event.event_code=defaults.event_code WHERE " + eventPredicate, args);
+        // Published case records and their review history can legitimately be
+        // generated from a simulated candidate. Delete their dependants before
+        // the candidate itself; otherwise the local-only reset violates the
+        // restrictive knowledge-governance foreign keys.
+        jdbc.update("DELETE review FROM knowledge_review_record review JOIN knowledge_candidate candidate ON candidate.id=review.candidate_id JOIN public_opinion_event event ON event.id=candidate.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE version FROM case_version version JOIN case_record case_row ON case_row.id=version.case_id JOIN knowledge_candidate candidate ON candidate.id=case_row.source_candidate_id JOIN public_opinion_event event ON event.id=candidate.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE case_row FROM case_record case_row JOIN knowledge_candidate candidate ON candidate.id=case_row.source_candidate_id JOIN public_opinion_event event ON event.id=candidate.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE relation FROM knowledge_source_relation relation JOIN knowledge_candidate candidate ON candidate.public_id=relation.knowledge_public_id JOIN public_opinion_event event ON event.id=candidate.event_id WHERE relation.knowledge_type='CANDIDATE' AND " + eventPredicate, args);
         jdbc.update("DELETE candidate FROM knowledge_candidate candidate JOIN public_opinion_event event ON event.id=candidate.event_id WHERE " + eventPredicate, args);
         jdbc.update("DELETE feedback FROM handling_feedback feedback JOIN work_order work ON work.id=feedback.work_order_id JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
         jdbc.update("DELETE work FROM work_order work JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
@@ -568,7 +602,7 @@ public class MockDataImportService {
     }
 
     private void verifyNoBusinessTextMarkers(String version) {
-        String marker = "模拟|样本|合成|测试|虚构|评测";
+        String marker = "模拟|样本|合成|测试|虚构|评测|不对应任何真实|不对应真实|记录[ ：:：-]*[A-Za-z]*-?[0-9]{2,}|评论[ ：:：-]*[0-9]{2,}|受理编号|CASE-[0-9]+|COMMENT-[0-9]+";
         verifyZero("publisher text markers", "SELECT COUNT(*) FROM publisher_account WHERE is_simulated = 1 AND data_version = ? "
                 + "AND CONCAT_WS(' ', display_name, profile_url) REGEXP ?", version, marker);
         verifyZero("opinion text markers", "SELECT COUNT(*) FROM raw_public_opinion WHERE is_simulated = 1 AND data_version = ? "

@@ -13,6 +13,8 @@ public class MetricSnapshot {
     private Long repostCount;
     private Long shareCount;
     private Long viewCount;
+    private Integer hotRank;
+    private String dataSource;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -36,6 +38,10 @@ public class MetricSnapshot {
     public void setShareCount(Long shareCount) { this.shareCount = shareCount; }
     public Long getViewCount() { return viewCount; }
     public void setViewCount(Long viewCount) { this.viewCount = viewCount; }
+    public Integer getHotRank() { return hotRank; }
+    public void setHotRank(Integer hotRank) { this.hotRank = hotRank; }
+    public String getDataSource() { return dataSource; }
+    public void setDataSource(String dataSource) { this.dataSource = dataSource; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

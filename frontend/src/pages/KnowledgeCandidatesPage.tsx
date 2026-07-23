@@ -32,7 +32,7 @@ export function KnowledgeCandidatesPage() {
   const count = (code: string) => items.filter((item) => item.status === code).length;
   return <main>
     <div className="page-heading">
-      <div><p className="eyebrow">知识资产</p><h1>知识候选中心</h1><p className="muted">候选内容须经审核后，方可沉淀为正式案例或标准操作流程。</p></div>
+      <div><p className="muted">候选内容须经审核后，方可沉淀为正式案例或标准操作流程。</p></div>
       <button className="secondary-button" onClick={() => void load()}>更新候选列表</button>
     </div>
     <section className="metric-grid"><Metric label="草稿" value={count('DRAFT')} /><Metric label="已生成" value={count('GENERATED')} /><Metric label="待审核" value={count('REVIEW_PENDING')} /><Metric label="已发布" value={count('PUBLISHED')} /></section>

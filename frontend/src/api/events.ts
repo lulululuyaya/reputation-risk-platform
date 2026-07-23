@@ -1,7 +1,7 @@
-import { getData } from './client';
+import { getData, postData } from './client';
 import type {
   EventContentPage, EventContentSortField, EventQueryDetail, EventQueryPage, EventQuerySortField,
-  EventPlatformCode, EventSentimentScope, EventStatusCode, RiskLevelCode, SortDirection,
+  EventPlatformCode, EventSentimentScope, EventStatusCode, RiskLevelCode, SortDirection, EventAdjustmentPreview, EventAdjustmentResult,
 } from './contract';
 
 export interface EventListQuery {
@@ -62,4 +62,15 @@ export const eventsApi = {
   list: (query: EventListQuery = {}) => getData<EventQueryPage>('/events', normalizedEventListQuery(query)),
   get: (eventId: string) => getData<EventQueryDetail>(`/events/${eventId}`),
   contents: (eventId: string, query: EventContentsQuery = {}) => getData<EventContentPage>(`/events/${eventId}/contents`, normalizedEventContentsQuery(query)),
+  splitPreview: (eventId: string, body: { contentCodes: string[]; newEventTitle?: string; reason: string; expectedVersion: number; idempotencyKey: string }) => postData<EventAdjustmentPreview, typeof body>(`/events/${eventId}/split/preview`, body),
+  split: (eventId: string, body: { contentCodes: string[]; newEventTitle?: string; reason: string; expectedVersion: number; idempotencyKey: string }) => postData<EventAdjustmentResult, typeof body>(`/events/${eventId}/split`, body),
+  mergePreview: (body: { targetEventCode: string; sourceEventCodes: string[]; reason: string; expectedVersions: Record<string, number>; idempotencyKey: string }) => postData<EventAdjustmentPreview, typeof body>('/events/merge/preview', body),
+  merge: (body: { targetEventCode: string; sourceEventCodes: string[]; reason: string; expectedVersions: Record<string, number>; idempotencyKey: string }) => postData<EventAdjustmentResult, typeof body>('/events/merge', body),
+  trendTimeline: (eventId: string) => getData<EventTrendTimeline>(`/events/${eventId}/metrics/timeline`),
+  latestPrediction: (eventId: string) => getData<EventTrendPrediction>(`/events/${eventId}/prediction/latest`),
+  recalculatePrediction: (eventId: string) => postData<EventTrendPrediction, Record<string, never>>(`/events/${eventId}/prediction/recalculate`, {}),
 };
+
+export interface EventTrendPoint { time:string; likeCount:number; commentCount:number; shareCount:number; viewCount:number; contentCount:number; newContentCount:number; platformCount:number; negativeRatio:number; mediaCount:number; kolCount:number; }
+export interface EventTrendTimeline { eventCode:string; dataStartTime:string|null; dataEndTime:string|null; lastUpdatedAt:string|null; dataCompleteness:number; points:EventTrendPoint[]; }
+export interface EventTrendPrediction { eventCode:string; trendDirection:'DECREASING'|'STABLE'|'SLOW_RISING'|'RAPID_RISING'|'REBOUNDING'|'INSUFFICIENT_DATA'; escalationProbability:number|null; predictionConfidence:number; predictionWindowHours:number; predictedReasons:string[]; predictionTime:string; dataStartTime:string|null; dataEndTime:string|null; snapshotCount:number; ruleVersion:string; dataCompleteness:number; insufficientDataReason:string|null; }

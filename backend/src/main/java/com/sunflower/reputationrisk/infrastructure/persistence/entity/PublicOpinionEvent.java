@@ -17,6 +17,8 @@ public class PublicOpinionEvent {
     private LocalDateTime eventStartAt;
     private LocalDateTime eventEndAt;
     private Integer version;
+    private Boolean active;
+    private Long mergedIntoEventId;
     private Boolean simulated;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -49,6 +51,10 @@ public class PublicOpinionEvent {
     public void setEventEndAt(LocalDateTime eventEndAt) { this.eventEndAt = eventEndAt; }
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
+    public Long getMergedIntoEventId() { return mergedIntoEventId; }
+    public void setMergedIntoEventId(Long mergedIntoEventId) { this.mergedIntoEventId = mergedIntoEventId; }
     public Boolean getSimulated() { return simulated; }
     public void setSimulated(Boolean simulated) { this.simulated = simulated; }
     public LocalDateTime getCreatedAt() { return createdAt; }

@@ -13,7 +13,7 @@
 - 前端通过统一 API 层调用后端接口，支持 `VITE_API_MODE=mock/real` 模式隔离。
 - 后端基于 Spring Boot 提供正式查询、认证、事件、工单、知识资产、AI 研判等接口。
 - 数据库使用 MySQL + Flyway 管理结构演进。
-- 当前模拟数据基线为 `SUNFLOWER_MOCK_DATA_V2`，用于本地演示、接口联调和业务流程验证。
+- 当前模拟数据基线为 `SUNFLOWER_MOCK_DATA_V3`，用于本地演示、接口联调和业务流程验证。
 - 业务可见 ID 使用带类型前缀的公共编号，内部动态主键使用应用生成的 Snowflake `BIGINT`。
 
 ## 2. 当前仓库结构
@@ -22,7 +22,7 @@
 reputation-risk-platform/
 ├── backend/                 # Spring Boot 后端服务
 ├── frontend/                # React + Vite + TypeScript 前端
-├── data/mock/               # 当前模拟数据 SUNFLOWER_MOCK_DATA_V2
+├── data/mock/               # 当前模拟数据 SUNFLOWER_MOCK_DATA_V3
 ├── scripts/mock_data/       # 模拟数据生成、导入、校验脚本
 ├── docs/api/                # OpenAPI、状态机、前后端合同
 ├── docs/reports/            # 当前阶段技术与验收报告
@@ -240,7 +240,7 @@ reputation-risk-platform/
 
 ### 6.3 当前模拟数据基线
 
-当前采用 `SUNFLOWER_MOCK_DATA_V2`：
+当前采用 `SUNFLOWER_MOCK_DATA_V3`：
 
 | 文件 | 当前记录数 |
 |---|---:|
@@ -565,7 +565,7 @@ cd backend
 
 当前项目已经形成一条完整的本地真实接口业务主线：
 
-- 数据层具备模拟数据 V2、Flyway 结构、Snowflake 内部 ID 和公共编号；
+- 数据层具备模拟数据 V3、Flyway 结构、Snowflake 内部 ID 和公共编号；
 - 后端具备舆情、事件、风险、复核、路由、工单、知识、AI 助手、多智能体与处置建议能力；
 - 前端具备真实/Mock 模式隔离、登录、权限、四组导航、核心页面和统一动作策略；
 - Ground Truth 与业务分析结果保持隔离；

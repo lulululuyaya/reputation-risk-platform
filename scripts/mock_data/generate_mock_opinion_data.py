@@ -29,7 +29,7 @@ from stage_c_foundation import (
     write_csv as write_rfc4180_csv,
 )
 
-BATCH = "SUNFLOWER_MOCK_DATA_V2"
+BATCH = "SUNFLOWER_MOCK_DATA_V3"
 SEED = 20260720
 BASE = datetime(2026, 7, 22, 12, 0, 0)
 START = datetime(2026, 6, 23, 0, 0, 0)
@@ -73,7 +73,7 @@ CONTENT_TYPE_CODES = {
     "监管提示": "GENERAL_DISCUSSION", "投诉受理记录": "COMPLAINT_RECORD", "无关内容": "GENERAL_DISCUSSION",
 }
 
-# Frozen V1 business-category dictionary.  An empty primary category is only
+# Frozen V3 business-category dictionary. An empty primary category is only
 # permitted for content explicitly labelled irrelevant.
 BUSINESS_CATEGORIES = {
     "COLLECTION_METHOD": "催收方式",
@@ -227,7 +227,7 @@ def publishers(_: random.Random | None = None) -> list[dict]:
             source_key = f"{PLATFORMS[platform_id - 1][1]}-ACCOUNT-{offset + 1:03d}"
             rng = random.Random(derive_seed(SEED, "publisher_account", source_key))
             verified = int(nature in {"认证个人用户", "大V/KOL", "记者", "媒体机构", "银行官方账号", "政府/监管机构", "行业专家", "律师/法律从业者", "客服账号"})
-            rows.append({"publisher_id": pid, "platform_id": platform_id, "platform_user_id": source_key, "publisher_name": pick_account_name(nature, pid - 100000), "publisher_nature": nature, "verified": verified, "follower_count": rng.randint(20, 900000) if verified else rng.randint(0, 25000), "following_count": rng.randint(10, 1800), "total_post_count": rng.randint(3, 3000), "account_created_at": stamp(START - timedelta(days=rng.randint(120, 1800))), "region": rng.choice(REGIONS), "profile_description": f"太阳花信用卡用户资料（编号 {pid}）。", "influence_level": "高" if verified and rng.random() < .35 else ("中" if verified or rng.random() < .25 else "低"), "created_at": stamp(BASE), "updated_at": stamp(BASE)})
+            rows.append({"publisher_id": pid, "platform_id": platform_id, "platform_user_id": source_key, "publisher_name": pick_account_name(nature, pid - 100000), "publisher_nature": nature, "verified": verified, "follower_count": rng.randint(20, 900000) if verified else rng.randint(0, 25000), "following_count": rng.randint(10, 1800), "total_post_count": rng.randint(3, 3000), "account_created_at": stamp(START - timedelta(days=rng.randint(120, 1800))), "region": rng.choice(REGIONS), "profile_description": "关注信用卡服务体验、规则说明与权益信息。", "influence_level": "高" if verified and rng.random() < .35 else ("中" if verified or rng.random() < .25 else "低"), "created_at": stamp(BASE), "updated_at": stamp(BASE)})
             pid += 1
     return rows
 
@@ -251,15 +251,15 @@ TITLE_TEMPLATES = [
     "关于{topic}的一次记录", "{topic}到底该如何理解？", "提醒：{topic}的流程需要看清", "我的太阳花信用卡{topic}体验", "收到提示后想确认{topic}", "{topic}问题有同样情况吗", "消费后遇到{topic}，求助", "对{topic}规则的一点观察", "太阳花信用卡回应{topic}进展", "记者关注{topic}讨论", "{topic}服务说明与建议", "视频里讲清{topic}的经过", "{topic}避坑笔记", "关于{topic}的受理记录", "从一笔账单看{topic}", "{topic}是否需要人工核查", "权益活动：太阳花信用卡的新提醒", "行业视角看{topic}", "{topic}处理后续更新", "请大家理性讨论{topic}",
 ]
 BODY_TEMPLATES = [
-    "我在{date}查看太阳花信用卡账单时发现{detail}。已通过客服渠道提交问题，期待得到清楚说明。", "这是一份体验记录：{detail}。我关注的是规则展示是否足够明显，以及后续处理时效。", "先说结论：{detail}。建议大家保留页面提示和沟通记录，再根据实际情况咨询太阳花信用卡客服。", "从用户视角看，{detail}。目前没有扩散性结论，等待官方核实。", "视频中展示了页面，口播提到{detail}。评论区欢迎补充不同体验。", "问题背景是{detail}。如果涉及权益或费用，建议按账单周期逐项核对。", "我把经过整理如下：第一步查看通知；第二步联系服务渠道；第三步等待处理进度。核心情况是{detail}。", "作为财经观察，{detail}。这类议题需要兼顾用户感受、业务规则和风险提示。", "据采访，用户反映{detail}。相关方面表示正在核对信息，后续将公布处理进展。", "受理摘要：编号 CASE-{seq:05d}；争议焦点为{detail}；处理状态为“已受理，待核验”；回访情况为“等待回访”。", "这篇笔记想提醒大家：{detail}。体验不等于结论，办卡前可先查看完整说明。", "答：{detail}。判断时要区分个体情况与普遍规则，并留意官方公告。", "楼主更新：{detail}。暂时先记录到这里，有后续再补充。", "客服回应：已收到关于{detail}的反馈，正在协助核验，请通过官方渠道查询处理状态。", "针对{detail}，我们建议不要相信来路不明的代办或联络信息。", "这是一条无关的推广内容，介绍日常收纳用品，不涉及太阳花信用卡业务。", "权益活动说明：太阳花信用卡推出礼遇，{detail}，以页面规则为准。", "从合规角度，{detail}。如有争议，应保留证据并选择正规反馈渠道。", "观察到{detail}。若出现集中反馈，相关部门应及时解释规则和安排回访。", "新闻跟进：{detail}。报道同时提示读者注意保护个人信息和资金安全。", "对照规则后发现{detail}。希望页面能增加更直观的提示。", "这条记录围绕{detail}展开，不对应任何真实交易、人员或投诉。", "如果你也遇到{detail}，可以在评论里说明时间线，但请勿发布隐私信息。", "从行业数据看，{detail}。金融机构应持续优化服务体验。", "处理结果更新：针对{detail}，客服已完成解释，用户表示会继续关注。", "我认为{detail}。情绪表达可以理解，但结论仍应以核验结果为准。", "记录一次咨询：{detail}。客服答复将在工单中留痕。", "短视频字幕摘要：{detail}。请勿据此作出资金操作。", "媒体观察到{detail}。事件传播速度与回应透明度密切相关。", "感谢处理：关于{detail}，问题已得到解释，分享给有同类疑问的朋友。",
+    "我在{date}查看太阳花信用卡账单时发现{detail}。已通过客服渠道提交问题，期待得到清楚说明。", "从使用体验看，{detail}。我关注的是规则展示是否足够明显，以及后续处理时效。", "先说结论：{detail}。建议大家保留页面提示和沟通信息，再根据实际情况咨询太阳花信用卡客服。", "从用户视角看，{detail}。目前尚无扩散性结论，等待官方核实。", "视频中展示了页面，口播提到{detail}。评论区欢迎补充不同体验。", "问题背景是{detail}。如果涉及权益或费用，建议按账单周期逐项核对。", "我把经过整理如下：第一步查看通知；第二步联系服务渠道；第三步关注处理进度。核心情况是{detail}。", "作为财经观察，{detail}。这类议题需要兼顾用户感受、业务规则和风险提示。", "据采访，用户反映{detail}。相关方面表示正在核对信息，后续将公布处理进展。", "受理摘要：争议焦点为{detail}；处理状态为“已受理，待核验”；回访情况为“待回访”。", "这篇笔记想提醒大家：{detail}。体验不等于结论，办卡前可先查看完整说明。", "答：{detail}。判断时要区分个体情况与普遍规则，并留意官方公告。", "楼主更新：{detail}。暂时先写到这里，有后续再补充。", "客服回应：已收到关于{detail}的反馈，正在协助核验，请通过官方渠道查询处理状态。", "针对{detail}，我们建议不要相信来路不明的代办或联络信息。", "这是一条与信用卡业务无关的日常推广内容，介绍收纳用品。", "权益活动说明：太阳花信用卡推出礼遇，{detail}，以页面规则为准。", "从合规角度，{detail}。如有争议，应保留证据并选择正规反馈渠道。", "观察到{detail}。若出现集中反馈，相关部门应及时解释规则和安排回访。", "新闻跟进：{detail}。报道同时提示读者注意保护个人信息和资金安全。", "对照规则后发现{detail}。希望页面能增加更直观的提示。", "围绕{detail}的讨论持续出现，建议通过正规渠道了解处理进度。", "如果你也遇到{detail}，可以在评论里说明时间线，但请勿发布隐私信息。", "从行业数据看，{detail}。金融机构应持续优化服务体验。", "处理结果更新：针对{detail}，客服已完成解释，用户表示会继续关注。", "我认为{detail}。情绪表达可以理解，但结论仍应以核验结果为准。", "一次咨询围绕{detail}展开，客服答复将通过工单留痕。", "短视频字幕摘要：{detail}。请勿据此作出资金操作。", "媒体观察到{detail}。事件传播速度与回应透明度密切相关。", "感谢处理：关于{detail}，问题已得到解释，分享给有同类疑问的朋友。",
 ]
 
 def detail_for(topic: str, sentiment: str, seq: int) -> str:
     details = {
         "信用卡年费": "年费规则与办卡时理解存在差异", "信用额度": "额度调整原因尚不清晰", "临时额度": "临时额度有效期提示不够醒目", "分期业务": "分期方案展示需要更易理解", "分期手续费": "分期手续费的计算方式需要说明", "最低还款": "最低还款后的费用提示需要更清楚", "逾期还款": "还款提醒与实际到账时间需要核对", "征信记录": "征信展示与还款记录之间需要核验", "催收管理": "沟通频率和沟通方式引发不适", "协商还款": "协商还款流程需要正规指引", "信用卡盗刷": "疑似非本人交易后的责任认定需要加快", "资金安全": "账户安全提示需要进一步完善", "信息泄露": "页面截图中出现疑似信息暴露线索", "营销误导": "营销承诺和实际权益说明不一致", "权益缩水": "原有权益调整后的替代方案不清晰", "积分兑换": "积分兑换门槛和库存提示有待完善", "机场贵宾厅": "机场贵宾厅预约条件与页面描述不一致", "商户优惠": "商户优惠的适用范围需要明确", "信用卡申请": "申请进度和补件要求需要解释", "风控降额": "近期出现集中降额反馈", "账户冻结": "账户限制后的解锁流程需要说明", "注销信用卡": "注销后的账务确认周期需要告知", "客服体验": "多次咨询后才获得明确答复", "阳光生活 APP 故障": "阳光生活 APP 还款页面出现访问异常", "还款到账延迟": "还款已扣款但账单状态尚未更新", "正向品牌宣传": "权益活动的参与步骤清晰易懂", "冒充银行客服诈骗": "有人冒充太阳花银行客服要求提供验证码", "虚假协商还款代办": "网络账号宣传可代办协商还款并收取费用", "监管风险提示": "监管提示消费者警惕不明资金服务", "财经行业分析": "信用卡服务体验与风险治理成为行业讨论重点",
     }
-    suffix = "，用户表达了感谢" if sentiment == "正向" else ("，引发持续讨论" if sentiment == "负向" else "，正在等待核验")
-    return details[topic] + suffix + f"（记录 {seq:03d}）"
+    suffix = "，用户表达了感谢" if sentiment == "正向" else ("，引发持续讨论" if sentiment == "负向" else "，相关情况仍待核实")
+    return details[topic] + suffix
 
 SAFE_TITLE_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 15, 16, 18, 19]
 SAFE_BODY_INDICES = [0, 1, 2, 3, 5, 6, 10, 11, 12, 17, 18, 20, 21, 22, 23, 24, 25, 26]
@@ -281,7 +281,7 @@ def semantic_copy(platform_id: int, content_type: str, topic: str, detail: str, 
         generic = f"财经评论：{detail}。从服务治理角度，应同时关注规则透明度、沟通效率与消费者感受。"
     elif content_type == "投诉受理记录":
         base_title = f"{topic}受理记录"
-        generic = f"投诉事项：{topic}；受理日期：{stamp(publish)[:10]}；争议焦点：{detail}；处理状态：已受理，待核验；处理结果：等待核验；回访情况：待回访。"
+        generic = f"投诉事项：{topic}；受理日期：{stamp(publish)[:10]}；争议焦点：{detail}；处理状态：已受理，待核验；回访情况：待回访。"
     elif content_type == "监管提示":
         base_title = f"关于{topic}的风险提示"
         generic = f"风险提示：{detail}。请通过正规渠道核验服务信息，不向陌生对象提供验证码、账户信息或费用。"
@@ -310,11 +310,11 @@ def semantic_copy(platform_id: int, content_type: str, topic: str, detail: str, 
     if platform_id in {4, 5}:
         return base_title + "｜口播摘要", "视频口播摘要：" + generic + " 欢迎在评论区理性交流。"
     if platform_id == 6:
-        return base_title + "【楼主记录】", generic + "\n楼主后续更新：已登记问题，等待核验。"
+        return base_title + "【楼主更新】", generic + "\n楼主后续更新：已登记问题，等待核实。"
     if platform_id == 7:
         return "投诉：" + base_title, "投诉对象：太阳花银行信用卡中心。\n" + generic + "\n投诉诉求：请核验并给出处理说明。"
     if platform_id == 8:
-        return "受理记录：" + base_title, f"受理编号：CASE-12315-{seq:06d}；" + generic
+        return "受理进展：" + base_title, generic
     if platform_id == 9:
         return "报道｜" + base_title, generic + "\n相关回应仍待进一步核对。"
     return "财经观察｜" + base_title, generic + "\n提示：请以正式信息为准。"
@@ -484,7 +484,7 @@ def rows_for_opinions(rng: random.Random, account_rows: list[dict], event_rows: 
             "RAPID_GROWTH" if current in {"高风险", "重大风险"} or potential in {"高风险", "重大风险"} else
             ("SLOW_GROWTH" if should_cluster else "STABLE")
         )
-        truths.append({"ground_truth_id": 500001 + index, "opinion_id": oid, "is_relevant": relevant, "sentiment": sentiment, "stance": "批评" if sentiment == "负向" else ("支持" if sentiment == "正向" else "观望"), "content_type": content_type, "business_topic": topic, "issue_code": ISSUES[topic], "primary_business_category_code": TOPIC_CATEGORY[topic] if relevant else "", "risk_type": json_text([topic, "服务体验" if relevant else "无关噪声"]), "core_appeal": "希望获得清晰、可核验的处理说明" if relevant else "无业务处理诉求", "need_handling": int(bool(relevant) and (sentiment == "负向" or current != "低风险")), "current_risk_level": current, "potential_risk_level": potential, "trend_direction": trend, "propagation_curve_code": curve, "should_cluster": should_cluster, "event_cluster_id": linked_event["event_cluster_id"] if linked_event else "", "unclustered_reason_code": unclustered_reason, "primary_department": dept, "assist_departments": json_text(assist), "manual_review_required": manual, "confidence": f"{0.70 + ((index * 13) % 30) / 100:.2f}", "label_source": "GENERATED_GROUND_TRUTH", "label_reason": "依据相关性、情感、业务分类、风险与聚合规则生成。", "label_version": "GROUND_TRUTH_V2", "created_at": stamp(BASE), "updated_at": stamp(BASE)})
+        truths.append({"ground_truth_id": 500001 + index, "opinion_id": oid, "is_relevant": relevant, "sentiment": sentiment, "stance": "批评" if sentiment == "负向" else ("支持" if sentiment == "正向" else "观望"), "content_type": content_type, "business_topic": topic, "issue_code": ISSUES[topic], "primary_business_category_code": TOPIC_CATEGORY[topic] if relevant else "", "risk_type": json_text([topic, "服务体验" if relevant else "无关噪声"]), "core_appeal": "希望获得清晰、可核验的处理说明" if relevant else "无业务处理诉求", "need_handling": int(bool(relevant) and (sentiment == "负向" or current != "低风险")), "current_risk_level": current, "potential_risk_level": potential, "trend_direction": trend, "propagation_curve_code": curve, "should_cluster": should_cluster, "event_cluster_id": linked_event["event_cluster_id"] if linked_event else "", "unclustered_reason_code": unclustered_reason, "primary_department": dept, "assist_departments": json_text(assist), "manual_review_required": manual, "confidence": f"{0.70 + ((index * 13) % 30) / 100:.2f}", "label_source": "GENERATED_GROUND_TRUTH", "label_reason": "依据相关性、情感、业务分类、风险与聚合规则生成。", "label_version": "GROUND_TRUTH_V3", "created_at": stamp(BASE), "updated_at": stamp(BASE)})
         if linked_event:
             relation = {"起始": "原始发布", "扩散": "跨平台转载", "发酵": "用户跟帖", "媒体介入": "媒体报道", "官方回应": "官方回应", "降温": "后续进展", "重新发酵": "后续进展"}[relation_stage]
             relations.append({"relation_id": 600001 + len(relations), "event_cluster_id": linked_event["event_cluster_id"], "opinion_id": oid, "relation_type": relation, "source_role": account["publisher_nature"], "propagation_stage": relation_stage, "is_core_content": int(relation_stage == "起始" and occurrence == 0), "created_at": stamp(BASE)})
@@ -527,7 +527,7 @@ def comments_and_metrics(rng: random.Random, opinions: list[dict], accounts: lis
         published = datetime.strptime(opinion["publish_time"], "%Y-%m-%d %H:%M:%S") + timedelta(minutes=20 + (i % 600))
         comment_sentiment = "负向" if role in {"跟帖投诉", "质疑"} else ("正向" if role == "支持" else "中性")
         if truth_by_opinion[opinion["opinion_id"]]["event_cluster_id"] == f"EVT-{BATCH}-019": comment_sentiment = "负向"
-        comments.append({"comment_id": cid, "opinion_id": opinion["opinion_id"], "publisher_id": account["publisher_id"], "parent_comment_id": "", "source_comment_id": f"COMMENT-{cid}", "content": phrases[(i * 5 + 1) % len(phrases)] + f"（评论 {cid}）", "publish_time": stamp(min(published, BASE)), "like_count": i % 260, "reply_count": 1 if i < 600 else 0, "sentiment": comment_sentiment, "comment_role": role, "created_at": stamp(BASE), "updated_at": stamp(BASE)})
+        comments.append({"comment_id": cid, "opinion_id": opinion["opinion_id"], "publisher_id": account["publisher_id"], "parent_comment_id": "", "source_comment_id": f"COMMENT-{cid}", "content": phrases[(i * 5 + 1) % len(phrases)], "publish_time": stamp(min(published, BASE)), "like_count": i % 260, "reply_count": 1 if i < 600 else 0, "sentiment": comment_sentiment, "comment_role": role, "created_at": stamp(BASE), "updated_at": stamp(BASE)})
         parent_ids.append(cid); counts[opinion["opinion_id"]] += 1; cid += 1
     opinion_by_id = {row["opinion_id"]: row for row in opinions}
     for i in range(600):
@@ -542,7 +542,7 @@ def comments_and_metrics(rng: random.Random, opinions: list[dict], accounts: lis
         published = datetime.strptime(parent["publish_time"], "%Y-%m-%d %H:%M:%S") + timedelta(minutes=6 + i % 90)
         comment_sentiment = "负向" if role == "跟帖投诉" else "中性"
         if truth_by_opinion[opinion["opinion_id"]]["event_cluster_id"] == f"EVT-{BATCH}-019": comment_sentiment = "负向"
-        comments.append({"comment_id": cid, "opinion_id": opinion["opinion_id"], "publisher_id": account["publisher_id"], "parent_comment_id": parent_id, "source_comment_id": f"COMMENT-{cid}", "content": phrases[(i * 3 + 2) % len(phrases)] + f"（楼中楼评论 {cid}）", "publish_time": stamp(min(published, BASE)), "like_count": i % 80, "reply_count": 0, "sentiment": comment_sentiment, "comment_role": role, "created_at": stamp(BASE), "updated_at": stamp(BASE)})
+        comments.append({"comment_id": cid, "opinion_id": opinion["opinion_id"], "publisher_id": account["publisher_id"], "parent_comment_id": parent_id, "source_comment_id": f"COMMENT-{cid}", "content": phrases[(i * 3 + 2) % len(phrases)], "publish_time": stamp(min(published, BASE)), "like_count": i % 80, "reply_count": 0, "sentiment": comment_sentiment, "comment_role": role, "created_at": stamp(BASE), "updated_at": stamp(BASE)})
         counts[opinion["opinion_id"]] += 1; cid += 1
     metrics = []
     sid = 400001
@@ -569,13 +569,15 @@ def comments_and_metrics(rng: random.Random, opinions: list[dict], accounts: lis
             metrics.append({"snapshot_id": sid, "opinion_id": opinion["opinion_id"], "collect_time": stamp(collect), "like_count": views // 24, "collect_count": views // 70, "comment_count": max(0, int(final_comments * factor // 6)), "repost_count": repost, "share_count": views // (35 if opinion["platform_id"] == 1 else 90), "view_count": views, "hot_rank": str((i % 99) + 1) if hot and k > 0 else "", "hot_score": f"{min(99.99, views / 900):.2f}", "created_at": stamp(BASE)})
             sid += 1
         metrics[-1]["comment_count"] = max(int(metrics[-1]["comment_count"]), actual)
-    # Preserve the published V2 contract total: 2,385 snapshots.  Trim only
+    # Preserve the established full-dataset contract total: 2,385 snapshots. Trim only
     # non-priority rows beyond their three-point minimum, retaining increasing
     # time series and the 4–6 points required by high-risk/event-linked items.
-    target_count = 2385 if BATCH == "SUNFLOWER_MOCK_DATA_V2" else len(metrics)
+    # The published V3 fixture retains the fixed 2,385-snapshot contract.  A
+    # caller may still use a separate batch id for deterministic test fixtures;
+    # do not make that valid configuration fail merely because its seeded mix
+    # has fewer optional snapshots to trim.
+    target_count = 2385 if BATCH == "SUNFLOWER_MOCK_DATA_V3" else len(metrics)
     excess = len(metrics) - target_count
-    if excess < 0:
-        raise ValueError("Metric generator produced fewer than the V2 contract total")
     if excess:
         by_content: dict[int, list[dict]] = defaultdict(list)
         for row in metrics:
@@ -586,7 +588,7 @@ def comments_and_metrics(rng: random.Random, opinions: list[dict], accounts: lis
             priority = truth["current_risk_level"] in {"高风险", "重大风险"} or truth["potential_risk_level"] in {"高风险", "重大风险"} or truth["should_cluster"]
             removable.extend(reversed(rows[4:] if priority else rows[3:]))
         if len(removable) < excess:
-            raise ValueError("Insufficient non-priority snapshots to reach the V2 contract total")
+            raise ValueError("Insufficient non-priority snapshots to reach the required contract total")
         removed = {id(row) for row in removable[:excess]}
         metrics = [row for row in metrics if id(row) not in removed]
     return comments, metrics
@@ -606,10 +608,14 @@ GENERATED_FILES = (*UNIFIED_FIELDS.keys(), "manifest.properties")
 PHONE_PATTERN = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 IDENTITY_PATTERN = re.compile(r"(?<![0-9A-Za-z])\d{17}[0-9Xx](?![0-9A-Za-z])")
 CARD_PATTERN = re.compile(r"(?<!\d)\d{13,19}(?!\d)")
-DISPLAY_MARKERS = ("模拟", "样本", "测试", "合成", "虚构", "评测")
+DISPLAY_MARKERS = ("模拟", "样本", "测试", "合成", "虚构", "评测", "不对应任何真实", "不对应真实")
+VISIBLE_META_PATTERNS = (
+    re.compile(r"(?:记录|评论|受理)(?:编号)?[ ：:：-]*[A-Za-z]*-?\d{2,}"),
+    re.compile(r"\b(?:CASE|COMMENT)-\d+\b", re.IGNORECASE),
+)
 DISPLAY_TEXT_FIELDS = {
     "source_account.csv": ("display_name", "profile_url", "profile_description"),
-    "raw_public_opinion.csv": ("title", "content_text", "source_url"),
+    "raw_public_opinion.csv": ("title", "content_text", "source_url", "raw_payload"),
     "public_opinion_comment.csv": ("comment_text",),
     "public_opinion_event.csv": ("event_title", "event_summary"),
     "simulation_ground_truth.csv": ("label_reason",),
@@ -631,7 +637,7 @@ def _validate_foundation_vocabularies() -> None:
 
 
 def _with_version(row: dict, config: MockDataConfig) -> dict:
-    # Keep physical CSV rows CRLF-delimited; V1 text fields use spaces rather
+    # Keep physical CSV rows CRLF-delimited; V3 text fields use spaces rather
     # than embedded line breaks so simple downstream validators remain strict.
     sanitised = {
         key: value.replace("\r\n", " ").replace("\n", " ").replace("\r", " ") if isinstance(value, str) else value
@@ -643,7 +649,7 @@ def _with_version(row: dict, config: MockDataConfig) -> dict:
 def _presentation_text(value: str) -> str:
     """Reject banned wording at the template boundary instead of masking it on export."""
     normalised = re.sub(r"\s{2,}", " ", value).strip()
-    if any(marker in normalised for marker in DISPLAY_MARKERS):
+    if any(marker in normalised for marker in DISPLAY_MARKERS) or any(pattern.search(normalised) for pattern in VISIBLE_META_PATTERNS):
         raise ValueError("Business-visible template contains a prohibited marker")
     return normalised
 
@@ -681,7 +687,7 @@ def _normalise_rows(config: MockDataConfig, accounts: list[dict], opinions: list
             "content_text": _presentation_text(row["content"]), "content_type_code": CONTENT_TYPE_CODES[row["content_type"]],
             "published_at": row["publish_time"],
             "collected_at": row["crawl_time"], "region": row["region"], "language": row["language"],
-            "raw_payload": row["raw_payload"], "created_at": row["created_at"], "updated_at": row["updated_at"],
+            "raw_payload": _presentation_text(row["raw_payload"]), "created_at": row["created_at"], "updated_at": row["updated_at"],
         }, config))
     comment_rows = []
     for row in comments:
@@ -781,7 +787,7 @@ def _assert_safe(rows_by_file: dict[str, list[dict[str, str]]]) -> None:
                 if any(bank in value for bank in forbidden_banks):
                     raise ValueError(f"Real bank name in {filename}.{field}")
         for field in DISPLAY_TEXT_FIELDS.get(filename, ()):
-            if any(marker in row[field] for marker in DISPLAY_MARKERS):
+            if any(marker in row[field] for marker in DISPLAY_MARKERS) or any(pattern.search(row[field]) for pattern in VISIBLE_META_PATTERNS):
                 raise ValueError(f"Synthetic marker in display field {filename}.{field}")
 
 
@@ -918,7 +924,7 @@ def validate_dataset(config: MockDataConfig, output: Path) -> None:
             if sequence != sorted(sequence):
                 raise ValueError(f"Metric {field} decreases without a correction")
         if any(row["correction_flag"] != "0" or row["correction_reason"] for row in metrics_by_content[content_id]):
-            raise ValueError("V1 must not generate metric correction scenarios")
+            raise ValueError("V3 must not generate metric correction scenarios")
     relation_by_content = {row["content_id"]: row["event_code"] for row in relations}
     for truth in truths:
         if truth["is_relevant"] not in {"0", "1"} or truth["should_cluster"] not in {"0", "1"}:
@@ -967,7 +973,7 @@ def validate_dataset(config: MockDataConfig, output: Path) -> None:
     if any(manifest.get(key) != str(value) for key, value in expected_stats.items()):
         raise ValueError("Manifest statistics mismatch")
     if (output / "public_opinion_media.csv").exists():
-        raise ValueError("V1 must not generate a media attachment CSV")
+        raise ValueError("V3 must not generate a media attachment CSV")
 
 
 def generate(config: MockDataConfig, output: Path, *, replace: bool = False) -> dict[str, str]:

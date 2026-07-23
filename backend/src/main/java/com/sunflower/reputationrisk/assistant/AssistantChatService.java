@@ -226,7 +226,7 @@ public class AssistantChatService {
         if (routing != null && routing.success() && routing.data().exists() && routing.data().manuallyConfirmed()
                 && routing.data().primaryDepartment() != null && saysPrimaryIsUnknown) return true;
         boolean processing = workOrders != null && workOrders.success() && workOrders.data().exists()
-                && workOrders.data().workOrders().stream().anyMatch(order -> "ACCEPTED".equals(order.status()) || "PROCESSING".equals(order.status()));
+                && workOrders.data().workOrders().stream().anyMatch(order -> "ACCEPTED".equals(order.status()) || "IN_PROGRESS".equals(order.status()));
         return processing && answer.matches("(?s).*(?:事件|工单).{0,12}(?:待处理|尚未处理|未开始处理).*" );
     }
     private String value(String input) { return input == null || input.isBlank() ? "暂无数据" : input; }
@@ -255,8 +255,9 @@ public class AssistantChatService {
     }
     private String workOrderStatusLabel(String value) {
         return switch (value == null ? "" : value) {
-            case "CREATED" -> "待接单"; case "ACCEPTED" -> "已接单"; case "PROCESSING" -> "处理中";
-            case "COMPLETED" -> "已完成"; case "REJECTED" -> "已退回"; default -> "暂无明确状态";
+            case "DRAFT" -> "草稿"; case "ASSIGNED" -> "待接单"; case "ACCEPTED" -> "已接单";
+            case "IN_PROGRESS" -> "处理中"; case "COMPLETED" -> "已完成"; case "REJECTED" -> "已退回";
+            case "REROUTED" -> "已重路由"; case "CANCELLED" -> "已取消"; default -> "暂无明确状态";
         };
     }
     private String platformLabel(String value) {

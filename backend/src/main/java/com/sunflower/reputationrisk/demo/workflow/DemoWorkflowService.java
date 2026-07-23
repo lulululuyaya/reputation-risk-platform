@@ -91,24 +91,24 @@ public class DemoWorkflowService {
         Map<String,Object> defaults=defaultFor(eventCode); String workId=publicId("WO"); String title=nonnull(nullable(input,"title"),defaults==null?null:text(defaults,"default_work_order_title"),"【Demo】事件处置工单");
         String requirement=nonnull(nullable(input,"handlingRequirement"),defaults==null?null:text(defaults,"defaultHandlingRequirement"));
         String priority=nonnull(nullable(input,"priority"),text(risk(event),"potentialRiskLevel"),"MEDIUM"); if(!RISK.contains(priority)) throw new IllegalArgumentException("priority 无效");
-        repo.insertWorkOrder(decode(workId),workId,eventId,numberOrNull(route,"id"),title,text(route,"final_primary_department"),priority,requirement);
+        repo.insertWorkOrder(decode(workId),workId,eventId,numberOrNull(route,"id"),title,text(route,"final_primary_department"),WorkOrderStatusAdapter.toPersistedStatus("ASSIGNED"),priority,requirement);
         log(eventId,"WORK_ORDER_CREATED","已创建处置工单",operator,workId); return workOrder(workId);
     }
 
-    @Transactional public Map<String,Object> accept(String workId,String operator) { return changeWork(workId,"CREATED","ACCEPTED",operator,null,"工单已接单"); }
-    @Transactional public Map<String,Object> start(String workId,String operator) { return changeWork(workId,"ACCEPTED","PROCESSING",operator,null,"工单进入处理中"); }
+    @Transactional public Map<String,Object> accept(String workId,String operator) { return changeWork(workId,"ASSIGNED","ACCEPTED",operator,null,"工单已接单"); }
+    @Transactional public Map<String,Object> start(String workId,String operator) { return changeWork(workId,"ACCEPTED","IN_PROGRESS",operator,null,"工单进入处理中"); }
     @Transactional public Map<String,Object> feedback(String workId,Map<String,Object> input,String operator) {
-        Map<String,Object> work=repo.workOrder(workId); requireStatus(work,"PROCESSING"); String feedbackId=publicId("FDB");
+        Map<String,Object> work=repo.workOrder(workId); requireStatus(work,"IN_PROGRESS"); String feedbackId=publicId("FDB");
         String handlingResult=nullable(input,"handlingResult"), actionTaken=nullable(input,"actionTaken");
         repo.insertFeedback(decode(feedbackId),feedbackId,number(work,"id"),handlingResult,actionTaken,nullable(input,"customerContactResult"),nullable(input,"publicResponseStatus"),operator);
         log(number(work,"event_id"),"WORK_ORDER_FEEDBACK","提交阶段反馈："+preview(nonnull(handlingResult,actionTaken,"暂无反馈内容")),operator,feedbackId); return workOrder(workId);
     }
-    @Transactional public Map<String,Object> complete(String workId,String operator) { return changeWork(workId,"PROCESSING","COMPLETED",operator,LocalDateTime.now(),"工单处理已完成"); }
+    @Transactional public Map<String,Object> complete(String workId,String operator) { return changeWork(workId,"IN_PROGRESS","COMPLETED",operator,LocalDateTime.now(),"工单处理已完成"); }
 
     @Transactional
     public Map<String,Object> requestCancellation(String workId,Map<String,Object> input,String operator,LocalUser user) {
         Map<String,Object> work=repo.workOrder(workId); if(work==null) throw new DemoWorkflowNotFoundException("工单不存在："+workId);
-        String status=text(work,"status"); if(List.of("COMPLETED","CANCELLED","REJECTED").contains(status)) throw new IllegalStateException("当前工单状态不允许申请取消");
+        String status=WorkOrderStatusAdapter.toDomainStatus(text(work,"status")); if(List.of("COMPLETED","CANCELLED","REJECTED").contains(status)) throw new IllegalStateException("当前工单状态不允许申请取消");
         if(repo.pendingCancellation(number(work,"id"))!=null) throw new IllegalStateException("该工单已有待确认取消申请");
         String reason=enumValue(input,"reasonCode",CANCELLATION_REASONS,"DUPLICATE"); requireCancellationRequester(user,operator,work,reason);
         String cancellationId=publicId("CAN"); repo.insertCancellation(decode(cancellationId),cancellationId,number(work,"id"),number(work,"event_id"),reason,nullable(input,"reasonDetail"),operator);
@@ -123,7 +123,7 @@ public class DemoWorkflowService {
         if(!"PENDING".equals(text(cancellation,"request_status"))) throw new IllegalStateException("该取消申请已处理");
         String reason=text(cancellation,"reason_code"); requireCancellationApprover(user,work,reason);
         repo.decideCancellation(number(cancellation,"id"),"APPROVED",operator,nullable(input,"decisionComment"),LocalDateTime.now());
-        repo.updateWorkOrder(number(work,"id"),"CANCELLED",null,null,LocalDateTime.now());
+        repo.updateWorkOrder(number(work,"id"),WorkOrderStatusAdapter.toPersistedStatus("CANCELLED"),null,null,LocalDateTime.now());
         log(number(work,"event_id"),"WORK_ORDER_CANCELLED",cancellationReasonLabel(reason)+"取消已确认；事件未自动关闭",operator,cancellationId);
         return workOrder(workId);
     }
@@ -153,10 +153,10 @@ public class DemoWorkflowService {
     }
     private Map<String,Object> changeWork(String publicId,String expected,String next,String operator,LocalDateTime completed,String message) {
         Map<String,Object> work=repo.workOrder(publicId); requireStatus(work,expected); LocalDateTime accepted=next.equals("ACCEPTED")?LocalDateTime.now():null;
-        repo.updateWorkOrder(number(work,"id"),next,next.equals("ACCEPTED")?operator:null,accepted,completed); long eventId=number(work,"event_id");
-        if(next.equals("PROCESSING")) transition(eventId,"PROCESSING",operator,message,publicId); else log(eventId,"WORK_ORDER_"+next,message,operator,publicId); return workOrder(publicId);
+        repo.updateWorkOrder(number(work,"id"),WorkOrderStatusAdapter.toPersistedStatus(next),next.equals("ACCEPTED")?operator:null,accepted,completed); long eventId=number(work,"event_id");
+        if(next.equals("IN_PROGRESS")) transition(eventId,"PROCESSING",operator,message,publicId); else log(eventId,"WORK_ORDER_"+next,message,operator,publicId); return workOrder(publicId);
     }
-    private void requireStatus(Map<String,Object> work,String expected) { if(work==null) throw new DemoWorkflowNotFoundException("工单不存在"); if(!expected.equals(text(work,"status"))) throw new IllegalStateException("当前工单状态不允许该操作"); }
+    private void requireStatus(Map<String,Object> work,String expected) { if(work==null) throw new DemoWorkflowNotFoundException("工单不存在"); if(!expected.equals(WorkOrderStatusAdapter.toDomainStatus(text(work,"status")))) throw new IllegalStateException("当前工单状态不允许该操作"); }
     private void requireCancellationRequester(LocalUser user,String operator,Map<String,Object> work,String reason) { if(user==null)return; boolean creator=operator!=null&&operator.equals(workCreator(number(work,"event_id"),text(work,"public_id"))); boolean allowed=switch(reason){case "DUPLICATE"->hasAny(user,"BUSINESS_HANDLER","CONSUMER_PROTECTION","BRAND_PR","MANAGER","OPINION_ANALYST");case "CREATED_BY_MISTAKE"->user.hasRole("OPINION_ANALYST")||creator;case "EVENT_MERGED"->user.hasRole("OPINION_ANALYST");case "FALSE_POSITIVE"->hasAny(user,"OPINION_ANALYST","RISK_REVIEWER");case "ROUTING_ERROR"->hasAny(user,"MANAGER","OPINION_ANALYST");default->false;}; if(!allowed)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"当前角色不能以该原因发起取消申请");}
     private void requireCancellationApprover(LocalUser user,Map<String,Object> work,String reason) { if(user==null)return; boolean allowed=switch(reason){case "DUPLICATE"->user.hasRole("OPINION_ANALYST")||user.hasRole("MANAGER");case "CREATED_BY_MISTAKE","EVENT_MERGED","ROUTING_ERROR"->user.hasRole("OPINION_ANALYST");case "FALSE_POSITIVE"->user.hasRole("OPINION_ANALYST")||user.hasRole("RISK_REVIEWER");default->false;}; if(!allowed)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,"当前角色不能最终确认该取消原因");}
     private boolean hasAny(LocalUser user,String... roles){for(String role:roles)if(user.hasRole(role))return true;return false;}
@@ -171,7 +171,7 @@ public class DemoWorkflowService {
     private Map<String,Object> routing(long eventId) { Map<String,Object> row=repo.routing(eventId); if(row==null)return null; Map<String,Object> base=routeResponse(text(row,"issue_code"),text(row,"recommended_primary_department"),strings(row.get("recommended_assist_departments_json")),objects(row.get("route_reasons_json")),false,Boolean.TRUE.equals(row.get("manual_confirmed")),text(row,"public_id"));base.put("finalPrimaryDepartment",department(text(row,"final_primary_department")));base.put("finalAssistDepartments",departments(strings(row.get("final_assist_departments_json"))));base.put("operator",text(row,"operator"));base.put("createdAt",row.get("created_at"));return base; }
     private Map<String,Object> routeResponse(String issue,String primary,List<String> assists,List<Map<String,Object>> reasons,boolean manual,boolean confirmed,String publicId) { Map<String,Object> out=new LinkedHashMap<>();out.put("routingId",publicId);out.put("issueCode",issue);out.put("recommendedPrimaryDepartmentCode",primary);out.put("recommendedPrimaryDepartment",department(primary));out.put("recommendedAssistDepartments",departments(assists));out.put("recommendedAssistDepartmentCodes",assists);out.put("routeReasons",reasons);out.put("manualReviewRequired",manual);out.put("manualConfirmed",confirmed);out.put("routingRuleVersion","DEMO_BASELINE_V1");return out; }
     private List<Map<String,Object>> workOrders(long eventId) { return repo.workOrders(eventId).stream().map(this::publicWorkOrder).toList(); }
-    private Map<String,Object> publicWorkOrder(Map<String,Object> row) { return keys(row,Map.ofEntries(Map.entry("workOrderId","public_id"),Map.entry("title","title"),Map.entry("primaryDepartment","primary_department"),Map.entry("status","status"),Map.entry("priority","priority"),Map.entry("assignee","assignee"),Map.entry("handlingRequirement","handling_requirement"),Map.entry("createdAt","created_at"),Map.entry("acceptedAt","accepted_at"),Map.entry("completedAt","completed_at"),Map.entry("updatedAt","updated_at"))); }
+    private Map<String,Object> publicWorkOrder(Map<String,Object> row) { Map<String,Object> value=keys(row,Map.ofEntries(Map.entry("workOrderId","public_id"),Map.entry("title","title"),Map.entry("primaryDepartment","primary_department"),Map.entry("priority","priority"),Map.entry("assignee","assignee"),Map.entry("handlingRequirement","handling_requirement"),Map.entry("createdAt","created_at"),Map.entry("acceptedAt","accepted_at"),Map.entry("completedAt","completed_at"),Map.entry("updatedAt","updated_at"))); value.put("status",WorkOrderStatusAdapter.toDomainStatus(text(row,"status"))); return value; }
     private Map<String,Object> defaultFor(String eventCode) { Map<String,Object> row=repo.defaultFor(eventCode);return row==null?null:keys(row,Map.of("issueCode","issue_code","defaultWorkOrderTitle","default_work_order_title","defaultHandlingRequirement","default_handling_requirement")); }
     private Map<String,Object> requireEvent(String code) { if(code==null||!code.startsWith("EVT-"))throw new IllegalArgumentException("eventId 必须是 EVT-* 公开编号");Map<String,Object> row=repo.event(code);if(row==null)throw new DemoWorkflowNotFoundException("事件不存在："+code);return row; }
     private String publicId(String kind) { long id=ids.nextId();return PublicIdCodec.encode(kind,null,id); } private long decode(String id){return PublicIdCodec.decode(id);} private long number(Map<String,Object> row,String key){return ((Number)Objects.requireNonNull(row.get(key),key)).longValue();} private Long numberOrNull(Map<String,Object> row,String key){Object v=row.get(key);return v instanceof Number n?n.longValue():null;}

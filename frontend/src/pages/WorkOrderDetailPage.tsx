@@ -7,8 +7,9 @@ import { useAssistantEventContext } from '../components/AssistantLauncher';
 import { departmentLabel, riskLabel, workOrderStatusLabel } from '../ui/labels';
 import { useIdentity } from '../auth/IdentityProvider';
 import { canUseDemoAction, demoActionDeniedText } from '../auth/rolePolicy';
+import type { WorkOrderStatusCode } from '../api/contract';
 
-const terminalStatuses = ['COMPLETED', 'CANCELLED', 'REJECTED'];
+const terminalStatuses: WorkOrderStatusCode[] = ['COMPLETED', 'CANCELLED', 'REJECTED'];
 
 export function WorkOrderDetailPage() {
   const { user } = useIdentity();
@@ -243,11 +244,7 @@ function WorkOrderActions({
 
 const time = (value: string) => new Date(value).toLocaleString('zh-CN');
 
-function displayStatus(status: FastWorkOrderDetail['status']) {
-  if (status === 'CREATED') return workOrderStatusLabel('ASSIGNED');
-  if (status === 'PROCESSING') return workOrderStatusLabel('IN_PROGRESS');
-  return workOrderStatusLabel(status as 'ACCEPTED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED');
-}
+const displayStatus = (status: FastWorkOrderDetail['status']) => workOrderStatusLabel(status);
 
 const cancellationReasons: WorkOrderCancellationReasonCode[] = ['DUPLICATE', 'FALSE_POSITIVE', 'EVENT_MERGED', 'CREATED_BY_MISTAKE'];
 
@@ -261,7 +258,7 @@ function cancellationReasonLabel(value: string) {
   } as Record<string, string>)[value] ?? businessText(value) ?? value;
 }
 
-function cancellationDisabledReason(status: string, canRequestCancelByRole: boolean) {
+function cancellationDisabledReason(status: WorkOrderStatusCode, canRequestCancelByRole: boolean) {
   if (!canRequestCancelByRole) return demoActionDeniedText('REQUEST_WORK_ORDER_CANCELLATION');
   if (terminalStatuses.includes(status)) return '已完成、已取消或已驳回的工单不能再提交取消申请。';
   return undefined;

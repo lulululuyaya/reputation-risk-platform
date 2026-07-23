@@ -2,18 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EChartsOption } from 'echarts';
 import { eventsApi } from '../api/events';
-import { fastTrackApi, type AgentOverview, type DemoDashboard, type WorkflowSummary } from '../api/fast-track';
+import { fastTrackApi, type DemoDashboard, type WorkflowSummary } from '../api/fast-track';
 import type { EventQuerySummary, RiskLevelCode } from '../api/contract';
+import { AiRiskDiscoveryPanel } from '../components/AiRiskDiscoveryPanel';
 import { LoadError, Loading } from '../components/AsyncState';
 import { EChart } from '../components/EChart';
 import { RiskTag } from '../components/StatusTag';
-import { businessCategoryDisplayLabel, codeLabel, departmentLabel, eventStatusLabel, platformLabel, riskLabel } from '../ui/labels';
+import { businessCategoryDisplayLabel, codeLabel, departmentLabel, eventStatusLabel, platformLabel, riskLabel, workOrderStatusLabel } from '../ui/labels';
 
 type Distribution = Array<{ name: string; value: number }>;
 
 export function DashboardPage() {
   const [data, setData] = useState<DemoDashboard>();
-  const [agents, setAgents] = useState<AgentOverview>();
   const [eventItems, setEventItems] = useState<EventQuerySummary[]>([]);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
   const [boardError, setBoardError] = useState<string>();
@@ -21,9 +21,8 @@ export function DashboardPage() {
 
   const load = useCallback(async () => {
     try {
-      const [dashboard, overview] = await Promise.all([fastTrackApi.dashboard(), fastTrackApi.agentOverview()]);
+      const dashboard = await fastTrackApi.dashboard();
       setData(dashboard);
-      setAgents(overview);
       setError(undefined);
       try {
         const [eventPage, workflowItems] = await Promise.all([
@@ -52,17 +51,18 @@ export function DashboardPage() {
   const works = data.workOrders;
   const knowledge = data.knowledge;
   return <main className="dashboard-page">
-    <section className="dashboard-hero"><div><p className="eyebrow">态势总览</p><h1>舆情风险总览</h1><p>实时掌握舆情态势、洞察风险分布，帮助科学决策与高效处置。</p><span className="dashboard-as-of">◷ 本地数据统计 · {new Date(data.asOfAt).toLocaleString('zh-CN')}</span></div><div className="dashboard-hero-art" aria-hidden="true"><span>!</span><i /><i /><i /></div><button className="secondary-button dashboard-refresh" onClick={() => void load()}>↻ 刷新数据</button></section>
-    <section className="metric-grid"><Metric kind="events" label="全部事件" value={events.totalEvents} tone="red" /><Metric kind="review" label="待人工复核" value={events.reviewPendingEvents} tone="rose" /><Metric kind="work" label="处理中工单" value={works.processingWorkOrders} tone="amber" /><Metric kind="done" label="已完成工单" value={works.completedWorkOrders} tone="green" /></section>
+    <section className="dashboard-hero"><div><h1>舆情态势总览</h1><p>实时掌握舆情态势、洞察风险分布，帮助科学决策与高效处置。</p><span className="dashboard-as-of">◷ 本地数据统计 · {new Date(data.asOfAt).toLocaleString('zh-CN')}</span></div><div className="dashboard-hero-art" aria-hidden="true"><span>!</span><i /><i /><i /></div><button className="secondary-button dashboard-refresh" onClick={() => void load()}>↻ 刷新数据</button></section>
+    <section className="metric-grid"><Metric kind="events" label="全部事件" value={events.totalEvents} tone="red" /><Metric kind="review" label="待人工复核" value={events.reviewPendingEvents} tone="rose" /><Metric kind="work" label="处理中工单" value={works.inProgressWorkOrders} tone="amber" /><Metric kind="done" label="已完成工单" value={works.completedWorkOrders} tone="green" /></section>
 
     <section className="dashboard-shortcuts" aria-label="快捷入口"><div><span className="shortcut-kicker">快速进入</span><strong>今天先处理什么？</strong></div><Link to="/events?status=REVIEW">查看待复核事件 <span>→</span></Link><Link to="/work-orders">进入工单中心 <span>→</span></Link><Link to="/knowledge-search">搜索知识资产 <span>→</span></Link></section>
 
     <OpinionBoard events={eventItems} workflows={workflows} error={boardError} />
 
+    <AiRiskDiscoveryPanel events={eventItems} workflows={workflows} />
+
     <section className="two-column"><article className="panel"><h2>风险等级分布</h2><Counts values={[[riskLabel('LOW'), risks.lowRiskEvents], [riskLabel('MEDIUM'), risks.mediumRiskEvents], [riskLabel('HIGH'), risks.highRiskEvents], [riskLabel('CRITICAL'), risks.criticalRiskEvents]]} /></article><article className="panel"><h2>事件工作流状态</h2><Counts values={[[eventStatusLabel('REVIEW'), events.reviewPendingEvents], [eventStatusLabel('ROUTED'), events.routedEvents], [eventStatusLabel('PROCESSING'), events.processingEvents], [eventStatusLabel('OBSERVING'), events.observingEvents], [eventStatusLabel('CLOSED'), events.closedEvents], [eventStatusLabel('REOPENED'), events.reopenedEvents]]} /></article></section>
-    <section className="two-column"><article className="panel"><h2>工单状态</h2><Counts values={[["待接单", works.createdWorkOrders], ["已接单", works.acceptedWorkOrders], ["处理中", works.processingWorkOrders], ["已完成", works.completedWorkOrders], ["已驳回", works.rejectedWorkOrders]]} /></article><article className="panel"><h2>知识候选</h2><Counts values={[["全部候选", knowledge.knowledgeCandidateCount], ["待审核", knowledge.pendingReviewKnowledgeCount], ["已发布案例", knowledge.publishedCaseCount], ["已发布标准操作流程", knowledge.publishedSopCount]]} /><p><Link to="/knowledge-candidates">进入知识候选中心 →</Link></p></article></section>
-    <section className="two-column"><article className="panel"><h2>多智能体运行中心</h2><p>平均耗时 {agents?.averageLatencyMs ?? 0} 毫秒 · 第 95 百分位 {agents?.p95LatencyMs ?? 0} 毫秒 · 平均置信度 {agents?.averageConfidence ?? 0}</p><Counts values={(agents?.byAgent ?? []).map((item) => [item.displayName, item.totalRuns] as [string, number])} /><p className="muted">运行方式：模型调用 {agents?.modelRuns ?? 0} / 安全模板调用 {agents?.fallbackRuns ?? 0} / 失败 {agents?.failedRuns ?? 0}</p>{(agents?.fallbackRuns ?? 0) > 0 && <p className="muted">安全模板调用表示模型服务未启用、不可用，或模型输出未通过结构化校验；结果只作为工程演示和人工参考。</p>}</article><article className="panel"><h2>最近智能体运行</h2><ul className="code-list">{(agents?.recentRuns ?? []).slice(0, 6).map((item) => <li key={item.agentRunId}><span><Link to={`/events/${item.eventCode}`}>{item.eventTitle}</Link><small>{agentDisplayName(item.agentKey)} · {codeLabel(item.generationMode)} · {item.latencyMs} 毫秒</small></span><strong>{codeLabel(item.status)}</strong></li>)}</ul></article></section>
-    <section className="two-column"><article className="panel"><h2>最近负向处置事件</h2><ul className="code-list">{eventItems.slice(0, 5).map((item) => <li key={item.eventId}><span><Link to={`/events/${item.eventId}`}>{item.title}</Link><small>{item.eventCode} · {riskSourceLabel(item.riskAssessmentSource)}</small></span><span><RiskTag level={item.currentRiskLevel} /><small>当前 / <RiskTag level={item.potentialRiskLevel} /> 潜在</small></span></li>)}{!eventItems.length && <li><span className="muted">暂无负向处置事件</span></li>}</ul></article><article className="panel"><h2>最近工单</h2><ul className="code-list">{data.recentWorkOrders.map((item) => <li key={item.public_id}><span><Link to={`/work-orders/${item.public_id}`}>{item.title}</Link><small>{item.public_id}</small></span><strong>{codeLabel(item.status)}</strong></li>)}</ul></article></section>
+    <section className="two-column"><article className="panel"><h2>工单状态</h2><Counts values={[["草稿", works.draftWorkOrders], ["待接单", works.assignedWorkOrders], ["已接单", works.acceptedWorkOrders], ["处理中", works.inProgressWorkOrders], ["已完成", works.completedWorkOrders], ["已驳回", works.rejectedWorkOrders], ["已重路由", works.reroutedWorkOrders], ["已取消", works.cancelledWorkOrders]]} /></article><article className="panel"><h2>知识候选</h2><Counts values={[["全部候选", knowledge.knowledgeCandidateCount], ["待审核", knowledge.pendingReviewKnowledgeCount], ["已发布案例", knowledge.publishedCaseCount], ["已发布标准操作流程", knowledge.publishedSopCount]]} /><p><Link to="/knowledge-candidates">进入知识候选中心 →</Link></p></article></section>
+    <section className="two-column"><article className="panel"><h2>最近负向处置事件</h2><ul className="code-list">{eventItems.slice(0, 5).map((item) => <li key={item.eventId}><span><Link to={`/events/${item.eventId}`}>{item.title}</Link><small>{item.eventCode} · {riskSourceLabel(item.riskAssessmentSource)}</small></span><span><RiskTag level={item.currentRiskLevel} /><small>当前 / <RiskTag level={item.potentialRiskLevel} /> 潜在</small></span></li>)}{!eventItems.length && <li><span className="muted">暂无负向处置事件</span></li>}</ul></article><article className="panel"><h2>最近工单</h2><ul className="code-list">{data.recentWorkOrders.map((item) => <li key={item.public_id}><span><Link to={`/work-orders/${item.public_id}`}>{item.title}</Link><small>{item.public_id}</small></span><strong>{workOrderStatusLabel(item.status)}</strong></li>)}</ul></article></section>
   </main>;
 }
 
@@ -120,10 +120,4 @@ function DistributionLegend({ values }: { values: Distribution }) {
 }
 function departmentFromWorkflow(workflow: WorkflowSummary | undefined) {
   return workflow?.primaryDepartmentCode ? departmentLabel(workflow.primaryDepartmentCode) : '待人工路由';
-}
-function agentDisplayName(agentKey: string) {
-  if (agentKey.startsWith('emotion')) return '情感研判';
-  if (agentKey.startsWith('appeal')) return '诉求提取';
-  if (agentKey.startsWith('risk')) return '风险识别';
-  return '处置建议';
 }
