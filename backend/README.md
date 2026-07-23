@@ -62,6 +62,61 @@ SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 
 V2 本地开发库历史上可能记录了 mock-only `V9001`、`V9007`。`local` profile 仅忽略这类“已应用但不在核心位置”的 missing migration 校验，不执行 Flyway repair，也不重放 mock migration。
 
+### M3 第二阶段混合事件聚合
+
+事件聚合默认仍以确定性规则为主，兼容无模型环境；Embedding 和 LLM 灰区复核均由显式开关控制。新增审计迁移 `V9018` 只追加事件内容向量缓存、语义匹配审计和离线评估摘要表，不改变现有事件、工单、观察、知识或路由链路。
+
+默认规则模式：
+
+```bash
+EVENT_AGGREGATION_ENABLED=true \
+EVENT_AGGREGATION_HYBRID_ENABLED=false \
+./mvnw spring-boot:run -Dspring-boot.run.profiles=mock-local,event-aggregation
+```
+
+开启混合评分但不调用外部模型：
+
+```bash
+EVENT_AGGREGATION_ENABLED=true \
+EVENT_AGGREGATION_HYBRID_ENABLED=true \
+EVENT_AGGREGATION_EMBEDDING_ENABLED=false \
+EVENT_AGGREGATION_LLM_REVIEW_ENABLED=false \
+./mvnw spring-boot:run -Dspring-boot.run.profiles=mock-local,event-aggregation
+```
+
+如需启用 Embedding，需先配置 Spring AI Embedding 适配能力，并显式开启：
+
+```bash
+RAG_ENABLED=true \
+SPRING_AI_MODEL_EMBEDDING=openai \
+EMBEDDING_BASE_URL=... \
+EMBEDDING_API_KEY=... \
+EMBEDDING_MODEL=... \
+EVENT_AGGREGATION_HYBRID_ENABLED=true \
+EVENT_AGGREGATION_EMBEDDING_ENABLED=true
+```
+
+如需启用 LLM 灰区复核，需先配置 OpenAI-compatible 模型网关，并显式开启：
+
+```bash
+MODEL_ENABLED=true \
+MODEL_BASE_URL=... \
+MODEL_NAME=... \
+MODEL_API_KEY=... \
+EVENT_AGGREGATION_HYBRID_ENABLED=true \
+EVENT_AGGREGATION_LLM_REVIEW_ENABLED=true
+```
+
+LLM 只处理综合评分处于灰区的候选关系；高分自动聚合、低分自动分离均不会调用模型。模型或向量服务不可用时会记录降级原因并继续规则链路，不阻塞事件创建。
+
+离线评估只读取固定 CSV 与 Ground Truth 标签，不写入生产事件关系：
+
+```bash
+../scripts/mock_data/evaluate_event_aggregation.py
+```
+
+评估报告见 `docs/reports/M3_HYBRID_EVENT_AGGREGATION_EVALUATION_REPORT.md`。
+
 ### 本地真实模式登录
 
 `local` Profile 会应用 `V9016`，创建仅限本地开发的用户、角色和部门范围表。前端真实模式必须先通过 `POST /api/v1/auth/login` 获取 JWT；所有 `/api/v1/*` 业务请求均需携带 `Authorization: Bearer <token>`，前端不会再发送 `personaId` 或 `X-Demo-Operator` 伪造身份。

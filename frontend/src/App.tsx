@@ -25,7 +25,9 @@ import { SopDetailPage } from './pages/SopDetailPage';
 import { SopsPage } from './pages/SopsPage';
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage';
 import { WorkOrdersPage } from './pages/WorkOrdersPage';
-import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, navigationGroupForLocation, pageMetaForLocation, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
+import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, pageMetaForLocation, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
+
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sunflower.navigation.sidebarCollapsed.v1';
 
 export default function App() {
   return <IdentityProvider><AppShell /></IdentityProvider>;
@@ -96,13 +98,15 @@ function ServiceStatus() {
 function Sidebar({ user }: { user?: CurrentUser }) {
   const location = useLocation();
   const currentLocation = { pathname: location.pathname, search: location.search };
-  const currentGroup = navigationGroupForLocation(currentLocation); const selected = selectedNavigationItem(currentLocation);
+  const selected = selectedNavigationItem(currentLocation);
   const [expandedGroups, setExpandedGroups] = useState(() => loadExpandedNavigationGroups());
+  const [collapsed, setCollapsed] = useState(() => typeof window !== 'undefined' ? window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true' : false);
   useEffect(() => { setExpandedGroups((groups) => ensureCurrentNavigationGroupExpanded(groups, currentLocation)); }, [location.pathname, location.search]);
   useEffect(() => { saveExpandedNavigationGroups(expandedGroups); }, [expandedGroups]);
-  const toggleGroup = (groupId: NavigationGroupId) => setExpandedGroups((groups) => groupId === currentGroup ? ensureCurrentNavigationGroupExpanded(groups, currentLocation) : { ...groups, [groupId]: !groups[groupId] });
+  useEffect(() => { window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed)); }, [collapsed]);
+  const toggleGroup = (groupId: NavigationGroupId) => setExpandedGroups((groups) => ({ ...groups, [groupId]: !groups[groupId] }));
   const groups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => !item.planned && canSeeNavigationItem(user, item.id)) })).filter((group) => group.items.length > 0);
-  return <aside className="platform-sidebar" aria-label="主导航"><p className="sidebar-title">业务导航</p><div className="sidebar-nav">{groups.map((group) => <NavigationGroupMenu key={group.id} group={group} expanded={expandedGroups[group.id]} selected={selected} onToggle={() => toggleGroup(group.id)} />)}</div><div className="sidebar-footer">菜单按当前岗位收敛；资源访问与操作仍以服务端校验为准。</div></aside>;
+  return <aside className={`platform-sidebar${collapsed ? ' collapsed' : ''}`} aria-label="主导航"><p className="sidebar-title">业务导航</p><div className="sidebar-nav">{groups.map((group) => <NavigationGroupMenu key={group.id} group={group} expanded={expandedGroups[group.id]} selected={selected} collapsed={collapsed} onToggle={() => toggleGroup(group.id)} />)}</div><button className="sidebar-collapse-button" type="button" onClick={() => setCollapsed((value) => !value)} aria-pressed={collapsed} aria-label={collapsed ? '展开菜单' : '收起菜单'}><span aria-hidden="true">{collapsed ? '›' : '‹'}</span><b>{collapsed ? '展开菜单' : '收起菜单'}</b></button></aside>;
 }
 
 function canSeeNavigationItem(user: CurrentUser | undefined, itemId: string) {
@@ -115,12 +119,12 @@ function canSeeNavigationItem(user: CurrentUser | undefined, itemId: string) {
   return hasRole(user, ['MANAGER']);
 }
 
-function NavigationGroupMenu({ group, expanded, selected, onToggle }: { group: NavigationGroup; expanded: boolean; selected: string | undefined; onToggle: () => void }) {
-  return <section className="sidebar-group"><button className="sidebar-group-toggle" type="button" onClick={onToggle} aria-expanded={expanded}><span>{group.label}</span><b aria-hidden="true">{expanded ? '⌃' : '⌄'}</b></button>{expanded && <div className="sidebar-group-items">{group.items.map((item) => item.planned ? <PlannedSidebarItem key={item.id} icon={item.icon} label={item.label} /> : <SidebarLink key={item.id} to={item.to!} icon={item.icon} label={item.label} active={selected === item.id} />)}</div>}</section>;
+function NavigationGroupMenu({ group, expanded, selected, collapsed, onToggle }: { group: NavigationGroup; expanded: boolean; selected: string | undefined; collapsed: boolean; onToggle: () => void }) {
+  return <section className="sidebar-group"><button className="sidebar-group-toggle" type="button" onClick={onToggle} aria-expanded={expanded} title={group.label}><b className="sidebar-group-icon" aria-hidden="true">{group.icon}</b><span>{group.label}</span><i aria-hidden="true">{expanded ? '⌃' : '⌄'}</i></button>{(expanded || collapsed) && <div className="sidebar-group-items">{group.items.map((item) => item.planned ? <PlannedSidebarItem key={item.id} icon={item.icon} label={item.label} /> : <SidebarLink key={item.id} to={item.to!} icon={item.icon} label={item.label} active={selected === item.id} />)}</div>}</section>;
 }
 
 function SidebarLink({ to, icon, label, active }: { to: string; icon: string; label: string; active: boolean }) {
-  return <Link className={`sidebar-link${active ? ' active' : ''}`} to={to}><b aria-hidden="true">{icon}</b>{label}</Link>;
+  return <Link className={`sidebar-link${active ? ' active' : ''}`} to={to} title={label}><b aria-hidden="true">{icon}</b><span>{label}</span></Link>;
 }
 
 function PlannedSidebarItem({ icon, label }: { icon: string; label: string }) {

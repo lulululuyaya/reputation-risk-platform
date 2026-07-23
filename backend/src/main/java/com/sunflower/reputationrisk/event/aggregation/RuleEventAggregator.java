@@ -3,6 +3,7 @@ package com.sunflower.reputationrisk.event.aggregation;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,9 +19,17 @@ import java.util.stream.Collectors;
 class RuleEventAggregator {
     private final EventAggregationProperties properties;
     private final ChineseTextSimilarity similarity = new ChineseTextSimilarity();
+    private final EntityOverlap entities = new EntityOverlap();
     private final EventFingerprintGenerator fingerprints = new EventFingerprintGenerator();
+    private final EventSemanticEmbeddingService embeddings;
+    private final EventGreyZoneReviewService greyZoneReviews;
 
-    RuleEventAggregator(EventAggregationProperties properties) { this.properties = Objects.requireNonNull(properties); }
+    RuleEventAggregator(EventAggregationProperties properties) { this(properties, EventSemanticEmbeddingService.DISABLED, EventGreyZoneReviewService.DISABLED); }
+    RuleEventAggregator(EventAggregationProperties properties, EventSemanticEmbeddingService embeddings, EventGreyZoneReviewService greyZoneReviews) {
+        this.properties = Objects.requireNonNull(properties);
+        this.embeddings = embeddings == null ? EventSemanticEmbeddingService.DISABLED : embeddings;
+        this.greyZoneReviews = greyZoneReviews == null ? EventGreyZoneReviewService.DISABLED : greyZoneReviews;
+    }
 
     EventAggregationPlan aggregate(List<EventAggregationContent> input) {
         List<EventAggregationContent> sorted = input.stream().sorted(Comparator.comparing(EventAggregationContent::publishedAt)
@@ -55,6 +65,7 @@ class RuleEventAggregator {
                 .filter(match -> match.explanation() != null)
                 .sorted(Comparator.comparingDouble((ClusterMatch value) -> value.explanation().score()).reversed()
                         .thenComparing(value -> value.cluster().firstSeen()).thenComparingLong(value -> value.cluster().firstContentId()))
+                .limit(properties.isHybridEnabled() ? properties.getCandidateTopK() : Long.MAX_VALUE)
                 .findFirst().orElse(null);
     }
 
@@ -68,6 +79,7 @@ class RuleEventAggregator {
     }
 
     private MatchExplanation compare(EventAggregationContent candidate, EventAggregationContent member) {
+        if (properties.isHybridEnabled()) return compareHybrid(candidate, member);
         boolean sameUrl = text(candidate.sourceUrl()) && candidate.sourceUrl().equals(member.sourceUrl());
         boolean sameIssue = text(candidate.issueCode()) && candidate.issueCode().equals(member.issueCode());
         boolean sameBusiness = text(candidate.businessCategory()) && candidate.businessCategory().equals(member.businessCategory());
@@ -90,7 +102,95 @@ class RuleEventAggregator {
         if (!allowed) return null;
         double score = sameUrl ? 1d : Math.min(0.99d, (strongIssueMatch ? 0.55d : 0d) + (sameBusiness ? 0.2d : 0d)
                 + (textScore * 0.25d) + (withinWindow ? 0.05d : 0d));
-        return new MatchExplanation(score, sameIssue, sameBusiness, textScore, hours, sameUrl, List.copyOf(reasons));
+        return explanation(score, sameIssue, sameBusiness, textScore, hours, sameUrl, List.copyOf(reasons),
+                "AUTO_MERGE", "MERGED", similarity.score(candidate.coreAppeal(), member.coreAppeal()), null,
+                entities.score(candidate, member), timeDistanceScore(hours), confidenceScore(candidate, member), false,
+                null, null, false, null, null, null, null, null, null, member.contentId());
+    }
+
+    private MatchExplanation compareHybrid(EventAggregationContent candidate, EventAggregationContent member) {
+        boolean sameUrl = text(candidate.sourceUrl()) && candidate.sourceUrl().equals(member.sourceUrl());
+        boolean sameIssue = text(candidate.issueCode()) && candidate.issueCode().equals(member.issueCode());
+        boolean sameBusiness = text(candidate.businessCategory()) && candidate.businessCategory().equals(member.businessCategory());
+        double textScore = similarity.score(candidate.comparableText(), member.comparableText());
+        double appealScore = similarity.score(candidate.coreAppeal(), member.coreAppeal());
+        double entityScore = entities.score(candidate, member);
+        long hours = Math.abs(Duration.between(candidate.publishedAt(), member.publishedAt()).toHours());
+        double timeScore = timeDistanceScore(hours);
+        double confidence = confidenceScore(candidate, member);
+        boolean withinWindow = hours <= properties.getTimeWindowHours();
+        List<String> reasons = new ArrayList<>();
+        if (sameUrl) reasons.add("SAME_SOURCE_URL");
+        if (sameIssue) reasons.add("ISSUE_CODE_MATCH");
+        if (sameBusiness) reasons.add("BUSINESS_CATEGORY_MATCH");
+        if (textScore >= properties.getTextSimilarityThreshold()) reasons.add("TEXT_SIMILARITY_ABOVE_THRESHOLD");
+        if (withinWindow) reasons.add("WITHIN_TIME_WINDOW");
+        if (entityScore > 0d) reasons.add("ENTITY_OVERLAP");
+
+        Double embeddingScore = null;
+        String embeddingModel = null;
+        String degradation = null;
+        boolean embeddingUsed = false;
+        if (properties.isEmbeddingEnabled()) {
+            OptionalDouble value = embeddings.similarity(candidate, member);
+            if (value.isPresent()) {
+                embeddingScore = value.getAsDouble();
+                embeddingModel = embeddings.modelName();
+                embeddingUsed = true;
+                if (embeddingScore >= properties.getTextSimilarityThreshold()) reasons.add("EMBEDDING_SIMILARITY_ABOVE_THRESHOLD");
+            } else {
+                degradation = embeddings.degradationReason();
+                reasons.add("EMBEDDING_DEGRADED_RULE_ONLY");
+            }
+        }
+
+        double score = weightedScore(sameUrl, sameIssue, sameBusiness, appealScore, textScore, embeddingScore, timeScore, entityScore, false, confidence);
+        if (sameUrl) score = Math.max(score, 0.96d);
+        if (sameIssue && sameBusiness && withinWindow && textScore >= properties.getTextSimilarityThreshold()) score = Math.max(score, 0.82d);
+        if (textScore >= properties.getHighTextSimilarityThreshold()) score = Math.max(score, 0.80d);
+        if (embeddingScore != null && embeddingScore >= properties.getHighTextSimilarityThreshold() && (sameBusiness || sameIssue)) score = Math.max(score, 0.80d);
+        boolean recallable = !reasons.isEmpty() || score > properties.getAutoSeparateThreshold();
+        if (properties.isRequireBusinessMatch() && !sameBusiness && !sameUrl && textScore < properties.getHighTextSimilarityThreshold()
+                && (embeddingScore == null || embeddingScore < properties.getHighTextSimilarityThreshold())) recallable = false;
+        if (!withinWindow && !sameUrl && textScore < properties.getHighTextSimilarityThreshold()
+                && (embeddingScore == null || embeddingScore < properties.getHighTextSimilarityThreshold())) recallable = false;
+        if (!recallable) return null;
+
+        String stage;
+        String code;
+        boolean llmUsed = false;
+        Boolean llmSame = null;
+        Double llmConfidence = null;
+        String llmModel = null, llmVersion = null, llmPrompt = null;
+        Long llmDuration = null;
+        if (score >= properties.getAutoMergeThreshold()) {
+            stage = "AUTO_MERGE"; code = "MERGED";
+        } else if (score <= properties.getAutoSeparateThreshold()) {
+            return null;
+        } else {
+            MatchExplanation pre = explanation(score, sameIssue, sameBusiness, textScore, hours, sameUrl, List.copyOf(reasons),
+                    "GRAY_ZONE", "MANUAL_REVIEW", appealScore, embeddingScore, entityScore, timeScore, confidence, embeddingUsed,
+                    embeddingModel, degradation, false, null, null, null, null, null, null, member.contentId());
+            var review = greyZoneReviews.review(candidate, member, pre);
+            if (review.isPresent()) {
+                LlmGreyZoneReview llm = review.get();
+                llmUsed = true; llmSame = llm.sameEvent(); llmConfidence = llm.confidence(); llmModel = llm.modelName();
+                llmVersion = llm.modelVersion(); llmPrompt = llm.promptVersion(); llmDuration = llm.durationMs();
+                if (llm.degradationReason() != null) degradation = llm.degradationReason();
+                reasons.addAll(llm.reasons().stream().map(reason -> "LLM_REASON:" + reason).toList());
+                if (llm.sameEvent() && llm.confidence() >= properties.getLlmMinConfidence() && !llm.manualReviewRequired()) {
+                    stage = "LLM_CONFIRMED"; code = "MERGED";
+                } else {
+                    return null;
+                }
+            } else {
+                stage = "GRAY_ZONE"; code = "MANUAL_REVIEW";
+                return null;
+            }
+        }
+        return explanation(score, sameIssue, sameBusiness, textScore, hours, sameUrl, List.copyOf(reasons), stage, code,
+                appealScore, embeddingScore, entityScore, timeScore, confidence, embeddingUsed, embeddingModel, degradation,
+                llmUsed, llmSame, llmConfidence, llmModel, llmVersion, llmPrompt, llmDuration, member.contentId());
     }
 
     private EventClusterPlan toPlan(MutableCluster cluster) {
@@ -138,13 +238,79 @@ class RuleEventAggregator {
     private boolean text(String value) { return value != null && !value.isBlank(); }
     private String limit(String value, int max) { if (value == null) return ""; return value.length() <= max ? value : value.substring(0, max); }
 
-    private static final class MutableCluster {
+    private final class MutableCluster {
         private final List<EventAggregationContent> members = new ArrayList<>();
         private final Map<Long, MatchExplanation> explanations = new HashMap<>();
-        private MutableCluster(EventAggregationContent first) { members.add(first); explanations.put(first.contentId(), new MatchExplanation(1d, false, false, 1d, 0, false, List.of("SINGLETON_SEED"))); }
+        private MutableCluster(EventAggregationContent first) {
+            members.add(first);
+            explanations.put(first.contentId(), explanation(1d, false, false, 1d, 0, false, List.of("SINGLETON_SEED"),
+                    "AUTO_MERGE", "MERGED", 1d, null, 0d, 1d, Math.max(0d, Math.min(1d, first.confidence())),
+                    false, null, null, false, null, null, null, null, null, null, null));
+        }
         private void add(EventAggregationContent content, MatchExplanation explanation) { members.add(content); explanations.put(content.contentId(), explanation); }
         private LocalDateTime firstSeen() { return members.getFirst().publishedAt(); }
         private long firstContentId() { return members.getFirst().contentId(); }
     }
     private record ClusterMatch(MutableCluster cluster, MatchExplanation explanation) { }
+
+    private MatchExplanation explanation(double score, boolean sameIssue, boolean sameBusiness, double textScore, long hours,
+                                         boolean sameUrl, List<String> reasons, String stage, String code,
+                                         double appealScore, Double embeddingScore, double entityScore, double timeScore,
+                                         double confidence, boolean embeddingUsed, String embeddingModel, String degradation,
+                                         boolean llmUsed, Boolean llmSame, Double llmConfidence, String llmModel,
+                                         String llmVersion, String llmPrompt, Long llmDuration, Long matchedContentId) {
+        Map<String, Object> features = new LinkedHashMap<>();
+        features.put("sourceUrlMatched", sameUrl);
+        features.put("issueCodeMatched", sameIssue);
+        features.put("businessCategoryMatched", sameBusiness);
+        features.put("coreAppealSimilarity", appealScore);
+        features.put("textSimilarity", textScore);
+        features.put("embeddingSimilarity", embeddingScore);
+        features.put("timeDifferenceHours", hours);
+        features.put("timeDistanceScore", timeScore);
+        features.put("entityOverlapScore", entityScore);
+        features.put("analysisConfidenceScore", confidence);
+        features.put("weights", Map.of(
+                "sourceUrl", properties.getWeights().getSourceUrl(),
+                "issueCode", properties.getWeights().getIssueCode(),
+                "businessCategory", properties.getWeights().getBusinessCategory(),
+                "coreAppeal", properties.getWeights().getCoreAppeal(),
+                "textSimilarity", properties.getWeights().getTextSimilarity(),
+                "embedding", properties.getWeights().getEmbedding(),
+                "timeDistance", properties.getWeights().getTimeDistance(),
+                "entityOverlap", properties.getWeights().getEntityOverlap(),
+                "propagation", properties.getWeights().getPropagation(),
+                "analysisConfidence", properties.getWeights().getAnalysisConfidence()));
+        features.put("aggregationRuleVersion", properties.getAggregationKey());
+        return new MatchExplanation(round(score), sameIssue, sameBusiness, round(textScore), hours, sameUrl, reasons,
+                stage, code, round(appealScore), embeddingScore == null ? null : round(embeddingScore), round(entityScore),
+                round(timeScore), round(confidence), embeddingUsed, embeddingModel, degradation, llmUsed, llmSame,
+                llmConfidence == null ? null : round(llmConfidence), llmModel, llmVersion, llmPrompt, llmDuration,
+                matchedContentId, Collections.unmodifiableMap(new LinkedHashMap<>(features)));
+    }
+
+    private double weightedScore(boolean sameUrl, boolean sameIssue, boolean sameBusiness, double appealScore, double textScore,
+                                 Double embeddingScore, double timeScore, double entityScore, boolean propagation, double confidence) {
+        EventAggregationProperties.Weights w = properties.getWeights();
+        double numerator = (sameUrl ? w.getSourceUrl() : 0d) + (sameIssue ? w.getIssueCode() : 0d)
+                + (sameBusiness ? w.getBusinessCategory() : 0d) + (appealScore * w.getCoreAppeal())
+                + (textScore * w.getTextSimilarity()) + ((embeddingScore == null ? 0d : embeddingScore) * w.getEmbedding())
+                + (timeScore * w.getTimeDistance()) + (entityScore * w.getEntityOverlap())
+                + (propagation ? w.getPropagation() : 0d) + (confidence * w.getAnalysisConfidence());
+        double denominator = w.getSourceUrl() + w.getIssueCode() + w.getBusinessCategory() + w.getCoreAppeal()
+                + w.getTextSimilarity() + w.getEmbedding() + w.getTimeDistance() + w.getEntityOverlap()
+                + w.getPropagation() + w.getAnalysisConfidence();
+        return denominator <= 0d ? 0d : numerator / denominator;
+    }
+
+    private double timeDistanceScore(long hours) {
+        if (hours > properties.getTimeWindowHours()) return 0d;
+        return 1d - ((double) hours / Math.max(1d, properties.getTimeWindowHours()));
+    }
+
+    private double confidenceScore(EventAggregationContent candidate, EventAggregationContent member) {
+        return Math.max(0d, Math.min(1d, (candidate.confidence() + member.confidence()) / 2d));
+    }
+
+    private double round(double value) { return Math.round(value * 1_000_000d) / 1_000_000d; }
 }

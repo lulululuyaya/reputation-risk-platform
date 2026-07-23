@@ -134,8 +134,9 @@ export function AssistantLauncher() {
   return <>
     <button className="assistant-launcher" type="button" onClick={() => setOpen(true)}
       title={context?.loading ? '关联事件加载中' : contextReady ? '打开招小喵舆情智能助手' : '了解招小喵的可用范围'} aria-label="打开招小喵舆情智能助手">
+      <span className="assistant-greeting" aria-hidden="true">您好！<br />我是您的智能助手，<br />有什么可以帮您？</span>
       <img src={zhaoxiaomiao} alt="" />
-      <span>招小喵助手</span>
+      <span className="assistant-launcher-label">招小喵助手</span>
     </button>
     {open && <aside className="assistant-drawer" aria-label="招小喵舆情智能助手">
       <div className="assistant-drawer-header"><div><p className="eyebrow">演示版本 · 只读</p><h2>招小喵 · 舆情智能助手</h2><small>{contextReady ? `事件上下文 · ${context?.resourcePublicId}` : '事件级舆情研判与处置协同助手'}</small></div><button className="assistant-close" type="button" onClick={() => setOpen(false)} aria-label="关闭助手">×</button></div>

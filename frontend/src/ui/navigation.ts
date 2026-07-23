@@ -13,6 +13,7 @@ export interface NavigationItem {
 export interface NavigationGroup {
   id: NavigationGroupId;
   label: string;
+  icon: string;
   items: NavigationItem[];
 }
 
@@ -31,22 +32,22 @@ export const defaultExpandedNavigationGroups: ExpandedNavigationGroups = {
 };
 
 export const navigationGroups: NavigationGroup[] = [
-  { id: 'monitoring', label: '舆情监测', items: [
-    { id: 'dashboard', label: '态势总览', icon: '◌', to: '/dashboard' },
-    { id: 'events', label: '舆情事件', icon: '◫', to: '/events' },
-    { id: 'review', label: '人工复核', icon: '✓', to: '/events?status=REVIEW' },
+  { id: 'monitoring', label: '舆情监测', icon: '⌁', items: [
+    { id: 'dashboard', label: '态势总览', icon: '◔', to: '/dashboard' },
+    { id: 'events', label: '舆情事件', icon: '▱', to: '/events' },
+    { id: 'review', label: '人工复核', icon: '♡', to: '/events?status=REVIEW' },
   ] },
-  { id: 'handling', label: '协同处置', items: [
+  { id: 'handling', label: '协同处置', icon: '♙', items: [
     { id: 'work-orders', label: '工单中心', icon: '▤', to: '/work-orders' },
     { id: 'observing', label: '观察跟踪', icon: '◉', to: '/events?status=OBSERVING' },
   ] },
-  { id: 'knowledge', label: '知识资产', items: [
+  { id: 'knowledge', label: '知识资产', icon: '⌘', items: [
     { id: 'knowledge-candidates', label: '知识候选', icon: '◇', to: '/knowledge-candidates' },
     { id: 'cases', label: '案例复盘', icon: '◈', to: '/cases' },
     { id: 'sops', label: 'SOP 中心', icon: '≡', to: '/sops' },
     { id: 'knowledge-search', label: '智能检索', icon: '⌕', to: '/knowledge-search' },
   ] },
-  { id: 'system', label: '系统管理', items: [
+  { id: 'system', label: '系统管理', icon: '⚙', items: [
     { id: 'business-categories', label: '业务分类', icon: '▧', planned: true },
     { id: 'department-routing', label: '部门路由', icon: '↗', planned: true },
     { id: 'rule-configuration', label: '规则配置', icon: '⚙', planned: true },

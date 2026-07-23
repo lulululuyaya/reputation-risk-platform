@@ -17,4 +17,10 @@ record EventClusterPlan(
 record ContentProcessResult(long contentId, String status, String reasonCode) { }
 
 record MatchExplanation(double score, boolean issueCodeMatched, boolean businessCategoryMatched, double textSimilarity,
-                        long timeDifferenceHours, boolean sameSourceUrl, List<String> reasons) { }
+                        long timeDifferenceHours, boolean sameSourceUrl, List<String> reasons,
+                        String decisionStage, String decisionCode, double coreAppealSimilarity, Double embeddingSimilarity,
+                        double entityOverlapScore, double timeDistanceScore, double confidenceScore,
+                        boolean embeddingUsed, String embeddingModel, String degradationReason,
+                        boolean llmReviewUsed, Boolean llmSameEvent, Double llmConfidence, String llmModelName,
+                        String llmModelVersion, String llmPromptVersion, Long llmDurationMs,
+                        Long matchedContentId, Map<String, Object> features) { }

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** M3-A execution boundary. It never queries mock_ground_truth or pre-generated event membership. */
+/** M3 execution boundary. It never queries offline evaluation labels or pre-generated event membership. */
 @Service
 @Profile("mock-local")
 public class EventAggregationService {
@@ -72,7 +72,7 @@ public class EventAggregationService {
             for (EventClusterPlan event : plan.events()) {
                 long eventId = persistEvent(event);
                 for (EventAggregationContent member : event.members()) {
-                    persistRelation(eventId, member, event.explanations().get(member.contentId()));
+                    persistRelation(runId, eventId, member, event.explanations().get(member.contentId()));
                     eventIdsByContent.put(member.contentId(), eventId);
                     relationCount++;
                 }
@@ -150,11 +150,26 @@ public class EventAggregationService {
         return id;
     }
 
-    private void persistRelation(long eventId, EventAggregationContent member, MatchExplanation explanation) {
+    private void persistRelation(long runId, long eventId, EventAggregationContent member, MatchExplanation explanation) {
         long id = ids.nextId();
         jdbc.update("INSERT INTO event_content_relation (id, public_id, event_id, content_id, relation_type_code, aggregation_key, aggregation_basis, is_primary, "
                         + "relation_confidence, related_at, is_simulated, data_version) VALUES (?, ?, ?, ?, 'PRIMARY_CONTENT', ?, CAST(? AS JSON), 1, ?, ?, 1, ?)",
                 id, PublicIdCodec.encode("ECR", null, id), eventId, member.contentId(), properties.getAggregationKey(), json(explanation), BigDecimal.valueOf(explanation.score()), member.publishedAt(), member.dataVersion());
+        persistSemanticMatchAudit(runId, eventId, member, explanation);
+    }
+
+    private void persistSemanticMatchAudit(long runId, long eventId, EventAggregationContent member, MatchExplanation explanation) {
+        long id = ids.nextId();
+        jdbc.update("INSERT INTO event_semantic_match_audit (id, public_id, run_id, aggregation_key, candidate_content_id, matched_content_id, event_id, "
+                        + "decision_stage, decision_code, final_score, feature_json, recall_reasons_json, embedding_enabled, embedding_model, embedding_similarity, "
+                        + "llm_review_used, llm_same_event, llm_confidence, llm_model_name, llm_model_version, llm_prompt_version, llm_duration_ms, "
+                        + "degradation_reason, is_simulated, data_version) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON), CAST(? AS JSON), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                id, PublicIdCodec.encode("ESM", null, id), runId, properties.getAggregationKey(), member.contentId(), explanation.matchedContentId(), eventId,
+                explanation.decisionStage(), explanation.decisionCode(), BigDecimal.valueOf(explanation.score()), json(explanation.features()),
+                json(explanation.reasons()), explanation.embeddingUsed() ? 1 : 0, explanation.embeddingModel(), decimal(explanation.embeddingSimilarity()),
+                explanation.llmReviewUsed() ? 1 : 0, bool(explanation.llmSameEvent()), decimal(explanation.llmConfidence()), explanation.llmModelName(),
+                explanation.llmModelVersion(), explanation.llmPromptVersion(), explanation.llmDurationMs(), explanation.degradationReason(), member.dataVersion());
     }
 
     private void persistDetails(long runId, List<ContentProcessResult> results, Map<Long, Long> eventIds, EventAggregationPlan plan) {
@@ -172,6 +187,8 @@ public class EventAggregationService {
 
     private JsonNode jsonNode(String raw) { try { return raw == null ? json.createObjectNode() : json.readTree(raw); } catch (JsonProcessingException exception) { throw new IllegalStateException("stored analysis result_json is invalid", exception); } }
     private String json(Object value) { try { return json.writeValueAsString(value); } catch (JsonProcessingException exception) { throw new IllegalStateException("cannot serialize aggregation basis", exception); } }
+    private BigDecimal decimal(Double value) { return value == null ? null : BigDecimal.valueOf(value); }
+    private Integer bool(Boolean value) { return value == null ? null : value ? 1 : 0; }
     private String string(Map<String, Object> row, String key) { Object value = row.get(key); return value == null ? null : String.valueOf(value); }
     private long number(Map<String, Object> row, String key) { Object value = row.get(key); return value == null ? 0L : ((Number) value).longValue(); }
     private String risk(String value) { return RiskLevelOrder.rank(value) < 0 ? "LOW" : value; }

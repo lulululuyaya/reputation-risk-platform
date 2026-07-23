@@ -52,8 +52,10 @@ export function DashboardPage() {
   const works = data.workOrders;
   const knowledge = data.knowledge;
   return <main className="dashboard-page">
-    <div className="page-heading"><div><p className="eyebrow">真实接口数据</p><h1>态势总览</h1><p className="muted">本地数据库统计 · {new Date(data.asOfAt).toLocaleString('zh-CN')}</p></div><button className="secondary-button" onClick={() => void load()}>更新态势数据</button></div>
-    <section className="metric-grid"><Metric label="全部事件" value={events.totalEvents} /><Metric label="待人工复核" value={events.reviewPendingEvents} /><Metric label="处理中工单" value={works.processingWorkOrders} /><Metric label="已完成工单" value={works.completedWorkOrders} /></section>
+    <section className="dashboard-hero"><div><p className="eyebrow">态势总览</p><h1>舆情风险总览</h1><p>实时掌握舆情态势、洞察风险分布，帮助科学决策与高效处置。</p><span className="dashboard-as-of">◷ 本地数据统计 · {new Date(data.asOfAt).toLocaleString('zh-CN')}</span></div><div className="dashboard-hero-art" aria-hidden="true"><span>!</span><i /><i /><i /></div><button className="secondary-button dashboard-refresh" onClick={() => void load()}>↻ 刷新数据</button></section>
+    <section className="metric-grid"><Metric kind="events" label="全部事件" value={events.totalEvents} tone="red" /><Metric kind="review" label="待人工复核" value={events.reviewPendingEvents} tone="rose" /><Metric kind="work" label="处理中工单" value={works.processingWorkOrders} tone="amber" /><Metric kind="done" label="已完成工单" value={works.completedWorkOrders} tone="green" /></section>
+
+    <section className="dashboard-shortcuts" aria-label="快捷入口"><div><span className="shortcut-kicker">快速进入</span><strong>今天先处理什么？</strong></div><Link to="/events?status=REVIEW">查看待复核事件 <span>→</span></Link><Link to="/work-orders">进入工单中心 <span>→</span></Link><Link to="/knowledge-search">搜索知识资产 <span>→</span></Link></section>
 
     <OpinionBoard events={eventItems} workflows={workflows} error={boardError} />
 
@@ -104,7 +106,14 @@ function RiskComparison({ current, potential }: { current: Distribution; potenti
   return <article className="opinion-chart"><h3>当前与潜在风险事件数</h3><EChart option={option} /></article>;
 }
 
-function Metric({ label, value }: { label: string; value: number }) { return <article className="metric metric-current"><span>{label}</span><strong>{value ?? 0}</strong><small>实时统计</small></article>; }
+type MetricKind = 'events' | 'review' | 'work' | 'done';
+function Metric({ kind, label, value, tone }: { kind: MetricKind; label: string; value: number; tone: 'red' | 'rose' | 'amber' | 'green' }) { return <article className={`metric metric-${tone}`}><span className="metric-icon" aria-hidden="true"><MetricIcon kind={kind} /></span><span>{label}</span><strong>{value ?? 0}</strong><small>实时统计</small><i className="metric-accent" /></article>; }
+function MetricIcon({ kind }: { kind: MetricKind }) {
+  if (kind === 'events') return <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>;
+  if (kind === 'review') return <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-4 3.6-6 7-6s5.8 2 7 6" /></svg>;
+  if (kind === 'work') return <svg viewBox="0 0 24 24"><path d="M7 4h8l3 3v13H7z" /><path d="M15 4v4h4" /><path d="M10 11h5M10 15h3" /><path d="m14.5 17 1.7 1.7 3.3-4" /></svg>;
+  return <svg viewBox="0 0 24 24"><path d="M8 5h8a2 2 0 0 1 2 2v12H6V7a2 2 0 0 1 2-2Z" /><path d="M9 5V3h6v2" /><path d="m9 13 2.2 2.2L16 10.5" /></svg>;
+}
 function Counts({ values }: { values: Array<[string, number]> }) { return <ul className="code-list">{values.map(([label, count]) => <li key={label}><span>{label}</span><strong>{count ?? 0}</strong></li>)}</ul>; }
 function DistributionLegend({ values }: { values: Distribution }) {
   return <ul className="mini-distribution">{values.slice(0, 5).map((item) => <li key={item.name}><span>{item.name}</span><strong>{item.value} 起</strong></li>)}</ul>;

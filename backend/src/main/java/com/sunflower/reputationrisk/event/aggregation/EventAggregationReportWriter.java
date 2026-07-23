@@ -51,7 +51,7 @@ class EventAggregationReportWriter {
                     .limit(5).map(event -> "- `" + event.fingerprint().substring(0, 16) + "`：" + event.eventTitle() + "；分类="
                             + event.businessCategory() + "；风险=" + event.currentRisk() + "/" + event.potentialRisk()
                             + "；成员=" + event.members().stream().map(EventAggregationContent::contentId).sorted().toList()).collect(Collectors.joining("\n"))
-                    + "\n\n## 已知限制\n\n- 仅处理冻结的 50 条 M2 Demo 内容。\n- 使用确定性规则与字符 n-gram Jaccard，不使用 Embedding 或外部模型。\n- 未实现人工拆分/合并、部门路由、RAG、SOP 或前端真实事件页。\n"
+                    + "\n\n## 已知限制\n\n- 仅处理当前配置指定的 M2 SUCCESS 内容集合。\n- 默认使用确定性规则与字符 n-gram Jaccard；如启用 M3 第二阶段 Hybrid，可补充 Embedding 特征和 LLM 灰区复核，但外部模型关闭时会自动降级为纯规则。\n- 本报告只描述聚合运行结果，不代表部门路由、工单处理、知识沉淀或前端展示验收。\n"
                     + "- Ground Truth 未被聚合运行时读取；仅可在后续独立评估中使用。\n"
                     + "- 同一 aggregation_key 采用事务内全量原子替换；事件编码和 fingerprint 仅由 aggregation_key 与排序后的成员 content_id 生成。第二次同配置执行后应通过运行审计和稳定 fingerprint 复核幂等性。\n"
                     + "- 后续 M3-B 再引入人工拆分/合并与独立聚合质量评估，不改变本基线的输入边界。\n"

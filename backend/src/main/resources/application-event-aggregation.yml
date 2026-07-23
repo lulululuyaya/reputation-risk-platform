@@ -16,4 +16,27 @@ opinion:
     require-business-match: ${EVENT_AGGREGATION_REQUIRE_BUSINESS_MATCH:true}
     allow-singleton-event: ${EVENT_AGGREGATION_ALLOW_SINGLETON_EVENT:true}
     singleton-event-min-risk-level: ${EVENT_AGGREGATION_SINGLETON_EVENT_MIN_RISK_LEVEL:HIGH}
+    hybrid-enabled: ${EVENT_AGGREGATION_HYBRID_ENABLED:false}
+    embedding-enabled: ${EVENT_AGGREGATION_EMBEDDING_ENABLED:false}
+    llm-review-enabled: ${EVENT_AGGREGATION_LLM_REVIEW_ENABLED:false}
+    embedding-model: ${EVENT_AGGREGATION_EMBEDDING_MODEL:${EMBEDDING_MODEL:local-disabled}}
+    candidate-top-k: ${EVENT_AGGREGATION_CANDIDATE_TOP_K:8}
+    auto-merge-threshold: ${EVENT_AGGREGATION_AUTO_MERGE_THRESHOLD:0.78}
+    auto-separate-threshold: ${EVENT_AGGREGATION_AUTO_SEPARATE_THRESHOLD:0.42}
+    gray-zone-lower-bound: ${EVENT_AGGREGATION_GRAY_ZONE_LOWER:0.42}
+    gray-zone-upper-bound: ${EVENT_AGGREGATION_GRAY_ZONE_UPPER:0.78}
+    llm-min-confidence: ${EVENT_AGGREGATION_LLM_MIN_CONFIDENCE:0.72}
+    llm-timeout: ${EVENT_AGGREGATION_LLM_TIMEOUT:20s}
+    llm-max-retries: ${EVENT_AGGREGATION_LLM_MAX_RETRIES:1}
+    weights:
+      source-url: ${EVENT_AGGREGATION_WEIGHT_SOURCE_URL:0.30}
+      issue-code: ${EVENT_AGGREGATION_WEIGHT_ISSUE_CODE:0.18}
+      business-category: ${EVENT_AGGREGATION_WEIGHT_BUSINESS_CATEGORY:0.10}
+      core-appeal: ${EVENT_AGGREGATION_WEIGHT_CORE_APPEAL:0.12}
+      text-similarity: ${EVENT_AGGREGATION_WEIGHT_TEXT_SIMILARITY:0.12}
+      embedding: ${EVENT_AGGREGATION_WEIGHT_EMBEDDING:0.12}
+      time-distance: ${EVENT_AGGREGATION_WEIGHT_TIME_DISTANCE:0.06}
+      entity-overlap: ${EVENT_AGGREGATION_WEIGHT_ENTITY_OVERLAP:0.06}
+      propagation: ${EVENT_AGGREGATION_WEIGHT_PROPAGATION:0.10}
+      analysis-confidence: ${EVENT_AGGREGATION_WEIGHT_ANALYSIS_CONFIDENCE:0.04}
     dry-run: ${EVENT_AGGREGATION_DRY_RUN:false}

@@ -110,4 +110,26 @@ SELECT
  + (SELECT COUNT(*) FROM publisher_account WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',display_name,profile_url) REGEXP '模拟|样本|合成|测试|虚构|评测')
  + (SELECT COUNT(*) FROM public_opinion_event WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',event_title,event_summary) REGEXP '模拟|样本|合成|测试|虚构|评测')
  + (SELECT COUNT(*) FROM mock_ground_truth WHERE is_simulated=1 AND data_version='SUNFLOWER_MOCK_DATA_V2' AND CONCAT_WS(' ',core_appeal,label_source_code) REGEXP '模拟|样本|合成|测试|虚构|评测') AS visible_text_marker_count;
+WITH pinned(event_code) AS (
+  SELECT 'EVT-0215NY607ZWV5' UNION ALL SELECT 'EVT-0215NY607ZWV6' UNION ALL SELECT 'EVT-0215NY607ZWV7' UNION ALL SELECT 'EVT-0215NY607ZWV8'
+  UNION ALL SELECT 'EVT-0215NY607ZWV9' UNION ALL SELECT 'EVT-0215NY607ZWVA' UNION ALL SELECT 'EVT-0215NY607ZWVB' UNION ALL SELECT 'EVT-0215NY607ZWVC'
+  UNION ALL SELECT 'EVT-0215NY607ZWVE' UNION ALL SELECT 'EVT-0215NY607ZWVF' UNION ALL SELECT 'EVT-0215NY607ZWVG' UNION ALL SELECT 'EVT-0215NY607ZWVH'
+  UNION ALL SELECT 'EVT-0215NY607ZWVP' UNION ALL SELECT 'EVT-0215NY607ZWVQ' UNION ALL SELECT 'EVT-0215NY607ZWVR' UNION ALL SELECT 'EVT-0215NY607ZWVT'
+)
+SELECT p.event_code,
+       e.id AS event_id,
+       COUNT(DISTINCT r.content_id) AS primary_content_count,
+       COUNT(DISTINCT risk.id) AS risk_count,
+       COUNT(DISTINCT route.id) AS routing_count,
+       COUNT(DISTINCT work.id) AS work_order_count,
+       COUNT(DISTINCT kc.id) AS knowledge_candidate_count
+  FROM pinned p
+  LEFT JOIN public_opinion_event e ON e.event_code=p.event_code AND e.data_version='SUNFLOWER_MOCK_DATA_V2'
+  LEFT JOIN event_content_relation r ON r.event_id=e.id AND r.relation_type_code='PRIMARY_CONTENT'
+  LEFT JOIN event_risk_assessment risk ON risk.event_id=e.id AND risk.assessment_key='event-risk-baseline-v1' AND risk.assessment_status IN ('SUCCESS','PARTIAL')
+  LEFT JOIN routing_record route ON route.event_id=e.id
+  LEFT JOIN work_order work ON work.event_id=e.id
+  LEFT JOIN knowledge_candidate kc ON kc.event_id=e.id
+ GROUP BY p.event_code,e.id
+ ORDER BY p.event_code;
 "

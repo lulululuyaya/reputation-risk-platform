@@ -1,5 +1,6 @@
 package com.sunflower.reputationrisk.mock.importer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunflower.reputationrisk.infrastructure.id.DistributedIdGenerator;
 import com.sunflower.reputationrisk.infrastructure.id.PublicIdCodec;
 import org.springframework.context.annotation.Profile;
@@ -8,10 +9,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +27,26 @@ import java.util.Map;
 @Profile("mock-local")
 public class MockDataImportService {
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss[.SSS]");
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final LocalDateTime DEMO_CHAIN_TIME = LocalDateTime.of(2026, 7, 23, 10, 0);
+    private static final List<HighValueEvent> HIGH_VALUE_EVENTS = List.of(
+            new HighValueEvent("EVT-0215NY607ZWV5", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWV6", "INSTALLMENT_PRODUCT", "CUSTOMER_OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWV7", "COLLECTION_METHOD", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWV8", "CREDIT_REPORT_DISPUTE", "CREDIT_RISK", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWV9", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWVA", "REPAYMENT_CHANNEL_FAILURE", "OPERATIONS", "REVIEW_PENDING", "CLOSED", "COMPLETED"),
+            new HighValueEvent("EVT-0215NY607ZWVB", "REPAYMENT_CHANNEL_FAILURE", "OPERATIONS", "REVIEW_PENDING", "OBSERVING", "COMPLETED"),
+            new HighValueEvent("EVT-0215NY607ZWVC", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWVE", "CREDIT_REPORT_DISPUTE", "CREDIT_RISK", "REVIEW_PENDING", "PROCESSING", "ACCEPTED"),
+            new HighValueEvent("EVT-0215NY607ZWVF", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWVG", "CARD_MARKETING", "MARKETING_PROMOTION", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWVH", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWVP", "INTEREST_FEE", "TRADING_ASSET_RISK", "REVIEW_PENDING", "PROCESSING", "PROCESSING"),
+            new HighValueEvent("EVT-0215NY607ZWVQ", "ACCOUNT_SECURITY", "CUSTOMER_SERVICE", "REVIEW_PENDING", "OBSERVING", "COMPLETED"),
+            new HighValueEvent("EVT-0215NY607ZWVR", "DATA_LEAK", "CUSTOMER_SERVICE", "REVIEW_PENDING", "ROUTED", "CREATED"),
+            new HighValueEvent("EVT-0215NY607ZWVT", "ACCOUNT_SECURITY", "OPERATIONS", "REVIEW_PENDING", "PROCESSING", "PROCESSING")
+    );
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final MockManifestValidator validator;
@@ -68,6 +94,7 @@ public class MockDataImportService {
         }
         verifyNoNonSimulatedBusinessData();
         transactions.executeWithoutResult(status -> {
+            clearDemoWorkflowForSimulatedEvents();
             jdbc.update("DELETE assessment FROM event_risk_assessment assessment JOIN public_opinion_event event "
                     + "ON event.id = assessment.event_id WHERE event.is_simulated = 1");
             jdbc.update("DELETE detail FROM event_aggregation_detail detail LEFT JOIN raw_public_opinion opinion "
@@ -112,10 +139,12 @@ public class MockDataImportService {
         importEventRelations(data.rows("event_content_relation.csv"), eventIds, contentIds, data.batchCode());
         importPropagationRelations(data.rows("content_propagation_relation.csv"), contentIds, data.batchCode());
         importGroundTruth(data.rows("simulation_ground_truth.csv"), contentIds, eventIds, data.batchCode());
+        seedHighValueEventChains(data.batchCode());
 
         Map<String, Integer> counts = expectedCounts(data);
         verifyImportedCounts(data.batchCode(), counts);
         verifyImportedSemantics(data.batchCode());
+        verifyHighValueEventChains(data.batchCode());
         verifyNoBusinessTextMarkers(data.batchCode());
         int importedCount = counts.values().stream().mapToInt(Integer::intValue).sum();
         jdbc.update("UPDATE ingestion_batch SET status = 'SUCCESS', imported_record_count = ?, failed_record_count = 0, "
@@ -147,6 +176,7 @@ public class MockDataImportService {
     private void clearCurrentBatch(ValidatedMockData data) {
         String version = data.batchCode();
 
+        clearDemoWorkflowForVersion(version);
         jdbc.update("DELETE FROM mock_ground_truth WHERE is_simulated = 1 AND data_version = ?", version);
         jdbc.update("DELETE analysis FROM content_analysis analysis JOIN raw_public_opinion opinion "
                         + "ON opinion.id = analysis.content_id WHERE opinion.is_simulated = 1 AND opinion.data_version = ?", version);
@@ -383,6 +413,160 @@ public class MockDataImportService {
                 + "HAVING COUNT(relation.id) < 2) incomplete_events", version, version);
     }
 
+    private void seedHighValueEventChains(String version) {
+        if (HIGH_VALUE_EVENTS.size() < 10 || HIGH_VALUE_EVENTS.size() > 20) {
+            throw new IllegalStateException("High-value demo event count must be 10 to 20");
+        }
+        for (int index = 0; index < HIGH_VALUE_EVENTS.size(); index++) {
+            HighValueEvent pinned = HIGH_VALUE_EVENTS.get(index);
+            Map<String, Object> event = one("SELECT id,event_code,event_title,event_summary,business_topic_code,current_risk_level,potential_risk_level FROM public_opinion_event WHERE event_code=? AND data_version=?", pinned.eventCode(), version);
+            if (event == null) throw new IllegalStateException("Pinned high-value event is missing: " + pinned.eventCode());
+            long eventId = number(event, "id");
+            LocalDateTime time = DEMO_CHAIN_TIME.plusMinutes(index * 5L);
+            upsertDemoDefault(pinned, event, index);
+            String riskId = seedRiskAssessment(event, eventId, time);
+            String reviewId = seedManualReview(event, eventId, pinned, time.plusMinutes(1));
+            String routeId = seedRouting(eventId, pinned, time.plusMinutes(2));
+            String workId = seedWorkOrder(event, eventId, pinned, routeId, time.plusMinutes(3));
+            if ("COMPLETED".equals(pinned.workOrderStatus())) seedFeedback(eventId, workId, time.plusMinutes(4));
+            seedKnowledgeCandidate(event, eventId, pinned, workId, riskId, routeId, reviewId, time.plusMinutes(5));
+            seedStateAndLog(eventId, pinned, workId, time.plusMinutes(6));
+        }
+    }
+
+    private void upsertDemoDefault(HighValueEvent pinned, Map<String, Object> event, int index) {
+        long id = idGenerator.nextId();
+        jdbc.update("INSERT INTO demo_event_workflow_default (id,event_code,issue_code,default_work_order_title,default_handling_requirement,source) "
+                        + "VALUES (?,?,?,?,?,'DEMO_BASELINE') ON DUPLICATE KEY UPDATE issue_code=VALUES(issue_code), "
+                        + "default_work_order_title=VALUES(default_work_order_title), default_handling_requirement=VALUES(default_handling_requirement)",
+                id, pinned.eventCode(), pinned.demoIssueCode(), "【高价值事件】" + text(event, "event_title"),
+                "固定高价值事件链路第 " + (index + 1) + " 条：核查事实、确认责任部门、输出处置反馈并沉淀知识候选。");
+    }
+
+    private String seedRiskAssessment(Map<String, Object> event, long eventId, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("RAS", null, id);
+        String current = text(event, "current_risk_level"), potential = text(event, "potential_risk_level");
+        jdbc.update("INSERT INTO event_risk_assessment (id,public_id,event_id,assessment_key,assessment_version,rule_version,assessment_time,input_fingerprint,assessment_status,current_risk_score,current_risk_level,potential_risk_score,potential_risk_level,trend_direction,escalation_probability,confidence,data_completeness,analysis_source_code,feature_snapshot,factor_contributions,evidence) "
+                        + "VALUES (?,?,?,?,1,'event-risk-rule-v1',?,?, 'SUCCESS',?,?,?,?, 'PINNED_DEMO_CHAIN',0.2000,0.9000,1.0000,'MOCK_HIGH_VALUE_CHAIN',CAST(? AS JSON),CAST(? AS JSON),CAST(? AS JSON))",
+                id, publicId, eventId, "event-risk-baseline-v1", Timestamp.valueOf(time), sha256("risk:" + text(event, "event_code")),
+                score(current), current, score(potential), potential,
+                json(Map.of("eventCode", text(event, "event_code"), "source", "HIGH_VALUE_DEMO_CHAIN")),
+                json(List.of(Map.of("factorCode", "PINNED_EVENT", "factorName", "固定高价值事件", "contribution", 1))),
+                json(List.of(Map.of("evidenceType", "EVENT", "summary", text(event, "event_title")))));
+        return publicId;
+    }
+
+    private String seedManualReview(Map<String, Object> event, long eventId, HighValueEvent pinned, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("REV", null, id);
+        jdbc.update("INSERT INTO event_manual_review (id,public_id,event_id,model_current_risk_level,model_potential_risk_level,manual_current_risk_level,manual_potential_risk_level,review_decision,review_comment,reviewer,reviewed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                id, publicId, eventId, text(event, "current_risk_level"), text(event, "potential_risk_level"),
+                text(event, "current_risk_level"), text(event, "potential_risk_level"), "CONFIRMED",
+                "固定高价值事件已完成风险复核。", "SYSTEM_DEMO", Timestamp.valueOf(time));
+        return publicId;
+    }
+
+    private String seedRouting(long eventId, HighValueEvent pinned, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("ROU", null, id);
+        List<String> assists = new ArrayList<>(strings(value("SELECT assist_departments_json FROM demo_issue_route_mapping WHERE issue_code=?", pinned.demoIssueCode())));
+        if (!assists.contains("OPINION_PR")) assists.add("OPINION_PR");
+        assists = assists.stream().filter(code -> !code.equals(pinned.primaryDepartment())).distinct().toList();
+        jdbc.update("INSERT INTO routing_record (id,public_id,event_id,issue_code,recommended_primary_department,recommended_assist_departments_json,final_primary_department,final_assist_departments_json,route_reasons_json,manual_confirmed,operator,created_at) "
+                        + "VALUES (?,?,?,?,?,CAST(? AS JSON),?,CAST(? AS JSON),CAST(? AS JSON),1,'SYSTEM_DEMO',?)",
+                id, publicId, eventId, pinned.demoIssueCode(), pinned.primaryDepartment(), json(assists), pinned.primaryDepartment(), json(assists),
+                json(List.of(Map.of("code", "HIGH_VALUE_PINNED", "detail", "固定高价值事件默认路由"), Map.of("code", "DEMO_ISSUE_MAPPING", "detail", pinned.demoIssueCode()))),
+                Timestamp.valueOf(time));
+        return publicId;
+    }
+
+    private String seedWorkOrder(Map<String, Object> event, long eventId, HighValueEvent pinned, String routeId, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("WO", null, id);
+        Long routePk = jdbc.queryForObject("SELECT id FROM routing_record WHERE public_id=?", Long.class, routeId);
+        Timestamp acceptedAt = List.of("ACCEPTED", "PROCESSING", "COMPLETED").contains(pinned.workOrderStatus()) ? Timestamp.valueOf(time.plusMinutes(1)) : null;
+        Timestamp completedAt = "COMPLETED".equals(pinned.workOrderStatus()) ? Timestamp.valueOf(time.plusMinutes(2)) : null;
+        jdbc.update("INSERT INTO work_order (id,public_id,event_id,routing_record_id,title,primary_department,status,priority,assignee,handling_requirement,created_at,accepted_at,completed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, publicId, eventId, routePk, "【高价值事件】" + text(event, "event_title"), pinned.primaryDepartment(),
+                pinned.workOrderStatus(), text(event, "potential_risk_level"), acceptedAt == null ? null : "SYSTEM_HANDLER",
+                "固定链路工单：完成事实核验、口径确认、用户沟通和处置结果沉淀。", Timestamp.valueOf(time), acceptedAt, completedAt);
+        return publicId;
+    }
+
+    private void seedFeedback(long eventId, String workId, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("FDB", null, id);
+        Long workPk = jdbc.queryForObject("SELECT id FROM work_order WHERE public_id=?", Long.class, workId);
+        jdbc.update("INSERT INTO handling_feedback (id,public_id,work_order_id,handling_result,action_taken,customer_contact_result,public_response_status,feedback_operator,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                id, publicId, workPk, "已完成固定高价值事件处置反馈。", "完成核查并沉淀处置经验。", "已完成客户沟通", "不需要公开回应", "SYSTEM_HANDLER", Timestamp.valueOf(time));
+        insertOperationLog(eventId, "WORK_ORDER_FEEDBACK", "固定链路工单已提交反馈", publicId, time);
+    }
+
+    private void seedKnowledgeCandidate(Map<String, Object> event, long eventId, HighValueEvent pinned, String workId, String riskId, String routeId, String reviewId, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        String publicId = PublicIdCodec.encode("KC", null, id);
+        Long workPk = jdbc.queryForObject("SELECT id FROM work_order WHERE public_id=?", Long.class, workId);
+        Map<String, Object> content = Map.of("generationMode", "FALLBACK_TEMPLATE", "eventBackground", text(event, "event_summary"),
+                "coreIssue", pinned.demoIssueCode(), "handlingActions", List.of("事实核查", "部门协同", "客户沟通", "经验沉淀"),
+                "finalResult", "固定高价值事件链路完整，可用于端到端演示。", "effectiveExperience", "保留事件、风险、路由、工单与知识候选之间的同源绑定。");
+        Map<String, Object> source = Map.of("event", Map.of("eventId", text(event, "event_code"), "title", text(event, "event_title")),
+                "riskAssessmentId", riskId, "manualReviewId", reviewId, "routingId", routeId, "workOrderId", workId,
+                "primaryContentCount", count("SELECT COUNT(*) FROM event_content_relation WHERE event_id=? AND relation_type_code='PRIMARY_CONTENT'", eventId));
+        jdbc.update("INSERT INTO knowledge_candidate (id,public_id,event_id,work_order_id,candidate_type,title,business_category_code,issue_code,current_risk_level,potential_risk_level,primary_department_code,assist_departments_json,candidate_content_json,source_summary_json,knowledge_value_score,knowledge_value_reasons_json,status,created_by,created_at) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,CAST(? AS JSON),CAST(? AS JSON),CAST(? AS JSON),?,CAST(? AS JSON),?,?,?)",
+                id, publicId, eventId, workPk, "CASE_AND_SOP", "【高价值事件知识候选】" + text(event, "event_title"), text(event, "business_topic_code"),
+                pinned.demoIssueCode(), text(event, "current_risk_level"), text(event, "potential_risk_level"), pinned.primaryDepartment(), json(List.of("OPINION_PR")),
+                json(content), json(source), new BigDecimal("88.00"), json(List.of("高价值事件", "链路完整", "可复用处置经验")), pinned.knowledgeStatus(), "SYSTEM_DEMO", Timestamp.valueOf(time));
+    }
+
+    private void seedStateAndLog(long eventId, HighValueEvent pinned, String workId, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        jdbc.update("INSERT INTO event_demo_state (id,public_id,event_id,workflow_status,updated_at) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE workflow_status=VALUES(workflow_status), updated_at=VALUES(updated_at)",
+                id, PublicIdCodec.encode("EWS", null, id), eventId, pinned.workflowStatus(), Timestamp.valueOf(time));
+        insertOperationLog(eventId, "EVENT_" + pinned.workflowStatus(), "固定高价值事件链路已补齐", workId, time.plusMinutes(1));
+    }
+
+    private void insertOperationLog(long eventId, String type, String summary, String related, LocalDateTime time) {
+        long id = idGenerator.nextId();
+        jdbc.update("INSERT INTO event_operation_log (id,public_id,event_id,operation_type,operation_summary,operator,related_public_id,created_at) VALUES (?,?,?,?,?,?,?,?)",
+                id, PublicIdCodec.encode("OPL", null, id), eventId, type, summary, "SYSTEM_DEMO", related, Timestamp.valueOf(time));
+    }
+
+    private void verifyHighValueEventChains(String version) {
+        for (HighValueEvent pinned : HIGH_VALUE_EVENTS) {
+            Map<String, Object> event = one("SELECT id FROM public_opinion_event WHERE event_code=? AND is_simulated=1 AND data_version=?", pinned.eventCode(), version);
+            if (event == null) throw new IllegalStateException("Missing pinned event: " + pinned.eventCode());
+            long eventId = number(event, "id");
+            if (eventId != PublicIdCodec.decode(pinned.eventCode())) throw new IllegalStateException("Unstable event_id for " + pinned.eventCode());
+            requireAtLeast("event_content_relation", pinned.eventCode(), 2, "SELECT COUNT(*) FROM event_content_relation relation JOIN raw_public_opinion opinion ON opinion.id=relation.content_id WHERE relation.event_id=? AND relation.relation_type_code='PRIMARY_CONTENT' AND relation.is_simulated=1 AND opinion.is_simulated=1 AND relation.data_version=? AND opinion.data_version=?", eventId, version, version);
+            requireAtLeast("risk assessment", pinned.eventCode(), 1, "SELECT COUNT(*) FROM event_risk_assessment WHERE event_id=? AND assessment_key='event-risk-baseline-v1' AND assessment_status IN ('SUCCESS','PARTIAL')", eventId);
+            requireAtLeast("routing", pinned.eventCode(), 1, "SELECT COUNT(*) FROM routing_record WHERE event_id=? AND manual_confirmed=1", eventId);
+            requireAtLeast("work_order", pinned.eventCode(), 1, "SELECT COUNT(*) FROM work_order work JOIN routing_record route ON route.id=work.routing_record_id WHERE work.event_id=? AND route.event_id=work.event_id", eventId);
+            requireAtLeast("knowledge_candidate", pinned.eventCode(), 1, "SELECT COUNT(*) FROM knowledge_candidate candidate JOIN work_order work ON work.id=candidate.work_order_id WHERE candidate.event_id=? AND work.event_id=candidate.event_id", eventId);
+        }
+    }
+
+    private void clearDemoWorkflowForVersion(String version) {
+        clearDemoWorkflow("event.is_simulated = 1 AND event.data_version = ?", version);
+    }
+
+    private void clearDemoWorkflowForSimulatedEvents() {
+        clearDemoWorkflow("event.is_simulated = 1");
+    }
+
+    private void clearDemoWorkflow(String eventPredicate, Object... args) {
+        jdbc.update("DELETE cancel FROM work_order_cancellation_request cancel JOIN work_order work ON work.id=cancel.work_order_id JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE candidate FROM knowledge_candidate candidate JOIN public_opinion_event event ON event.id=candidate.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE feedback FROM handling_feedback feedback JOIN work_order work ON work.id=feedback.work_order_id JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE work FROM work_order work JOIN public_opinion_event event ON event.id=work.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE route FROM routing_record route JOIN public_opinion_event event ON event.id=route.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE review FROM event_manual_review review JOIN public_opinion_event event ON event.id=review.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE observation FROM observation_record observation JOIN public_opinion_event event ON event.id=observation.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE log FROM event_operation_log log JOIN public_opinion_event event ON event.id=log.event_id WHERE " + eventPredicate, args);
+        jdbc.update("DELETE state FROM event_demo_state state JOIN public_opinion_event event ON event.id=state.event_id WHERE " + eventPredicate, args);
+    }
+
     private void verifyNoBusinessTextMarkers(String version) {
         String marker = "模拟|样本|合成|测试|虚构|评测";
         verifyZero("publisher text markers", "SELECT COUNT(*) FROM publisher_account WHERE is_simulated = 1 AND data_version = ? "
@@ -408,6 +592,75 @@ public class MockDataImportService {
         Integer count = jdbc.queryForObject(sql, Integer.class, parameters);
         if (count == null || count != 0) {
             throw new IllegalStateException("Invalid " + name + ": " + count + " violating rows");
+        }
+    }
+
+    private void requireAtLeast(String name, String eventCode, int minimum, String sql, Object... parameters) {
+        long value = count(sql, parameters);
+        if (value < minimum) {
+            throw new IllegalStateException("Pinned " + name + " missing for " + eventCode + ": " + value);
+        }
+    }
+
+    private long count(String sql, Object... parameters) {
+        Long value = jdbc.queryForObject(sql, Long.class, parameters);
+        return value == null ? 0 : value;
+    }
+
+    private Object value(String sql, Object... parameters) {
+        List<Object> values = jdbc.query(sql, (rs, row) -> rs.getObject(1), parameters);
+        return values.isEmpty() ? null : values.getFirst();
+    }
+
+    private Map<String, Object> one(String sql, Object... parameters) {
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, parameters);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    private long number(Map<String, Object> row, String column) {
+        return ((Number) row.get(column)).longValue();
+    }
+
+    private String text(Map<String, Object> row, String column) {
+        Object value = row.get(column);
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private BigDecimal score(String riskLevel) {
+        return switch (riskLevel) {
+            case "CRITICAL" -> new BigDecimal("95.00");
+            case "HIGH" -> new BigDecimal("82.00");
+            case "MEDIUM" -> new BigDecimal("55.00");
+            default -> new BigDecimal("25.00");
+        };
+    }
+
+    private List<String> strings(Object raw) {
+        if (raw == null) return List.of();
+        if (raw instanceof List<?> values) return values.stream().map(String::valueOf).toList();
+        try {
+            return JSON.readValue(String.valueOf(raw), JSON.getTypeFactory().constructCollectionType(List.class, String.class));
+        } catch (Exception exception) {
+            return List.of();
+        }
+    }
+
+    private String json(Object value) {
+        try {
+            return JSON.writeValueAsString(value);
+        } catch (Exception exception) {
+            throw new IllegalStateException("JSON serialization failed", exception);
+        }
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(bytes.length * 2);
+            for (byte item : bytes) result.append(String.format("%02x", item));
+            return result.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is unavailable", exception);
         }
     }
 
@@ -446,4 +699,7 @@ public class MockDataImportService {
         String value = nullable(row, column);
         return value == null ? null : Timestamp.valueOf(LocalDateTime.parse(value, TIMESTAMP));
     }
+
+    private record HighValueEvent(String eventCode, String demoIssueCode, String primaryDepartment,
+                                  String knowledgeStatus, String workflowStatus, String workOrderStatus) {}
 }
