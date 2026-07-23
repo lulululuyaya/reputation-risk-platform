@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { eventsApi } from '../api/events';
 import { demoWorkflowApi, type DemoRouting, type DemoWorkflow, type TimelineItem } from '../api/demo-workflow';
@@ -9,11 +9,11 @@ import { LoadError, Loading, RefreshError } from '../components/AsyncState';
 import { ForbiddenState } from '../components/ForbiddenState';
 import { EventStatusTag, RiskTag } from '../components/StatusTag';
 import { businessCategoryDisplayLabel, codeLabel, departmentLabel, departmentOptions, eventContentSortFieldLabel, issueDisplayLabel, platformLabel, workOrderStatusLabel } from '../ui/labels';
-import { useAssistantEventContext } from '../components/AssistantLauncher';
+import { useAssistantEventContext, type AssistantEventData } from '../components/AssistantLauncher';
 import { useIdentity } from '../auth/IdentityProvider';
 import { canUseDemoAction, demoActionDeniedText } from '../auth/rolePolicy';
 import { EventCorrectionPanel } from '../components/EventCorrectionPanel';
-import { AiJointAssessment } from '../components/AiJointAssessment';
+import { AiJointAssessment, AiJointAssessmentErrorBoundary } from '../components/AiJointAssessment';
 import { EventTrendPredictionPanel } from '../components/EventTrendPredictionPanel';
 
 type DetailState = 'forbidden' | 'authentication' | 'notFound' | 'integrity' | undefined;
@@ -44,7 +44,24 @@ export function EventDetailPage() {
   const action = async (work: () => Promise<unknown>) => { setActionBusy(true); setActionError(undefined); try { await work(); await refreshWorkflow(); } catch (reason) { setActionError(reason instanceof Error ? reason.message : '操作失败'); } finally { setActionBusy(false); } };
   useEffect(() => { setEvent(undefined); setContents(undefined); void refresh(); }, [eventId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (event) void refresh(); }, [pageNo, sortBy, sortDirection]); // eslint-disable-line react-hooks/exhaustive-deps
-  useAssistantEventContext(event?.eventId === eventId ? event.eventId : undefined, !event && !error && !state);
+  const assistantEventData = useMemo<AssistantEventData | undefined>(() => {
+    if (!event) return undefined;
+    return {
+      title: event.title,
+      currentRiskLevel: event.currentRiskLevel,
+      potentialRiskLevel: event.potentialRiskLevel,
+      status: event.status,
+      primaryDepartmentName: event.primaryDepartment?.name ?? null,
+      riskAssessmentSource: event.riskAssessmentSource,
+      eventSentiment: event.eventSentiment,
+      hasReview: Boolean(workflow?.latestReview),
+      hasRouting: Boolean(workflow?.latestRouting?.manualConfirmed || event.primaryDepartment),
+      hasWorkOrder: Boolean(workflow?.workOrders && workflow.workOrders.length > 0),
+      workOrderStatus: workflow?.workOrders?.[0]?.status ?? null,
+      workflowStatus: workflow?.workflowStatus ?? null,
+    };
+  }, [event, workflow]);
+  useAssistantEventContext(event?.eventId === eventId ? event.eventId : undefined, !event && !error && !state, assistantEventData);
   if (state === 'forbidden') return <main><ForbiddenState /></main>;
   if (state === 'authentication') return <main><LoadError message="登录状态已失效，请切换账户重新登录后再打开事件详情。" onRetry={() => void refresh()} /></main>;
   if (state === 'notFound') return <main><LoadError message="资源不存在。" onRetry={() => void refresh()} /></main>;
@@ -136,7 +153,9 @@ export function EventDetailPage() {
       <div className="compact-form"><h3>操作时间线</h3>{timeline.length === 0 ? <p className="muted">尚未有操作记录。</p> : <ul className="timeline">{timeline.map(item => <li key={item.public_id}><strong>{timelineSummaryLabel(item.operation_summary)}</strong><small>{timelineOperationLabel(item.operation_type)} · {operatorLabel(item.operator)} · {formatTime(item.created_at)}</small></li>)}</ul>}</div>
     </section>}
     <section className="panel"><h2>知识辅助</h2><p className="muted">推荐仅用于人工处置计划草稿，不会自动创建或执行工单。</p><div className="two-column"><div><h3>推荐历史案例</h3>{knowledge.cases.length ? knowledge.cases.map(item => <p key={item.caseId}><Link to={`/cases/${item.caseId}`}>{item.title}</Link><small>{(item.matchReasons ?? []).join('、') || '暂无匹配依据'}</small></p>) : <p className="muted">暂无匹配案例</p>}</div><div><h3>当前有效 SOP</h3>{knowledge.sops.length ? knowledge.sops.map(item => <p key={item.sopId}><Link to={`/sops/${item.sopId}`}>{item.sopName}</Link><small>{(item.matchReasons ?? []).join('、') || '暂无匹配依据'}</small></p>) : <p className="muted">暂无匹配 SOP</p>}</div></div></section>
-    <AiJointAssessment eventId={eventId} />
+    <AiJointAssessmentErrorBoundary eventId={eventId}>
+      <AiJointAssessment eventId={eventId} />
+    </AiJointAssessmentErrorBoundary>
     <HandlingRecommendationCard eventId={eventId} />
     <section className="panel related-summary"><h2>相关转发及讨论</h2><p>除核心舆情外，系统还识别到 {relatedDiscussionCount} 条转发传播或衍生讨论，整体覆盖 {allRelatedPlatformCount} 个平台、{allRelatedPublisherCount} 个发布者账号。</p><p className="muted">当前列表先展示核心舆情，相关转发及讨论用于辅助判断传播范围。</p></section>
     <section className="panel table-panel"><div className="section-heading"><div><h2>核心舆情</h2><p className="muted">展示构成事件的核心舆情；点击内容可查看原文、发布者、评论和机器研判。</p></div><div className="inline-controls"><select value={sortBy} onChange={(item) => updateSort(item.target.value as EventContentSortField, sortDirection)}>{contentSorts.map((value) => <option key={value} value={value}>{eventContentSortFieldLabel(value)}</option>)}</select><select value={sortDirection} onChange={(item) => updateSort(sortBy, item.target.value as SortDirection)}><option value="ASC">升序</option><option value="DESC">降序</option></select></div></div><table><thead><tr><th>内容</th><th>平台 / 发布者</th><th>互动指标</th><th>最新研判</th><th>风险 / 分类</th><th>归因说明</th></tr></thead><tbody>{contents.items.map((content) => { const aggregationReasons = content.aggregationReasons ?? []; return <tr key={content.contentId}><td><strong><Link to={`/opinions/${content.contentId}`}>#{content.contentId} {content.title ?? '暂无标题'}</Link></strong><small>{content.textSummary}</small></td><td>{platformLabel(content.platformCode)}<small>{content.publisher.name ?? '暂无数据'} · {content.publisher.type ?? '暂无数据'}</small></td><td>赞 {nullable(content.likeCount)} / 藏 {nullable(content.favoriteCount)} / 评 {nullable(content.commentCount)} / 转 {nullable(content.repostCount)}</td><td>{content.latestAnalysis ? <><strong>大模型研判</strong><small>{codeLabel(content.latestAnalysis.sentimentCode)} · 置信度 {nullable(content.latestAnalysis.confidence)}</small></> : '暂无有效大模型研判'}</td><td>{riskPair(content.currentRiskLevel, content.potentialRiskLevel)}<small>业务类型：{contentBusinessCategoryLabel(content, event)}<br />业务问题：{contentIssueLabel(content, event)}</small></td><td><strong>核心舆情</strong><small>系统判定为本事件核心内容{aggregationReasons.length ? <><br />{aggregationReasons.map(codeLabel).join('、')}</> : null}</small></td></tr>; })}</tbody></table><MemberPagination pageNo={contents.page.pageNo} totalPages={contents.page.totalPages} onChange={setPageNo} /></section>

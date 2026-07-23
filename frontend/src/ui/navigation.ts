@@ -48,10 +48,10 @@ export const navigationGroups: NavigationGroup[] = [
     { id: 'knowledge-search', label: '智能检索', icon: '⌕', to: '/knowledge-search' },
   ] },
   { id: 'system', label: '系统管理', icon: '⚙', items: [
-    { id: 'business-categories', label: '业务分类', icon: '▧', planned: true },
-    { id: 'department-routing', label: '部门路由', icon: '↗', planned: true },
-    { id: 'rule-configuration', label: '规则配置', icon: '⚙', planned: true },
-    { id: 'audit-logs', label: '审计日志', icon: '◷', planned: true },
+    { id: 'business-categories', label: '业务分类', icon: '▧', to: '/admin/business-categories' },
+    { id: 'department-routing', label: '部门路由', icon: '↗', to: '/admin/department-routing' },
+    { id: 'rule-configuration', label: '规则配置', icon: '⚙', to: '/admin/rules' },
+    { id: 'audit-logs', label: '审计日志', icon: '◷', to: '/admin/audit-logs' },
   ] },
 ];
 

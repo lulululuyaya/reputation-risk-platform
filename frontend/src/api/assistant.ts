@@ -1,7 +1,7 @@
 import { postData } from './client';
 
 /** Frozen frontend projection of docs/api/ASSISTANT_CHAT_CONTRACT.md. */
-export type AssistantPageType = 'EVENT_DETAIL' | 'WORK_ORDER_DETAIL';
+export type AssistantPageType = 'DASHBOARD' | 'EVENT_LIST' | 'EVENT_DETAIL' | 'WORK_ORDER_LIST' | 'WORK_ORDER_DETAIL' | 'KNOWLEDGE_SEARCH' | 'CASE_DETAIL' | 'SOP_DETAIL' | 'OTHER';
 export type AssistantAnswerMode = 'MODEL' | 'TEMPLATE_FALLBACK';
 export type AssistantTool =
   | 'get_event_context' | 'get_event_timeline' | 'get_latest_risk' | 'get_latest_review'
@@ -21,8 +21,18 @@ export type AssistantSuggestedActionCode =
 
 export interface AssistantChatRequest {
   pageType: AssistantPageType;
-  resourcePublicId: string;
+  /** @deprecated Use eventPublicId or workOrderPublicId instead. Kept for backward compat. */
+  resourcePublicId?: string;
   question: string;
+}
+
+/** New universal ask contract — resourcePublicId is replaced with optional event/work order IDs. */
+export interface AssistantAskRequest {
+  question: string;
+  pageType: AssistantPageType;
+  eventPublicId?: string;
+  workOrderPublicId?: string;
+  filters?: Record<string, string | number | boolean | string[]>;
 }
 export interface AssistantReference {
   referenceType: AssistantReferenceType;

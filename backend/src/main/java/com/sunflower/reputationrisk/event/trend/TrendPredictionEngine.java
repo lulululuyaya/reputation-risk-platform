@@ -44,9 +44,9 @@ public final class TrendPredictionEngine {
         double activityRate = rate(activity.get(Math.max(0, activity.size() - 4)), latestActivity);
 
         TrendDirection direction;
-        if (rebound) direction = TrendDirection.REBOUNDING;
-        else if (consecutiveRises >= 2 && activityRate >= properties.getRapidActivityMultiplier() - 1d
+        if (consecutiveRises >= 2 && activityRate >= properties.getRapidActivityMultiplier() - 1d
                 && (last.crossPlatform() || firstCrossPlatform || platformChange > 0 || mediaChange > 0 || kolChange > 0)) direction = TrendDirection.RAPID_RISING;
+        else if (rebound) direction = TrendDirection.REBOUNDING;
         else if (declining(activity) && negativeChange <= properties.getStableRateThreshold()) direction = TrendDirection.DECREASING;
         else if (Math.abs(activityRate) <= properties.getStableRateThreshold()) direction = TrendDirection.STABLE;
         else if (activityRate > properties.getStableRateThreshold() || comment3h > 0 || share3hRate > properties.getStableRateThreshold()) direction = TrendDirection.SLOW_RISING;
@@ -105,13 +105,18 @@ public final class TrendPredictionEngine {
         if (media > 0) result.add("新增" + media + "个媒体来源参与");
         if (kol > 0) result.add("新增" + kol + "个重点账号参与");
         if (negative > 0.01d) result.add("负向内容比例上升" + percent(negative));
-        if (rebound) result.add("互动增量在回落后连续重新上升");
+        if (rebound && direction == TrendDirection.REBOUNDING) result.add("互动增量在回落后连续重新上升");
         if (result.isEmpty()) result.add(switch (direction) { case STABLE -> "主要互动增量处于稳定区间"; case DECREASING -> "近期互动增量持续回落"; default -> "根据当前可用时间序列形成规则判断"; });
         return result;
     }
     private List<Double> hourlyActivity(List<HourlyMetricPoint> points) { List<Double> result = new ArrayList<>(); result.add(0d); for(int i=1;i<points.size();i++) result.add(Math.max(0, points.get(i).heat()-points.get(i-1).heat())); return result; }
     private boolean declining(List<Double> values) { return values.size() >= 4 && values.getLast() < values.get(values.size()-2) && values.get(values.size()-2) < values.get(values.size()-3); }
-    private boolean rebound(List<Double> values) { if(values.size()<5)return false; int n=values.size(); return values.get(n-4)>values.get(n-3) && values.get(n-2)>values.get(n-3) && values.get(n-1)>values.get(n-2); }
+    private boolean rebound(List<Double> values) {
+        if(values.size()<5)return false;
+        int n=values.size(),troughIndex=-1;double peak=Math.max(values.get(1),.0001d),trough=peak,maxDrop=0;
+        for(int i=2;i<n-2;i++){double current=values.get(i);if(current>peak){peak=current;continue;}double drop=(peak-current)/peak;if(drop>maxDrop){maxDrop=drop;trough=current;troughIndex=i;}}
+        return maxDrop>=.30d&&troughIndex<n-2&&values.get(n-1)>values.get(n-2)&&values.get(n-2)>values.get(n-3)&&values.get(n-1)>=trough*1.4d;
+    }
     private int consecutiveRises(List<Double> values) { int count=0; for(int i=values.size()-1;i>0&&values.get(i)>values.get(i-1);i--)count++; return count; }
     private double regularity(List<HourlyMetricPoint> points) { if(points.size()<2)return 0; long regular=0; for(int i=1;i<points.size();i++){long minutes=Duration.between(points.get(i-1).time(),points.get(i).time()).toMinutes();if(minutes>=45&&minutes<=75)regular++;}return (double)regular/(points.size()-1); }
     private long delta(List<HourlyMetricPoint> points, java.util.function.ToLongFunction<HourlyMetricPoint> value, int hours) { HourlyMetricPoint last=points.getLast();HourlyMetricPoint base=points.get(Math.max(0,points.size()-1-hours));return Math.max(0,value.applyAsLong(last)-value.applyAsLong(base)); }

@@ -5,7 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunflower.reputationrisk.auth.LocalUser;
 import com.sunflower.reputationrisk.infrastructure.id.DistributedIdGenerator;
 import com.sunflower.reputationrisk.infrastructure.id.PublicIdCodec;
+import com.sunflower.reputationrisk.notification.NotificationService;
+import com.sunflower.reputationrisk.notification.NotificationType;
 import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Deliberately small, auditable Demo workflow. All business writes go through this service. */
 @Service
@@ -24,8 +28,10 @@ import java.util.Objects;
 public class DemoWorkflowService {
     private static final List<String> RISK = List.of("LOW","MEDIUM","HIGH","CRITICAL");
     private static final List<String> CANCELLATION_REASONS = List.of("DUPLICATE","CREATED_BY_MISTAKE","EVENT_MERGED","FALSE_POSITIVE","ROUTING_ERROR");
-    private final DemoWorkflowRepository repo; private final DistributedIdGenerator ids; private final ObjectMapper json;
-    public DemoWorkflowService(DemoWorkflowRepository repo, DistributedIdGenerator ids, ObjectMapper json) { this.repo=repo;this.ids=ids;this.json=json; }
+    private final DemoWorkflowRepository repo; private final DistributedIdGenerator ids; private final ObjectMapper json; private final NotificationService notifications;
+    public DemoWorkflowService(DemoWorkflowRepository repo, DistributedIdGenerator ids, ObjectMapper json) { this(repo, ids, json, Optional.empty()); }
+    @Autowired
+    public DemoWorkflowService(DemoWorkflowRepository repo, DistributedIdGenerator ids, ObjectMapper json, Optional<NotificationService> notifications) { this.repo=repo;this.ids=ids;this.json=json;this.notifications=notifications.orElse(null); }
 
     public Map<String,Object> overview(String eventCode) {
         Map<String,Object> event=requireEvent(eventCode); long eventId=number(event,"id");
@@ -91,8 +97,31 @@ public class DemoWorkflowService {
         Map<String,Object> defaults=defaultFor(eventCode); String workId=publicId("WO"); String title=nonnull(nullable(input,"title"),defaults==null?null:text(defaults,"default_work_order_title"),"【Demo】事件处置工单");
         String requirement=nonnull(nullable(input,"handlingRequirement"),defaults==null?null:text(defaults,"defaultHandlingRequirement"));
         String priority=nonnull(nullable(input,"priority"),text(risk(event),"potentialRiskLevel"),"MEDIUM"); if(!RISK.contains(priority)) throw new IllegalArgumentException("priority 无效");
-        repo.insertWorkOrder(decode(workId),workId,eventId,numberOrNull(route,"id"),title,text(route,"final_primary_department"),WorkOrderStatusAdapter.toPersistedStatus("ASSIGNED"),priority,requirement);
-        log(eventId,"WORK_ORDER_CREATED","已创建处置工单",operator,workId); return workOrder(workId);
+        String assignedUser = nullable(input, "assignedUserId");
+        if (assignedUser == null) repo.insertWorkOrder(decode(workId),workId,eventId,numberOrNull(route,"id"),title,text(route,"final_primary_department"),WorkOrderStatusAdapter.toPersistedStatus("ASSIGNED"),priority,requirement);
+        else repo.insertWorkOrder(decode(workId),workId,eventId,numberOrNull(route,"id"),title,text(route,"final_primary_department"),WorkOrderStatusAdapter.toPersistedStatus("ASSIGNED"),priority,requirement,assignedUser);
+        log(eventId,"WORK_ORDER_CREATED","已创建处置工单",operator,workId);
+        if (notifications != null) notifications.createForWorkOrder(workId, NotificationType.WORK_ORDER_ASSIGNED, "CREATE");
+        return workOrder(workId);
+    }
+
+    @Transactional
+    public Map<String,Object> reassign(String workId, Map<String,Object> input, String operator, LocalUser user) {
+        Map<String,Object> work=repo.workOrder(workId); if(work==null) throw new DemoWorkflowNotFoundException("工单不存在："+workId);
+        String status=WorkOrderStatusAdapter.toDomainStatus(text(work,"status"));
+        if (List.of("COMPLETED", "CANCELLED", "REJECTED").contains(status)) throw new IllegalStateException("当前工单状态不允许重新派发");
+        String department=nonnull(nullable(input,"primaryDepartmentCode"), text(work,"primary_department"));
+        if (repo.department(department)==null) throw new IllegalArgumentException("主责部门不存在或未启用："+department);
+        String assignee=nullable(input,"assignedUserId");
+        if (Objects.equals(department,text(work,"primary_department")) && Objects.equals(assignee,text(work,"assignee"))) throw new IllegalArgumentException("主责部门和经办人未发生变化");
+        repo.reassignWorkOrder(number(work,"id"),department,assignee,nullable(input,"handlingRequirement"));
+        log(number(work,"event_id"),"WORK_ORDER_REASSIGNED","工单已重新派发",operator,workId);
+        if (notifications != null) {
+            String idempotencyKey = nullable(input, "idempotencyKey");
+            if (idempotencyKey == null) idempotencyKey = "REASSIGN:" + department + ":" + (assignee == null ? "DEPARTMENT" : assignee);
+            notifications.createForWorkOrder(workId, NotificationType.WORK_ORDER_REASSIGNED, idempotencyKey);
+        }
+        return workOrder(workId);
     }
 
     @Transactional public Map<String,Object> accept(String workId,String operator) { return changeWork(workId,"ASSIGNED","ACCEPTED",operator,null,"工单已接单"); }

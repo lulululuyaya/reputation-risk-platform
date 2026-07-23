@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EChartsOption } from 'echarts';
-import { eventsApi } from '../api/events';
-import { fastTrackApi, type DemoDashboard, type WorkflowSummary } from '../api/fast-track';
-import type { EventQuerySummary, RiskLevelCode } from '../api/contract';
-import { AiRiskDiscoveryPanel } from '../components/AiRiskDiscoveryPanel';
+import { fastTrackApi, type ManagementDashboardOverview } from '../api/fast-track';
+import type { RiskLevelCode } from '../api/contract';
 import { LoadError, Loading } from '../components/AsyncState';
 import { EChart } from '../components/EChart';
 import { RiskTag } from '../components/StatusTag';
@@ -13,30 +11,16 @@ import { businessCategoryDisplayLabel, codeLabel, departmentLabel, eventStatusLa
 type Distribution = Array<{ name: string; value: number }>;
 
 export function DashboardPage() {
-  const [data, setData] = useState<DemoDashboard>();
-  const [eventItems, setEventItems] = useState<EventQuerySummary[]>([]);
-  const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
+  const [data, setData] = useState<ManagementDashboardOverview>();
   const [boardError, setBoardError] = useState<string>();
   const [error, setError] = useState<string>();
 
   const load = useCallback(async () => {
     try {
-      const dashboard = await fastTrackApi.dashboard();
+      const dashboard = await fastTrackApi.managementDashboard();
       setData(dashboard);
       setError(undefined);
-      try {
-        const [eventPage, workflowItems] = await Promise.all([
-          eventsApi.list({ pageNo: 1, pageSize: 100, sortBy: 'lastPublishedAt', sortDirection: 'DESC' }),
-          fastTrackApi.workflowSummaries(),
-        ]);
-        setEventItems(eventPage.items);
-        setWorkflows(workflowItems);
-        setBoardError(undefined);
-      } catch (reason) {
-        setEventItems([]);
-        setWorkflows([]);
-        setBoardError(reason instanceof Error ? reason.message : '舆情看板数据暂不可用');
-      }
+      setBoardError(undefined);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '加载失败');
     }
@@ -46,38 +30,31 @@ export function DashboardPage() {
   if (error && !data) return <main><LoadError message={error} onRetry={() => void load()} /></main>;
   if (!data) return <main><Loading /></main>;
 
-  const events = data.events;
-  const risks = data.risks;
-  const works = data.workOrders;
-  const knowledge = data.knowledge;
+  const metrics = data.metrics;
   return <main className="dashboard-page">
-    <section className="dashboard-hero"><div><h1>舆情态势总览</h1><p>实时掌握舆情态势、洞察风险分布，帮助科学决策与高效处置。</p><span className="dashboard-as-of">◷ 本地数据统计 · {new Date(data.asOfAt).toLocaleString('zh-CN')}</span></div><div className="dashboard-hero-art" aria-hidden="true"><span>!</span><i /><i /><i /></div><button className="secondary-button dashboard-refresh" onClick={() => void load()}>↻ 刷新数据</button></section>
-    <section className="metric-grid"><Metric kind="events" label="全部事件" value={events.totalEvents} tone="red" /><Metric kind="review" label="待人工复核" value={events.reviewPendingEvents} tone="rose" /><Metric kind="work" label="处理中工单" value={works.inProgressWorkOrders} tone="amber" /><Metric kind="done" label="已完成工单" value={works.completedWorkOrders} tone="green" /></section>
+    <section className="dashboard-hero"><div><h1>舆情态势总览</h1><span className="dashboard-as-of">{data.scope.scopeCode} · 截止 {new Date(data.generatedAt).toLocaleString('zh-CN')}</span></div><div className="dashboard-hero-art" aria-hidden="true"><span>!</span><i /><i /><i /></div><button className="secondary-button dashboard-refresh" onClick={() => void load()}>更新态势数据</button></section>
+    <section className="metric-grid"><Metric to="/events?currentRiskLevel=CRITICAL" label="重大风险事件" value={metrics.criticalEvents} hint="当前风险为重大" tone="current" /><Metric to="/events?potentialRiskLevel=CRITICAL" label="潜在重大风险" value={metrics.potentialCriticalEvents} hint="潜在风险为重大" tone="potential" /><Metric to="/events?status=REVIEW" label="待人工复核" value={metrics.pendingReviewEvents} hint="进入待复核事件" tone="alert" /><Metric to="/work-orders" label="已超时工单" value={metrics.overdueWorkOrders} hint="正式 SLA 状态" tone="work" /></section>
+    <section className="dashboard-scale-summary"><strong>总体规模</strong><Link to="/events">全部事件 {metrics.totalEvents}</Link><span aria-hidden="true">｜</span><Link to="/work-orders?statusCode=IN_PROGRESS">处理中工单 {metrics.processingWorkOrders}</Link><span aria-hidden="true">｜</span><Link to="/work-orders?statusCode=COMPLETED">已完成工单 {metrics.completedWorkOrders}</Link></section>
 
-    <section className="dashboard-shortcuts" aria-label="快捷入口"><div><span className="shortcut-kicker">快速进入</span><strong>今天先处理什么？</strong></div><Link to="/events?status=REVIEW">查看待复核事件 <span>→</span></Link><Link to="/work-orders">进入工单中心 <span>→</span></Link><Link to="/knowledge-search">搜索知识资产 <span>→</span></Link></section>
+    <OpinionBoard chartData={data.chartData} asOfAt={data.generatedAt} error={boardError} />
 
-    <OpinionBoard events={eventItems} workflows={workflows} error={boardError} />
-
-    <AiRiskDiscoveryPanel events={eventItems} workflows={workflows} />
-
-    <section className="two-column"><article className="panel"><h2>风险等级分布</h2><Counts values={[[riskLabel('LOW'), risks.lowRiskEvents], [riskLabel('MEDIUM'), risks.mediumRiskEvents], [riskLabel('HIGH'), risks.highRiskEvents], [riskLabel('CRITICAL'), risks.criticalRiskEvents]]} /></article><article className="panel"><h2>事件工作流状态</h2><Counts values={[[eventStatusLabel('REVIEW'), events.reviewPendingEvents], [eventStatusLabel('ROUTED'), events.routedEvents], [eventStatusLabel('PROCESSING'), events.processingEvents], [eventStatusLabel('OBSERVING'), events.observingEvents], [eventStatusLabel('CLOSED'), events.closedEvents], [eventStatusLabel('REOPENED'), events.reopenedEvents]]} /></article></section>
-    <section className="two-column"><article className="panel"><h2>工单状态</h2><Counts values={[["草稿", works.draftWorkOrders], ["待接单", works.assignedWorkOrders], ["已接单", works.acceptedWorkOrders], ["处理中", works.inProgressWorkOrders], ["已完成", works.completedWorkOrders], ["已驳回", works.rejectedWorkOrders], ["已重路由", works.reroutedWorkOrders], ["已取消", works.cancelledWorkOrders]]} /></article><article className="panel"><h2>知识候选</h2><Counts values={[["全部候选", knowledge.knowledgeCandidateCount], ["待审核", knowledge.pendingReviewKnowledgeCount], ["已发布案例", knowledge.publishedCaseCount], ["已发布标准操作流程", knowledge.publishedSopCount]]} /><p><Link to="/knowledge-candidates">进入知识候选中心 →</Link></p></article></section>
-    <section className="two-column"><article className="panel"><h2>最近负向处置事件</h2><ul className="code-list">{eventItems.slice(0, 5).map((item) => <li key={item.eventId}><span><Link to={`/events/${item.eventId}`}>{item.title}</Link><small>{item.eventCode} · {riskSourceLabel(item.riskAssessmentSource)}</small></span><span><RiskTag level={item.currentRiskLevel} /><small>当前 / <RiskTag level={item.potentialRiskLevel} /> 潜在</small></span></li>)}{!eventItems.length && <li><span className="muted">暂无负向处置事件</span></li>}</ul></article><article className="panel"><h2>最近工单</h2><ul className="code-list">{data.recentWorkOrders.map((item) => <li key={item.public_id}><span><Link to={`/work-orders/${item.public_id}`}>{item.title}</Link><small>{item.public_id}</small></span><strong>{workOrderStatusLabel(item.status)}</strong></li>)}</ul></article></section>
+    <section className="two-column"><WorkflowPanel attention={data.workflowAttention} /><WorkOrderSupervisionPanel supervision={data.workOrderSupervision} /></section>
+    <section className="two-column"><PriorityEvents events={data.priorityEvents} /><SupervisionWorkOrders workOrders={data.supervisionWorkOrders} /></section>
+    <RiskTrend points={data.riskTrend24h} /><DepartmentPerformance rows={data.departmentPerformance} />
   </main>;
 }
 
 const riskSourceLabel = (source: string) => source === 'FORMAL_M4' ? '事件级风险评估结果' : '聚合风险摘要，待人工复核';
 
-function OpinionBoard({ events, workflows, error }: { events: EventQuerySummary[]; workflows: WorkflowSummary[]; error?: string }) {
-  const workflowByEvent = new Map(workflows.map((workflow) => [workflow.eventId, workflow]));
-  const currentRisk = distribution(events, (event) => riskLabel(event.currentRiskLevel));
-  const potentialRisk = distribution(events, (event) => riskLabel(event.potentialRiskLevel));
-  const categories = distribution(events, (event) => event.businessCategoryName ?? businessCategoryDisplayLabel(event.businessCategoryCode));
-  const departments = distribution(events, (event) => event.primaryDepartment?.name ?? departmentFromWorkflow(workflowByEvent.get(event.eventId)));
-  const platforms = distribution(events.flatMap((event) => event.platforms.map((platform) => ({ platform }))), (item) => platformLabel(item.platform));
-  const statuses = distribution(events, (event) => codeLabel(workflowByEvent.get(event.eventId)?.workflowStatus ?? event.status));
-  return <section className="panel opinion-board"><div className="section-heading"><div><h2 className="opinion-board-title">舆情看板</h2><p className="opinion-board-subtitle">舆情来源与风险分布</p></div></div>
-    {error ? <p className="muted">舆情看板暂不可用：{error}</p> : events.length === 0 ? <p className="muted">当前范围内暂无事件，暂无法生成分布图。</p> : <div className="opinion-board-grid">
+function OpinionBoard({ chartData, asOfAt, error }: { chartData: ManagementDashboardOverview['chartData']; asOfAt: string; error?: string }) {
+  const currentRisk = labelDistribution(chartData.currentRisk, (value) => riskLabel(value as RiskLevelCode));
+  const potentialRisk = labelDistribution(chartData.potentialRisk, (value) => riskLabel(value as RiskLevelCode));
+  const categories = labelDistribution(chartData.businessCategory, (value) => businessCategoryDisplayLabel(value));
+  const departments = labelDistribution(chartData.department, (value) => departmentLabel(value));
+  const platforms = labelDistribution(chartData.platform, (value) => platformLabel(value as never));
+  const statuses = labelDistribution(chartData.workflowStatus, (value) => codeLabel(value));
+  return <section className="panel opinion-board"><div className="section-heading"><div><h2 className="opinion-board-title">舆情看板</h2><p className="opinion-board-subtitle">全局风险结构</p><p className="panel-hint">统计范围：当前账号可见事件 · 截止时间：{new Date(asOfAt).toLocaleString('zh-CN')} · 风险等级同时保留文字标签。</p></div></div>
+    {error ? <p className="muted">舆情看板暂不可用：{error}</p> : <div className="opinion-board-grid">
       <RiskComparison current={currentRisk} potential={potentialRisk} />
       <PieChart title="来源业务类型" values={categories} emptyHint="业务类型待人工确认" />
       <PieChart title="责任部门" values={departments} emptyHint="尚未完成部门路由" />
@@ -87,6 +64,7 @@ function OpinionBoard({ events, workflows, error }: { events: EventQuerySummary[
   </section>;
 }
 
+function labelDistribution(items: Distribution, label: (value: string) => string): Distribution { return items.map((item) => ({ name: label(item.name), value: item.value })); }
 function distribution<T>(items: T[], label: (item: T) => string): Distribution {
   const counts = new Map<string, number>();
   items.forEach((item) => counts.set(label(item), (counts.get(label(item)) ?? 0) + 1));
@@ -106,18 +84,31 @@ function RiskComparison({ current, potential }: { current: Distribution; potenti
   return <article className="opinion-chart"><h3>当前与潜在风险事件数</h3><EChart option={option} /></article>;
 }
 
-type MetricKind = 'events' | 'review' | 'work' | 'done';
-function Metric({ kind, label, value, tone }: { kind: MetricKind; label: string; value: number; tone: 'red' | 'rose' | 'amber' | 'green' }) { return <article className={`metric metric-${tone}`}><span className="metric-icon" aria-hidden="true"><MetricIcon kind={kind} /></span><span>{label}</span><strong>{value ?? 0}</strong><small>实时统计</small><i className="metric-accent" /></article>; }
-function MetricIcon({ kind }: { kind: MetricKind }) {
-  if (kind === 'events') return <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>;
-  if (kind === 'review') return <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c1.2-4 3.6-6 7-6s5.8 2 7 6" /></svg>;
-  if (kind === 'work') return <svg viewBox="0 0 24 24"><path d="M7 4h8l3 3v13H7z" /><path d="M15 4v4h4" /><path d="M10 11h5M10 15h3" /><path d="m14.5 17 1.7 1.7 3.3-4" /></svg>;
-  return <svg viewBox="0 0 24 24"><path d="M8 5h8a2 2 0 0 1 2 2v12H6V7a2 2 0 0 1 2-2Z" /><path d="M9 5V3h6v2" /><path d="m9 13 2.2 2.2L16 10.5" /></svg>;
+function Metric({ to, label, value, hint, tone }: { to: string; label: string; value: number; hint: string; tone: 'current' | 'potential' | 'alert' | 'work' }) { return <Link to={to} className={`metric metric-${tone}`}><span>{label}</span><strong>{value ?? 0}</strong><small>{hint} →</small></Link>; }
+function WorkflowPanel({ attention }: { attention: ManagementDashboardOverview['workflowAttention'] }) {
+  const items = [
+    ['REOPENED', attention.reopened, '/events?status=REOPENED'],
+    ['REVIEW', attention.pendingReview, '/events?status=REVIEW'],
+    ['ROUTING_PENDING', attention.pendingRoutingConfirmation, '/events?status=REVIEW'],
+    ['OBSERVING', attention.observing, '/events?status=OBSERVING'],
+  ] as const;
+  const labels: Record<string, string> = { REOPENED: eventStatusLabel('REOPENED'), REVIEW: eventStatusLabel('REVIEW'), ROUTING_PENDING: '待确认部门路由', OBSERVING: eventStatusLabel('OBSERVING'), PROCESSING: '处理中待跟进' };
+  return <article className="panel"><h2>待办与异常流程</h2><p className="panel-hint">按管理优先级展示需要确认或持续跟进的流程。</p><ul className="code-list">{items.filter(([, count]) => count > 0).slice(0, 5).map(([code, count, to]) => <li key={code}><Link to={to}>{labels[code]}</Link><strong>{count}</strong></li>)}{items.every(([, count]) => count === 0) && <li><span className="muted">暂无待办或异常流程</span></li>}</ul></article>;
 }
-function Counts({ values }: { values: Array<[string, number]> }) { return <ul className="code-list">{values.map(([label, count]) => <li key={label}><span>{label}</span><strong>{count ?? 0}</strong></li>)}</ul>; }
+function WorkOrderSupervisionPanel({ supervision }: { supervision: ManagementDashboardOverview['workOrderSupervision'] }) {
+  const items = [
+    ['OVERDUE', supervision.overdue, '/work-orders'],
+    ['CRITICAL_ASSIGNED', supervision.criticalUnassigned, '/work-orders?statusCode=ASSIGNED&priority=CRITICAL'],
+    ['REJECTED', supervision.rejected, '/work-orders?statusCode=REJECTED'],
+    ['REROUTED', supervision.rerouted, '/work-orders?statusCode=REROUTED'],
+  ] as const;
+  const labels: Record<string, string> = { OVERDUE: '已超时', CRITICAL_ASSIGNED: '重大风险待接单', REJECTED: '被驳回', REROUTED: '已重新路由' };
+  return <article className="panel"><h2>工单督办情况</h2><p className="panel-hint">仅展示当前接口能够准确识别的督办项；暂不推断 SLA 时效。</p><ul className="code-list">{items.filter(([, count]) => count > 0).map(([code, count, to]) => <li key={code}><Link to={to}>{labels[code]}</Link><strong>{count}</strong></li>)}{items.every(([, count]) => count === 0) && <li><span className="muted">暂无可识别的督办异常</span></li>}</ul></article>;
+}
+function PriorityEvents({ events }: { events: Array<Record<string, unknown>> }) { return <article className="panel"><h2>重点风险事件</h2><ul className="code-list">{events.map((event) => <li key={String(event.eventPublicId)}><span><Link to={`/events/${event.eventPublicId}`}>{String(event.title)}</Link><small>{String(event.workflowStatus)} · {String(event.nextAction)}</small></span><RiskTag level={event.currentRiskLevel as RiskLevelCode} /></li>)}{!events.length && <li><span className="muted">暂无重点风险事件</span></li>}</ul></article>; }
+function SupervisionWorkOrders({ workOrders }: { workOrders: Array<Record<string, unknown>> }) { return <article className="panel"><h2>待督办工单</h2><ul className="code-list">{workOrders.map((workOrder) => <li key={String(workOrder.workOrderPublicId)}><span><Link to={`/work-orders/${workOrder.workOrderPublicId}`}>{String(workOrder.title)}</Link><small>{String(workOrder.statusCode)} · {String(workOrder.department)}</small></span><strong>{String(workOrder.slaStatusCode)}</strong></li>)}{!workOrders.length && <li><span className="muted">暂无待督办工单</span></li>}</ul></article>; }
+function RiskTrend({ points }: { points: ManagementDashboardOverview['riskTrend24h'] }) { const labels = points.map((point) => new Date(point.bucketStart).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })); const option: EChartsOption = { tooltip: { trigger: 'axis' }, legend: { data: ['高风险', '重大风险', '潜在重大风险'] }, xAxis: { type: 'category', data: labels }, yAxis: { type: 'value', minInterval: 1 }, series: [{ name: '高风险', type: 'line', smooth: true, data: points.map((point) => point.highRiskCount) }, { name: '重大风险', type: 'line', smooth: true, data: points.map((point) => point.criticalRiskCount) }, { name: '潜在重大风险', type: 'line', smooth: true, data: points.map((point) => point.potentialCriticalCount) }] }; return <section className="panel"><h2>24 小时风险趋势</h2><EChart option={option} /></section>; }
+function DepartmentPerformance({ rows }: { rows: ManagementDashboardOverview['departmentPerformance'] }) { return <section className="panel"><h2>部门处置概览</h2><div className="table-panel"><table><thead><tr><th>部门</th><th>重大风险事件</th><th>待处理工单</th><th>已完成</th><th>已超时</th></tr></thead><tbody>{rows.map((row) => <tr key={row.departmentCode}><td>{departmentLabel(row.departmentCode)}</td><td>{row.criticalEventCount}</td><td>{row.pendingWorkOrderCount}</td><td>{row.completedCount}</td><td>{row.overdueCount}</td></tr>)}</tbody></table></div></section>; }
 function DistributionLegend({ values }: { values: Distribution }) {
   return <ul className="mini-distribution">{values.slice(0, 5).map((item) => <li key={item.name}><span>{item.name}</span><strong>{item.value} 起</strong></li>)}</ul>;
-}
-function departmentFromWorkflow(workflow: WorkflowSummary | undefined) {
-  return workflow?.primaryDepartmentCode ? departmentLabel(workflow.primaryDepartmentCode) : '待人工路由';
 }

@@ -126,7 +126,7 @@ class DatabaseMigrationIntegrationTests {
 
         assertThat(historyTableCount).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT version FROM flyway_schema_history WHERE success = 1 "
-                + "ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("9005");
+                + "ORDER BY installed_rank DESC LIMIT 1", String.class)).isEqualTo("9021");
         assertThat(coreTableCount).isEqualTo(8);
         assertThat(platformCount).isEqualTo(10);
         assertThat(uniqueIndexCount).isEqualTo(1);
@@ -139,6 +139,8 @@ class DatabaseMigrationIntegrationTests {
         assertThat(aggregationAuditTableCount).isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() "
                 + "AND table_name = 'event_risk_assessment'", Integer.class)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() "
+                + "AND table_name IN ('event_metric_hourly','event_prediction_record')", Integer.class)).isEqualTo(2);
 
         SourcePlatform weibo = sourcePlatformMapper.findByPlatformCode("WEIBO");
         assertThat(weibo).isNotNull();

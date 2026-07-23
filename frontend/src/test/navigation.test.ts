@@ -40,10 +40,16 @@ describe('导航路由高亮和页面标题', () => {
     expect(pageMetaForLocation({ pathname: '/handling-plan-drafts/PLAN-0214DQDTR0000', search: '' })).toEqual({ section: '协同处置', title: '工单处理草稿' });
   });
 
-  it('只将已存在的知识页面绑定为可导航入口，系统管理项不含路由', () => {
+  it('知识页面和已开放的四个系统管理入口均绑定正确路由', () => {
     const knowledge = navigationGroups.find((group) => group.id === 'knowledge')!;
     expect(knowledge.items.map((item) => item.to)).toEqual(['/knowledge-candidates', '/cases', '/sops', '/knowledge-search']);
     const system = navigationGroups.find((group) => group.id === 'system')!;
-    expect(system.items.every((item) => item.planned && item.to === undefined)).toBe(true);
+    expect(system.items.map((item) => item.to)).toEqual([
+      '/admin/business-categories',
+      '/admin/department-routing',
+      '/admin/rules',
+      '/admin/audit-logs',
+    ]);
+    expect(system.items.every((item) => item.planned !== true)).toBe(true);
   });
 });

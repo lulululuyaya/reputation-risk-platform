@@ -71,9 +71,14 @@ public class DemoWorkflowRepository {
     public void insertRouting(long id,String publicId,long eventId,String issueCode,String recommendedPrimary,String recommendedAssist,String finalPrimary,String finalAssist,String reasons,boolean confirmed,String operator) {
         jdbc.update("INSERT INTO routing_record (id,public_id,event_id,issue_code,recommended_primary_department,recommended_assist_departments_json,final_primary_department,final_assist_departments_json,route_reasons_json,manual_confirmed,operator) VALUES (?,?,?,?,?,CAST(? AS JSON),?,CAST(? AS JSON),CAST(? AS JSON),?,?)",id,publicId,eventId,issueCode,recommendedPrimary,recommendedAssist,finalPrimary,finalAssist,reasons,confirmed,operator); }
     public void insertWorkOrder(long id,String publicId,long eventId,Long routingId,String title,String department,String status,String priority,String requirement) {
-        jdbc.update("INSERT INTO work_order (id,public_id,event_id,routing_record_id,title,primary_department,status,priority,handling_requirement) VALUES (?,?,?,?,?,?,?,?,?)", id, publicId,eventId,routingId,title,department,status,priority,requirement); }
+        insertWorkOrder(id, publicId, eventId, routingId, title, department, status, priority, requirement, null); }
+    public void insertWorkOrder(long id,String publicId,long eventId,Long routingId,String title,String department,String status,String priority,String requirement,String assignee) {
+        jdbc.update("INSERT INTO work_order (id,public_id,event_id,routing_record_id,title,primary_department,status,priority,handling_requirement,assignee) VALUES (?,?,?,?,?,?,?,?,?,?)", id, publicId,eventId,routingId,title,department,status,priority,requirement,assignee); }
     public void updateWorkOrder(long id,String status,String assignee,LocalDateTime acceptedAt,LocalDateTime completedAt) {
         jdbc.update("UPDATE work_order SET status=?,assignee=COALESCE(?,assignee),accepted_at=COALESCE(?,accepted_at),completed_at=COALESCE(?,completed_at) WHERE id=?",status,assignee,acceptedAt,completedAt,id); }
+    public void reassignWorkOrder(long id, String department, String assignee, String handlingRequirement) {
+        jdbc.update("UPDATE work_order SET primary_department=?,assignee=?,handling_requirement=COALESCE(?,handling_requirement),updated_at=CURRENT_TIMESTAMP(3) WHERE id=?", department, assignee, handlingRequirement, id);
+    }
     public void insertCancellation(long id,String publicId,long workOrderId,long eventId,String reason,String detail,String requester) {
         jdbc.update("INSERT INTO work_order_cancellation_request (id,public_id,work_order_id,event_id,reason_code,reason_detail,request_status,requester) VALUES (?,?,?,?,?,?, 'PENDING', ?)",id,publicId,workOrderId,eventId,reason,detail,requester); }
     public void decideCancellation(long id,String status,String operator,String comment,LocalDateTime decidedAt) {

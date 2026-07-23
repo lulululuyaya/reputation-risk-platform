@@ -15,7 +15,7 @@ export type DemoAction =
   | 'GENERATE_HANDLING_RECOMMENDATION';
 
 const roleSets: Record<DemoAction, RoleCode[]> = {
-  SUBMIT_REVIEW: ['OPINION_ANALYST', 'RISK_REVIEWER'],
+  SUBMIT_REVIEW: ['OPINION_ANALYST', 'RISK_REVIEWER', 'LEGAL_COMPLIANCE'],
   GENERATE_ROUTING: ['OPINION_ANALYST'],
   CONFIRM_ROUTING: ['OPINION_ANALYST'],
   CREATE_WORK_ORDER: ['OPINION_ANALYST'],
@@ -41,7 +41,7 @@ export function canUseDemoAction(user: CurrentUser | undefined, action: DemoActi
 
 export function demoActionDeniedText(action: DemoAction) {
   switch (action) {
-    case 'SUBMIT_REVIEW': return '仅舆情管理岗或风险复核岗可以提交人工复核。';
+    case 'SUBMIT_REVIEW': return '仅舆情管理岗、风险复核岗或法务合规岗可以提交人工复核。';
     case 'GENERATE_ROUTING':
     case 'CONFIRM_ROUTING': return '仅舆情管理岗可以生成和确认部门路由。';
     case 'CREATE_WORK_ORDER': return '仅舆情管理岗可以按已确认路由创建工单。';

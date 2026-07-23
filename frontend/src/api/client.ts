@@ -36,7 +36,7 @@ function toRequestError(error: unknown): ApiRequestError {
     const fallback = error.code === 'ERR_NETWORK' ? '网络连接失败，请确认前端与后端服务均已启动。'
       : error.code === 'ECONNABORTED' ? '请求超时，请稍后重试。'
         : error.message === 'Network Error' ? '网络连接失败，请确认前端与后端服务均已启动。'
-          : '请求失败，请稍后重试。';
+          : error.response ? `HTTP ${error.response.status}: ${error.response.statusText || '接口请求失败'}` : '请求失败，请稍后重试。';
     return new ApiRequestError(error.response?.status, error.response?.data, fallback);
   }
   return new ApiRequestError(undefined, undefined, error instanceof Error ? error.message : '请求失败');

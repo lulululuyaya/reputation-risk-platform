@@ -98,6 +98,8 @@ public class MockDataImportService {
         verifyNoNonSimulatedBusinessData();
         transactions.executeWithoutResult(status -> {
             clearDemoWorkflowForSimulatedEvents();
+            jdbc.update("DELETE prediction FROM event_prediction_record prediction JOIN public_opinion_event event ON event.id=prediction.event_id WHERE event.is_simulated=1");
+            jdbc.update("DELETE hourly FROM event_metric_hourly hourly JOIN public_opinion_event event ON event.id=hourly.event_id WHERE event.is_simulated=1");
             jdbc.update("DELETE assessment FROM event_risk_assessment assessment JOIN public_opinion_event event "
                     + "ON event.id = assessment.event_id WHERE event.is_simulated = 1");
             jdbc.update("DELETE detail FROM event_aggregation_detail detail LEFT JOIN raw_public_opinion opinion "
@@ -188,6 +190,10 @@ public class MockDataImportService {
         String version = data.batchCode();
 
         clearDemoWorkflowForVersion(version);
+        jdbc.update("DELETE prediction FROM event_prediction_record prediction JOIN public_opinion_event event "
+                + "ON event.id=prediction.event_id WHERE event.is_simulated=1 AND event.data_version=?", version);
+        jdbc.update("DELETE hourly FROM event_metric_hourly hourly JOIN public_opinion_event event "
+                + "ON event.id=hourly.event_id WHERE event.is_simulated=1 AND event.data_version=?", version);
         jdbc.update("DELETE assessment FROM event_risk_assessment assessment JOIN public_opinion_event event "
                         + "ON event.id=assessment.event_id WHERE event.is_simulated=1 AND event.data_version=?", version);
         jdbc.update("DELETE detail FROM event_aggregation_detail detail LEFT JOIN raw_public_opinion opinion ON opinion.id=detail.content_id "

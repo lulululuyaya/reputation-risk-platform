@@ -10,6 +10,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +50,80 @@ public class DemoFastTrackService {
         output.put("knowledge",Map.of("knowledgeCandidateCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate"),"pendingReviewKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='REVIEW_PENDING'"),"approvedKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='APPROVED'"),"publishedCaseCount",repo.count("SELECT COUNT(*) FROM case_record WHERE status='PUBLISHED'"),"publishedSopCount",repo.count("SELECT COUNT(*) FROM sop WHERE status='PUBLISHED'"),"effectiveSopCount",repo.count("SELECT COUNT(*) FROM sop_version WHERE status='PUBLISHED' AND effective_from<=CURRENT_TIMESTAMP(3) AND (effective_to IS NULL OR effective_to>CURRENT_TIMESTAMP(3))"),"archivedKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='ARCHIVED'")));output.put("recentEvents",repo.recentEvents());output.put("recentWorkOrders",repo.recentWorkOrders().stream().map(this::publicRecentWorkOrder).toList());return output;
     }
     public Map<String,Object> dashboard(LocalUser user){if(user==null||user.globalScope())return dashboard();if(user.departmentCodes().isEmpty()){Map<String,Object> output=new LinkedHashMap<>();output.put("asOfAt",java.time.OffsetDateTime.now().toString());output.put("events",Map.of("totalEvents",0,"reviewPendingEvents",0,"routedEvents",0,"processingEvents",0,"observingEvents",0,"closedEvents",0,"reopenedEvents",0));output.put("risks",Map.of("lowRiskEvents",0,"mediumRiskEvents",0,"highRiskEvents",0,"criticalRiskEvents",0,"provisionalRiskEvents",0));output.put("workOrders",workOrderCounts(0,Map.of()));output.put("knowledge",Map.of("knowledgeCandidateCount",0,"pendingReviewKnowledgeCount",0,"approvedKnowledgeCount",0,"publishedCaseCount",0,"publishedSopCount",0,"effectiveSopCount",0,"archivedKnowledgeCount",0));output.put("recentEvents",List.of());output.put("recentWorkOrders",List.of());return output;}String department=user.departmentCodes().getFirst();Map<String,Object> output=new LinkedHashMap<>();Map<String,Long> states=stateCounts(department);Map<String,Long> risks=riskCounts(department);Map<String,Long> works=workCounts(department);output.put("asOfAt",java.time.OffsetDateTime.now().toString());output.put("events",Map.of("totalEvents",repo.count(scopedEventCountSql(),department,department,department),"reviewPendingEvents",states.getOrDefault("REVIEW",0L),"routedEvents",states.getOrDefault("ROUTED",0L),"processingEvents",states.getOrDefault("PROCESSING",0L),"observingEvents",states.getOrDefault("OBSERVING",0L),"closedEvents",states.getOrDefault("CLOSED",0L),"reopenedEvents",states.getOrDefault("REOPENED",0L)));output.put("risks",Map.of("lowRiskEvents",risks.getOrDefault("LOW",0L),"mediumRiskEvents",risks.getOrDefault("MEDIUM",0L),"highRiskEvents",risks.getOrDefault("HIGH",0L),"criticalRiskEvents",risks.getOrDefault("CRITICAL",0L),"provisionalRiskEvents",repo.count("SELECT COUNT(*) FROM public_opinion_event event WHERE "+scopedEventExists()+" AND NOT EXISTS (SELECT 1 FROM event_risk_assessment assessment WHERE assessment.event_id=event.id AND assessment.assessment_status IN ('SUCCESS','PARTIAL'))",department,department,department)));output.put("workOrders",workOrderCounts(repo.count("SELECT COUNT(*) FROM work_order WHERE primary_department=?",department),works));output.put("knowledge",Map.of("knowledgeCandidateCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE primary_department_code=?",department),"pendingReviewKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='REVIEW_PENDING' AND primary_department_code=?",department),"approvedKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='APPROVED' AND primary_department_code=?",department),"publishedCaseCount",repo.count("SELECT COUNT(*) FROM case_record WHERE status='PUBLISHED' AND primary_department_code=?",department),"publishedSopCount",repo.count("SELECT COUNT(*) FROM sop WHERE status='PUBLISHED' AND primary_department_code=?",department),"effectiveSopCount",repo.count("SELECT COUNT(*) FROM sop_version version JOIN sop s ON s.id=version.sop_id WHERE version.status='PUBLISHED' AND s.primary_department_code=? AND version.effective_from<=CURRENT_TIMESTAMP(3) AND (version.effective_to IS NULL OR version.effective_to>CURRENT_TIMESTAMP(3))",department),"archivedKnowledgeCount",repo.count("SELECT COUNT(*) FROM knowledge_candidate WHERE status='ARCHIVED' AND primary_department_code=?",department)));output.put("recentEvents",repo.recentEvents(department));output.put("recentWorkOrders",repo.recentWorkOrders(department).stream().map(this::publicRecentWorkOrder).toList());return output;}
+    public Map<String,Object> managementOverview(LocalUser user) {
+        List<String> departments = user == null || user.globalScope() ? null : user.departmentCodes();
+        List<Map<String,Object>> events = departments != null && departments.isEmpty() ? List.of() : repo.managementEvents(departments);
+        List<Map<String,Object>> workOrders = departments != null && departments.isEmpty() ? List.of() : repo.managementWorkOrders(departments);
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Shanghai"));
+        Map<String,Object> result = new LinkedHashMap<>();
+        result.put("generatedAt", now.toOffsetDateTime().toString());
+        result.put("timeZone", "Asia/Shanghai");
+        result.put("scope", Map.of("scopeCode", user == null || user.globalScope() ? "GLOBAL" : user.dataScopeCode(), "departmentCodes", departments == null ? repo.enabledDepartments() : departments));
+        long critical = events.stream().filter(e -> "CRITICAL".equals(text(e,"current_risk_level"))).count();
+        long potentialCritical = events.stream().filter(e -> "CRITICAL".equals(text(e,"potential_risk_level"))).count();
+        long review = events.stream().filter(e -> "REVIEW".equals(text(e,"workflow_status"))).count();
+        long processing = workOrders.stream().filter(e -> "PROCESSING".equals(WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code")))).count();
+        long completed = workOrders.stream().filter(e -> "COMPLETED".equals(WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code")))).count();
+        result.put("metrics", Map.of("totalEvents", events.size(), "criticalEvents", critical, "potentialCriticalEvents", potentialCritical, "pendingReviewEvents", review, "processingWorkOrders", processing, "completedWorkOrders", completed, "overdueWorkOrders", 0));
+        long reopened = events.stream().filter(e -> "REOPENED".equals(text(e,"workflow_status"))).count();
+        long observing = events.stream().filter(e -> "OBSERVING".equals(text(e,"workflow_status"))).count();
+        long routingPending = events.stream().filter(e -> "REVIEW".equals(text(e,"workflow_status")) && text(e,"final_primary_department") == null).count();
+        result.put("workflowAttention", Map.of("pendingReview", review, "pendingRoutingConfirmation", routingPending, "observing", observing, "reopened", reopened));
+        result.put("workOrderSupervision", Map.of("dueSoon", 0, "overdue", 0, "escalated", 0, "criticalUnassigned", workOrders.stream().filter(e -> "CRITICAL".equals(text(e,"risk_level")) && text(e,"assignee") == null).count(), "rejected", countStatus(workOrders,"REJECTED"), "rerouted", countStatus(workOrders,"REROUTED")));
+        result.put("riskTrend24h", riskTrend(events, now));
+        result.put("chartData", chartData(events, departments != null && departments.isEmpty() ? List.of() : repo.managementPlatformCounts(departments)));
+        result.put("departmentPerformance", departmentPerformance(departments, events, workOrders));
+        result.put("priorityEvents", priorityEvents(events));
+        result.put("supervisionWorkOrders", supervisionWorkOrders(workOrders));
+        return result;
+    }
+    private Map<String,Object> chartData(List<Map<String,Object>> events, List<Map<String,Object>> platforms) {
+        Map<String,Object> chart = new LinkedHashMap<>();
+        chart.put("currentRisk", distribution(events, "current_risk_level")); chart.put("potentialRisk", distribution(events, "potential_risk_level"));
+        chart.put("businessCategory", distribution(events, "business_topic_code")); chart.put("department", distribution(events, "final_primary_department"));
+        chart.put("platform", platforms.stream().map(row -> Map.of("name", text(row,"code"), "value", ((Number)row.get("total")).longValue())).toList());
+        chart.put("workflowStatus", distribution(events, "workflow_status")); return chart;
+    }
+    private List<Map<String,Object>> distribution(List<Map<String,Object>> rows, String field) {
+        Map<String,Long> counts = new LinkedHashMap<>(); rows.forEach(row -> { String value = text(row,field); if (value != null) counts.merge(value, 1L, Long::sum); });
+        return counts.entrySet().stream().map(e -> { Map<String,Object> value = new LinkedHashMap<>(); value.put("name", e.getKey()); value.put("value", e.getValue()); return value; }).sorted((a,b) -> Long.compare(((Number)b.get("value")).longValue(),((Number)a.get("value")).longValue())).toList();
+    }
+    private long countStatus(List<Map<String,Object>> rows, String status) { return rows.stream().filter(row -> status.equals(WorkOrderStatusAdapter.toDomainStatus(text(row,"status_code")))).count(); }
+    private List<Map<String,Object>> riskTrend(List<Map<String,Object>> events, ZonedDateTime now) {
+        ZonedDateTime start = now.truncatedTo(ChronoUnit.HOURS).minusHours(23);
+        List<Map<String,Object>> buckets = new ArrayList<>();
+        for (int i = 0; i < 24; i++) {
+            ZonedDateTime bucket = start.plusHours(i);
+            final ZonedDateTime next = bucket.plusHours(1);
+            long high = events.stream().filter(e -> inBucket(e.get("updated_at"), bucket, next) && List.of("HIGH","CRITICAL").contains(text(e,"current_risk_level"))).count();
+            long critical = events.stream().filter(e -> inBucket(e.get("updated_at"), bucket, next) && "CRITICAL".equals(text(e,"current_risk_level"))).count();
+            long potential = events.stream().filter(e -> inBucket(e.get("updated_at"), bucket, next) && "CRITICAL".equals(text(e,"potential_risk_level"))).count();
+            buckets.add(Map.of("bucketStart", bucket.toOffsetDateTime().toString(), "highRiskCount", high, "criticalRiskCount", critical, "potentialCriticalCount", potential));
+        }
+        return buckets;
+    }
+    private boolean inBucket(Object raw, ZonedDateTime start, ZonedDateTime end) { if (raw == null) return false; Instant value = timestamp(raw); return !value.isBefore(start.toInstant()) && value.isBefore(end.toInstant()); }
+    private List<Map<String,Object>> departmentPerformance(List<String> scoped, List<Map<String,Object>> events, List<Map<String,Object>> workOrders) {
+        List<String> codes = scoped == null ? repo.enabledDepartments() : scoped;
+        return codes.stream().map(code -> {
+            List<Map<String,Object>> deptEvents = events.stream().filter(e -> code.equals(text(e,"final_primary_department"))).toList();
+            List<Map<String,Object>> deptWork = workOrders.stream().filter(e -> code.equals(text(e,"primary_department"))).toList();
+            return Map.<String,Object>of("departmentCode", code, "departmentName", departmentName(code), "criticalEventCount", deptEvents.stream().filter(e -> "CRITICAL".equals(text(e,"current_risk_level"))).count(), "pendingWorkOrderCount", deptWork.stream().filter(e -> !List.of("COMPLETED","CANCELLED","REJECTED").contains(WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code")))).count(), "dueSoonCount", 0, "overdueCount", 0, "completedCount", countStatus(deptWork,"COMPLETED"));
+        }).toList();
+    }
+    private List<Map<String,Object>> priorityEvents(List<Map<String,Object>> rows) {
+        return rows.stream().sorted(Comparator.comparingInt(this::eventPriority).reversed().thenComparing(e -> timestamp(e.get("updated_at")), Comparator.reverseOrder())).limit(10).map(e -> { Map<String,Object> value = new LinkedHashMap<>(); value.put("eventPublicId", text(e,"event_code")); value.put("title", text(e,"event_title")); value.put("currentRiskLevel", text(e,"current_risk_level")); value.put("potentialRiskLevel", text(e,"potential_risk_level")); value.put("workflowStatus", text(e,"workflow_status")); value.put("responsibleDepartment", departmentName(text(e,"final_primary_department"))); value.put("hasWorkOrder", Boolean.TRUE.equals(e.get("has_work_order"))); value.put("slaStatus", "ON_TIME"); value.put("nextAction", nextAction(text(e,"workflow_status"))); value.put("updatedAt", timestamp(e.get("updated_at")).toString()); return value; }).toList();
+    }
+    private int eventPriority(Map<String,Object> e) { int score = 0; if ("CRITICAL".equals(text(e,"current_risk_level"))) score += 100; if ("CRITICAL".equals(text(e,"potential_risk_level"))) score += 50; if ("REOPENED".equals(text(e,"workflow_status"))) score += 30; if ("REVIEW".equals(text(e,"workflow_status"))) score += 20; return score; }
+    private String nextAction(String status) { return switch (status == null ? "" : status) { case "REOPENED" -> "确认重新开启事件的处置方案"; case "REVIEW" -> "完成人工复核并确认部门路由"; case "OBSERVING" -> "查看观察跟踪记录"; case "ROUTED" -> "督办主责部门接单"; default -> "查看事件详情"; }; }
+    private List<Map<String,Object>> supervisionWorkOrders(List<Map<String,Object>> rows) {
+        return rows.stream().filter(e -> !"COMPLETED".equals(WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code")))).sorted(Comparator.comparingInt(this::workOrderPriority).reversed().thenComparing(e -> timestamp(e.get("updated_at")), Comparator.reverseOrder())).limit(10).map(e -> {
+            Map<String,Object> value = new LinkedHashMap<>(); value.put("workOrderPublicId", text(e,"work_order_public_id")); value.put("title", text(e,"title")); value.put("eventPublicId", text(e,"event_public_id")); value.put("eventTitle", text(e,"event_title")); value.put("riskLevel", text(e,"risk_level")); value.put("statusCode", WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code"))); value.put("slaStatusCode", "ON_TIME"); value.put("dueAt", null); value.put("overdueDuration", 0); value.put("department", departmentName(text(e,"primary_department"))); value.put("assignee", text(e,"assignee")); value.put("latestProgress", "暂无正式阶段进度字段"); value.put("allowedActions", allowedActions(text(e,"status_code"))); return value;
+        }).toList();
+    }
+    private int workOrderPriority(Map<String,Object> e) { String status = WorkOrderStatusAdapter.toDomainStatus(text(e,"status_code")); int score = "CRITICAL".equals(text(e,"risk_level")) && "ASSIGNED".equals(status) ? 50 : 0; return score + switch (status) { case "REJECTED" -> 20; case "REROUTED" -> 10; default -> 0; }; }
+    private Map<String,Boolean> allowedActions(String status) { String normalized = WorkOrderStatusAdapter.toDomainStatus(status); return Map.of("accept", "ASSIGNED".equals(normalized), "start", "ACCEPTED".equals(normalized), "feedback", "IN_PROGRESS".equals(normalized), "complete", "IN_PROGRESS".equals(normalized)); }
+    private java.time.Instant timestamp(Object value) { if (value instanceof java.sql.Timestamp timestamp) return timestamp.toInstant(); String text = String.valueOf(value); try { return Instant.parse(text); } catch (java.time.format.DateTimeParseException ignored) { return java.time.LocalDateTime.parse(text).atZone(ZoneId.of("Asia/Shanghai")).toInstant(); } }
     @Transactional public Map<String,Object> createKnowledge(String eventCode,Map<String,Object> input,String operator){
         Map<String,Object> event=require(repo.event(eventCode),"事件不存在："+eventCode);long eventId=num(event,"id");String type=value(input,"candidateType","CASE");if(!List.of("CASE","SOP","CASE_AND_SOP").contains(type))throw new IllegalArgumentException("candidateType 无效");String sourceWorkOrder=value(input,"sourceWorkOrderId",null);Map<String,Object> work=sourceWorkOrder==null?latestCompleted(eventId):require(repo.workOrderByEventAndPublicId(eventId,sourceWorkOrder),"来源工单不属于事件");
         Map<String,Object> routing=repo.latestRouting(eventId),review=repo.latestReview(eventId);String issue=first(text(event,"issue_code"),routing==null?null:text(routing,"issue_code"));String primary=routing==null?null:text(routing,"final_primary_department");List<String> assists=routing==null?List.of():strings(routing.get("final_assist_departments_json"));List<String> reasons=strings(input.get("knowledgeReasons"));String additional=value(input,"additionalExperience",null);String title="【Demo知识候选】"+text(event,"event_title");

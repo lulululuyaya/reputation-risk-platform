@@ -21,13 +21,26 @@ public class LocalAuthorizationPolicy {
                     EXISTS (SELECT 1 FROM work_order work WHERE work.event_id = event.id AND work.primary_department = ?)
                     OR EXISTS (SELECT 1 FROM routing_record route WHERE route.event_id = event.id
                         AND (route.final_primary_department = ? OR JSON_CONTAINS(route.final_assist_departments_json, JSON_QUOTE(?))))
+                    OR EXISTS (SELECT 1
+                        FROM issue_definition issue
+                        JOIN issue_department_mapping mapping ON mapping.issue_id = issue.id
+                        JOIN organization_unit unit ON unit.id = mapping.organization_unit_id
+                        WHERE issue.issue_code = event.issue_code AND unit.unit_code = ?)
                 )
-                """, eventCode, department, department, department) > 0);
+                """, eventCode, department, department, department, department) > 0);
     }
 
     public boolean canViewWorkOrder(LocalUser user, String workOrderId) {
         if (user.globalScope()) return true;
-        return user.departmentCodes().stream().anyMatch(department -> count("SELECT COUNT(*) FROM work_order WHERE public_id = ? AND primary_department = ?", workOrderId, department) > 0);
+        return user.departmentCodes().stream().anyMatch(department -> count("""
+                SELECT COUNT(*) FROM work_order work
+                WHERE work.public_id = ? AND (
+                    work.primary_department = ? OR EXISTS (
+                        SELECT 1 FROM routing_record route WHERE route.event_id = work.event_id
+                        AND JSON_CONTAINS(route.final_assist_departments_json, JSON_QUOTE(?))
+                    )
+                )
+                """, workOrderId, department, department) > 0);
     }
 
     public void requireEventRead(LocalUser user, String eventCode) { if (!canViewEvent(user, eventCode)) forbidden(); }

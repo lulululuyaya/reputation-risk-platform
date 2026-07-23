@@ -30,7 +30,7 @@ class IncrementalFlywayMigrationIntegrationTests {
         Flyway current = Flyway.configure().dataSource(url, username, password)
                 .locations("classpath:db/migration", "classpath:db/mock-migration")
                 .load();
-        assertThat(current.migrate().targetSchemaVersion).isEqualTo("9005");
-        assertThat(current.info().current().getVersion().getVersion()).isEqualTo("9005");
+        assertThat(current.migrate().targetSchemaVersion).isEqualTo("9021");
+        assertThat(current.info().current().getVersion().getVersion()).isEqualTo("9021");
     }
 }

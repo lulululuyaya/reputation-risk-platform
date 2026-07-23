@@ -13,7 +13,7 @@ const statuses: EventStatusCode[] = ['NEW', 'ANALYZED', 'REVIEW', 'ROUTED', 'PRO
 const risks: RiskLevelCode[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 const platforms: EventPlatformCode[] = ['WEIBO', 'XIAOHONGSHU', 'DOUYIN', 'KUAISHOU', 'BAIDU_TIEBA', 'ZHIHU', 'DAXIANG_NEWS', 'HEIMAO', 'NATION_12315', 'FINANCE_OBSERVER'];
 const sortFields: EventQuerySortField[] = ['lastPublishedAt', 'firstPublishedAt', 'updatedAt', 'currentRiskLevel', 'potentialRiskLevel', 'contentCount'];
-const sentimentScopes: Array<{ value: EventSentimentScope; label: string }> = [{ value: 'NEGATIVE', label: '负向处置事件' }, { value: 'ALL', label: '全部事件' }, { value: 'POSITIVE', label: '正向事件' }];
+const sentimentScopes: Array<{ value: EventSentimentScope; label: string }> = [{ value: 'NEGATIVE', label: '负向处置事件' }, { value: 'POSITIVE', label: '正向事件' }, { value: 'ALL', label: '全部事件' }];
 
 function optional(value: string | null) { return value?.trim() || undefined; }
 function positive(value: string | null, fallback: number, maximum?: number) { const parsed = Number(value); return Number.isInteger(parsed) && parsed > 0 && (!maximum || parsed <= maximum) ? parsed : fallback; }

@@ -16,6 +16,7 @@ export const demoWorkflowApi = {
   recommend: (eventId: string, body: object = {}) => postData<DemoRouting, object>(`/events/${eventId}/routing/recommend`, body),
   confirm: (eventId: string, body: object) => postData<DemoRouting, object>(`/events/${eventId}/routing/confirm`, body),
   createWorkOrder: (eventId: string, body: object = {}) => postData<DemoWorkOrder, object>(`/events/${eventId}/work-orders`, body),
+  reassign: (id: string, body: { primaryDepartmentCode: string; assignedUserId?: string; handlingRequirement?: string; idempotencyKey?: string }) => postData<DemoWorkOrder, typeof body>(`/work-orders/${id}/reassign`, body),
   accept: (id: string) => postData<DemoWorkOrder, object>(`/work-orders/${id}/accept`, {}),
   start: (id: string) => postData<DemoWorkOrder, object>(`/work-orders/${id}/start`, {}),
   feedback: (id: string, body: object) => postData<DemoWorkOrder, object>(`/work-orders/${id}/feedback`, body),

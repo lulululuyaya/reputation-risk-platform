@@ -13,7 +13,7 @@
 | `GET /api/v1/events/{eventId}` | `EventQueryDetailEnvelope` | 单一事件详情；无成员内容的事件是数据异常，不能返回正常详情。 |
 | `GET /api/v1/events/{eventId}/contents` | `EventContentPageEnvelope` | 成员内容分页；只返回 `PRIMARY_CONTENT` 关系。 |
 
-列表可使用 `keyword`、`status`、`currentRiskLevel`、`potentialRiskLevel`、`businessCategoryCode`、`platformCode`、`publishedFrom`、`publishedTo`、`sentimentScope`、`sortBy` 和 `sortDirection`。`sentimentScope` 默认 `NEGATIVE`，可选 `ALL` 或 `POSITIVE`。排序字段、方向、默认值和非法值均以 OpenAPI 枚举为准；实现必须对并列值追加稳定的 ID 次序。
+列表可使用 `keyword`、`status`、`currentRiskLevel`、`potentialRiskLevel`、`businessCategoryCode`、`platformCode`、`publishedFrom`、`publishedTo`、`sentimentScope`、`sortBy` 和 `sortDirection`。`sentimentScope` 默认 `NEGATIVE`，可选 `NEGATIVE`、`POSITIVE` 或 `ALL`。排序字段、方向、默认值和非法值均以 OpenAPI 枚举为准；实现必须对并列值追加稳定的 ID 次序。
 
 ## 展示与审计边界
 
@@ -23,7 +23,8 @@
 - `humanReview=null` 表示尚无人工复核数据源。
 - 指标不存在时为 `null`；无数组项时返回 `[]`；不得用 `0` 或空字符串伪造数据。
 - `latestAnalysis` 仅可来自最新 `llm-analysis-v1`、`SUCCESS` 的结构化结果；无有效结果时为 `null`，不得回退到 Ground Truth。
-- `eventSentiment` 是事件处置分类，由所有 PRIMARY_CONTENT 的有效分析汇总：LLM SUCCESS 优先，规则 SUCCESS 仅作降权兜底。只有负向或标准风险类型达到成员加权覆盖阈值的事件才为 `NEGATIVE` 并进入风险处置展示；其余事件为 `POSITIVE`（正向 / 非处置），不显示风险等级。成员原始 `sentimentCode` 仍保留其 POSITIVE、NEUTRAL、NEGATIVE 细分，热度/传播不能单独使非处置事件进入处置链路。
+- `eventSentiment` 是事件处置分类，必须对齐 M4 语义处置门：优先读取最新 `event_risk_assessment` 的正式结果；若正式评估审计记录了 `NON_DISPOSAL_POSITIVE_OR_IRRELEVANT_CONTENT`，归为 `POSITIVE`，否则已有正式 M4 处置评估的事件归为 `NEGATIVE`。无正式 M4 时，成员有效分析汇总采用 LLM SUCCESS 优先、规则 SUCCESS 降权兜底；负向情感或标准风险类型的加权覆盖达到 40% 才归为 `NEGATIVE`。无正式 M4 且无有效内容研判的旧批次，只能在 API 适配层使用已冻结的非处置兼容白名单（例如 `ISSUE_26` 正向品牌宣传，以及 M4 V2 报告点名的正向权益活动/感谢内容）归为 `POSITIVE`，不得仅凭 issueCode、热度、成员数或 M3 聚合摘要风险把事件推成负向。成员原始 `sentimentCode` 保留其 POSITIVE、NEUTRAL、NEGATIVE 细分，页面不得用成员情绪覆盖事件级处置分类。
+- `PRIMARY_CONTENT` 是正式对外语义；查询实现可在 API 适配层兼容旧批次的 `is_primary=1` 关系。若事件完全缺少主内容标记，可在只读展示中退回使用该事件既有内容关系，并在响应中仍归一为 `PRIMARY_CONTENT`。页面不得直接识别旧字段。
 
 ## Ground Truth 隔离
 

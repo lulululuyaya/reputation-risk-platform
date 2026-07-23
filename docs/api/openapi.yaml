@@ -61,6 +61,14 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/DashboardOverviewResponse' }
         default: { $ref: '#/components/responses/ErrorResponse' }
+  /dashboard/management-overview:
+    get:
+      tags: [Dashboard]
+      summary: 获取当前用户数据范围内的管理 Dashboard 聚合
+      operationId: getManagementDashboardOverview
+      responses:
+        '200': { $ref: '#/components/responses/ManagementDashboardOverviewResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
 
   /opinions:
     get:
@@ -686,6 +694,7 @@ components:
       description: 统一错误响应
       content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
     DashboardOverviewResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardOverviewEnvelope' } } } }
+    ManagementDashboardOverviewResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ManagementDashboardOverviewEnvelope' } } } }
     OpinionPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OpinionPageEnvelope' } } } }
     OpinionDetailResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OpinionDetailEnvelope' } } } }
     CommentPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CommentPageEnvelope' } } } }
@@ -1602,6 +1611,22 @@ components:
         code: { type: string }
         count: { type: integer, minimum: 0 }
     DashboardOverviewEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/DashboardOverview' } } }] }
+    ManagementDashboardOverviewEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/ManagementDashboardOverview' } } }] }
+    ManagementDashboardOverview:
+      type: object
+      required: [generatedAt, timeZone, scope, metrics, workflowAttention, workOrderSupervision, riskTrend24h, departmentPerformance, priorityEvents, supervisionWorkOrders]
+      properties:
+        generatedAt: { $ref: '#/components/schemas/Timestamp' }
+        timeZone: { type: string }
+        scope: { type: object, required: [scopeCode, departmentCodes], properties: { scopeCode: { type: string }, departmentCodes: { type: array, items: { type: string } } } }
+        metrics: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        workflowAttention: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        workOrderSupervision: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        riskTrend24h: { type: array, minItems: 24, maxItems: 24, items: { type: object } }
+        departmentPerformance: { type: array, items: { type: object } }
+        priorityEvents: { type: array, items: { type: object } }
+        supervisionWorkOrders: { type: array, items: { type: object } }
+        chartData: { type: object }
     OpinionPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/OpinionPage' } } }] }
     OpinionDetailEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/OpinionDetail' } } }] }
     CommentPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/CommentPage' } } }] }

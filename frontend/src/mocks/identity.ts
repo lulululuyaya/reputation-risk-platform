@@ -1,6 +1,6 @@
 import type { CurrentUser, Department, RoleCode } from '../api/contract';
 
-export type PersonaId = 'OPINION_MANAGER' | 'FUNCTIONAL_HANDLER' | 'DEPARTMENT_HEAD' | 'MANAGEMENT_SUPERVISOR' | 'OPERATING_HANDLER';
+export type PersonaId = 'OPINION_MANAGER' | 'FUNCTIONAL_HANDLER' | 'LEGAL_COMPLIANCE' | 'DEPARTMENT_HEAD' | 'MANAGEMENT_SUPERVISOR' | 'OPERATING_HANDLER';
 
 export interface MockPersona { personaId: PersonaId; label: string; currentUser: CurrentUser; organizationCode?: string; }
 
@@ -18,6 +18,10 @@ export const mockPersonas: MockPersona[] = [
   {
     personaId: 'FUNCTIONAL_HANDLER', label: '职能部门经办岗（消保）',
     currentUser: { userId: 'USR-CONSUMER-001', loginName: 'consumer.handler', displayName: '林消保', department: department('OU-CONSUMER-PROTECTION', '消费者权益保护部'), enabled: true, roles: [role('CONSUMER_PROTECTION', '消费者权益保护授权角色'), role('BUSINESS_HANDLER', '职能部门经办岗')], allowedActions: [viewDetail], dataScope: { scopeCode: 'DEPARTMENT_RELATED', departmentCodes: ['OU-CONSUMER-PROTECTION'] } }
+  },
+  {
+    personaId: 'LEGAL_COMPLIANCE', label: '法务合规岗',
+    currentUser: { userId: 'USR-LOCAL-LEGAL-001', loginName: 'legal.compliance', displayName: '何合规', department: department('OU-LEGAL-COMPLIANCE', '法务合规部'), enabled: true, roles: [role('LEGAL_COMPLIANCE', '法律合规授权角色')], allowedActions: [viewDetail], dataScope: { scopeCode: 'DEPARTMENT_RELATED', departmentCodes: ['OU-LEGAL-COMPLIANCE'] } }
   },
   {
     personaId: 'DEPARTMENT_HEAD', label: '部门负责人（催收）',

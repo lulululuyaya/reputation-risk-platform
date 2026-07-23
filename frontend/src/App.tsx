@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ForbiddenState } from './components/ForbiddenState';
 import { IdentitySwitcher } from './components/IdentitySwitcher';
 import { LocalLoginPage } from './components/LocalLoginPage';
+import { NotificationBell } from './components/NotificationBell';
 import { ScopeContextBar } from './components/ScopeContextBar';
 import { CaseDetailPage } from './pages/CaseDetailPage';
 import { CasesPage } from './pages/CasesPage';
@@ -20,11 +21,13 @@ import { HandlingPlanDraftDetailPage } from './pages/HandlingPlanDraftDetailPage
 import { KnowledgeCandidateDetailPage } from './pages/KnowledgeCandidateDetailPage';
 import { KnowledgeCandidatesPage } from './pages/KnowledgeCandidatesPage';
 import { KnowledgeSearchPage } from './pages/KnowledgeSearchPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { OpinionDetailPage } from './pages/OpinionDetailPage';
 import { SopDetailPage } from './pages/SopDetailPage';
 import { SopsPage } from './pages/SopsPage';
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage';
 import { WorkOrdersPage } from './pages/WorkOrdersPage';
+import { AdminConfigurationPage } from './pages/AdminConfigurationPage';
 import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sunflower.navigation.sidebarCollapsed.v1';
@@ -71,7 +74,7 @@ function WorkspaceHeader({ user, showIdentity }: { user?: CurrentUser; showIdent
     <div className="workspace-tools">
       <ServiceStatus />
       <span className={`environment-badge ${apiMode}`}>{apiMode === 'mock' ? '演示环境' : '真实接口'}</span>
-      <button className="top-icon-button" type="button" title="消息通知功能暂未接入" aria-label="消息通知"><span aria-hidden="true">♧</span><em>消息</em></button>
+      <NotificationBell />
       <button className="top-icon-button" type="button" title="帮助中心功能暂未接入" aria-label="帮助"><span aria-hidden="true">?</span><em>帮助</em></button>
       <UserArea name={name} showIdentity={showIdentity} />
     </div>
@@ -109,7 +112,9 @@ function Sidebar({ user }: { user?: CurrentUser }) {
 }
 
 function canSeeNavigationItem(user: CurrentUser | undefined, itemId: string) {
-  if (!user || hasRole(user, ['SYSTEM_ADMIN', 'TECHNICAL_READONLY'])) return false;
+  if (!user) return false;
+  if (['business-categories','department-routing','rule-configuration','audit-logs'].includes(itemId)) return hasRole(user, ['SYSTEM_ADMIN','RISK_REVIEWER','MANAGER','OPINION_ANALYST','TECHNICAL_READONLY']);
+  if (hasRole(user, ['SYSTEM_ADMIN', 'TECHNICAL_READONLY'])) return false;
   if (['dashboard', 'events'].includes(itemId)) return hasRole(user, ['OPINION_ANALYST', 'RISK_REVIEWER', 'BUSINESS_HANDLER', 'CONSUMER_PROTECTION', 'BRAND_PR', 'LEGAL_COMPLIANCE', 'MANAGER']);
   if (itemId === 'review') return hasRole(user, ['OPINION_ANALYST', 'RISK_REVIEWER']);
   if (itemId === 'work-orders') return hasRole(user, ['OPINION_ANALYST', 'BUSINESS_HANDLER', 'CONSUMER_PROTECTION', 'BRAND_PR', 'LEGAL_COMPLIANCE', 'MANAGER']);
@@ -147,11 +152,19 @@ function PlatformRoutes({ guarded = false }: { guarded?: boolean }) {
     <Route path="/sops" element={page(<SopsPage />)} />
     <Route path="/sops/:sopId" element={page(<SopDetailPage />)} />
     <Route path="/knowledge-search" element={page(<KnowledgeSearchPage />)} />
+    <Route path="/admin/business-categories" element={page(<AdminConfigurationPage page="business" />)} />
+    <Route path="/admin/department-routing" element={page(<AdminConfigurationPage page="routing" />)} />
+    <Route path="/admin/rules" element={page(<AdminConfigurationPage page="rules" />)} />
+    <Route path="/admin/audit-logs" element={page(<AdminConfigurationPage page="audit" />)} />
+    <Route path="/notifications" element={page(<NotificationsPage />)} />
     <Route path="*" element={<Navigate to="/dashboard" replace />} />
   </Routes>;
 }
 
 function PageGuard({ children }: { children: React.ReactNode }) {
   const { user } = useIdentity();
-  return canAccessBusinessPages(user) ? <>{children}</> : <main><ForbiddenState message="当前身份没有访问舆情业务页面的基础权限。" /></main>;
+  const location = useLocation();
+  const adminPage = location.pathname.startsWith('/admin/');
+  const adminReadable = hasRole(user, ['SYSTEM_ADMIN', 'RISK_REVIEWER', 'MANAGER', 'OPINION_ANALYST', 'TECHNICAL_READONLY']);
+  return (adminPage ? adminReadable : canAccessBusinessPages(user)) ? <>{children}</> : <main><ForbiddenState message="当前身份没有访问该页面的权限。" /></main>;
 }

@@ -1,8 +1,9 @@
 package com.sunflower.reputationrisk.assistant;
 
 import com.sunflower.reputationrisk.assistant.api.*;
-import com.sunflower.reputationrisk.event.risk.query.EventPublicId;
 import com.sunflower.reputationrisk.auth.LocalUser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ import java.util.Objects;
 @Service
 @Profile({"local", "mock-local"})
 public class AssistantChatService {
+    private static final Logger log = LoggerFactory.getLogger(AssistantChatService.class);
     private static final List<String> QUICK_QUESTIONS = List.of(
             "这个事件目前是什么状态？", "为什么是这个风险等级？", "是否已经完成人工复核？",
             "哪个部门负责？", "工单处理到哪一步？", "下一步应该做什么？");
@@ -33,12 +35,29 @@ public class AssistantChatService {
 
     public AssistantChatResponse chat(AssistantChatRequest request, LocalUser user) {
         if (!properties.isEnabled()) throw new AssistantDisabledException();
-        if (request.pageType() != AssistantPageType.EVENT_DETAIL) throw new IllegalArgumentException("pageType is not supported");
-        EventPublicId eventId = new EventPublicId(request.resourcePublicId());
-        accessChecker.verifyReadable(request.pageType(), eventId.value(), user);
+
+        log.info("chat pageType={} questionPresent={}", request.pageType(), request.question() != null && !request.question().isBlank());
+
+        // Non-event pages: try model with question, fall back to question-aware template
+        if (request.pageType() != AssistantPageType.EVENT_DETAIL) {
+            return generalPageResponse(request);
+        }
+
+        String eventPublicId = request.resourcePublicId();
+        if (eventPublicId == null || eventPublicId.isBlank()) {
+            log.warn("chat EVENT_DETAIL without resourcePublicId, returning stub");
+            return new AssistantChatResponse(
+                    "请在事件详情页使用招小喵获得完整的事件分析和处置建议。当前页面暂无可关联的具体事件。",
+                    AssistantAnswerMode.TEMPLATE_FALLBACK, List.of(),
+                    List.of(warning(AssistantWarningCode.TEMPLATE_FALLBACK, AssistantWarningLevel.INFO,
+                            "当前页面不包含具体事件上下文，无法生成事件级回答。")),
+                    List.of(), List.of(), QUICK_QUESTIONS, List.of());
+        }
+
+        accessChecker.verifyReadable(request.pageType(), eventPublicId, user);
 
         List<AssistantToolResult<? extends AssistantToolData>> results = new ArrayList<>();
-        AssistantToolResult<AssistantToolData.EventContext> contextResult = tools.getEventContext(eventId.value());
+        AssistantToolResult<AssistantToolData.EventContext> contextResult = tools.getEventContext(eventPublicId);
         results.add(contextResult);
         AssistantToolData.EventContext context = requireData(contextResult);
         String question = request.question().toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
@@ -48,11 +67,11 @@ public class AssistantChatService {
         AssistantToolResult<AssistantToolData.LatestRouting> routing = null;
         AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders = null;
         boolean statusQuestion = asksStatus(question);
-        if (asksRisk(question) || asksNext(question) || statusQuestion) { risk = tools.getLatestRisk(eventId.value()); results.add(risk); }
-        if (asksReview(question) || asksNext(question) || statusQuestion) { review = tools.getLatestReview(eventId.value()); results.add(review); }
-        if (asksRouting(question) || asksNext(question) || statusQuestion) { routing = tools.getLatestRouting(eventId.value()); results.add(routing); }
-        if (asksWorkOrders(question) || asksNext(question) || statusQuestion) { workOrders = tools.getEventWorkOrders(eventId.value()); results.add(workOrders); }
-        if (asksTimeline(question)) results.add(tools.getEventTimeline(eventId.value()));
+        if (asksRisk(question) || asksNext(question) || statusQuestion) { risk = tools.getLatestRisk(eventPublicId); results.add(risk); }
+        if (asksReview(question) || asksNext(question) || statusQuestion) { review = tools.getLatestReview(eventPublicId); results.add(review); }
+        if (asksRouting(question) || asksNext(question) || statusQuestion) { routing = tools.getLatestRouting(eventPublicId); results.add(routing); }
+        if (asksWorkOrders(question) || asksNext(question) || statusQuestion) { workOrders = tools.getEventWorkOrders(eventPublicId); results.add(workOrders); }
+        if (asksTimeline(question)) results.add(tools.getEventTimeline(eventPublicId));
 
         List<AssistantReference> references = references(contextResult, risk, review, routing, workOrders);
         List<AssistantWarning> warnings = warnings(context, risk, review, routing, workOrders, results);
@@ -69,6 +88,51 @@ public class AssistantChatService {
         return new AssistantChatResponse(answer, mode, references, warnings,
                 results.stream().map(AssistantToolResult::tool).distinct().toList(), results, QUICK_QUESTIONS,
                 actions(context, review, routing, workOrders));
+    }
+
+    private AssistantChatResponse generalPageResponse(AssistantChatRequest request) {
+        String pageHint = switch (request.pageType()) {
+            case AssistantPageType.DASHBOARD -> "态势总览";
+            case AssistantPageType.EVENT_LIST -> "舆情事件列表";
+            case AssistantPageType.WORK_ORDER_LIST -> "工单处理队列";
+            case AssistantPageType.WORK_ORDER_DETAIL -> "工单详情";
+            case AssistantPageType.KNOWLEDGE_SEARCH -> "知识检索";
+            case AssistantPageType.CASE_DETAIL -> "案例详情";
+            case AssistantPageType.SOP_DETAIL -> "SOP 详情";
+            default -> "当前页面";
+        };
+        String question = request.question();
+
+        // Always try model first
+        AssistantAnswerGenerator.Result generated = answerGenerator.generate(question, List.of());
+        String answer = generated.answer();
+        AssistantAnswerMode mode;
+        List<AssistantWarning> warnings = new ArrayList<>();
+
+        log.info("generalPageResponse pageType={} questionNonEmpty={} modelAttempted={} modelSuccess={} fallbackReason={}",
+                request.pageType(), question != null && !question.isBlank(), generated.attempted(),
+                answer != null, generated.failureType());
+
+        if (answer != null) {
+            mode = AssistantAnswerMode.MODEL;
+        } else {
+            // Question-aware fallback when model is unavailable
+            mode = AssistantAnswerMode.TEMPLATE_FALLBACK;
+            warnings.add(warning(AssistantWarningCode.TEMPLATE_FALLBACK, AssistantWarningLevel.INFO,
+                    fallbackMessage(generated)));
+            String q = question.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
+            if (q.contains("风险") || q.contains("简报") || q.contains("趋势")) {
+                answer = "当前在" + pageHint + "，暂无详细风险分析数据。建议导航至事件详情页查看具体事件的风险评估和趋势图表。";
+            } else if (q.contains("超时") || q.contains("工单") || q.contains("处置")) {
+                answer = "当前在" + pageHint + "，暂无具体的工单处置数据。您可以直接导航至工单列表查看详情。";
+            } else if (q.contains("状态") || q.contains("进展") || q.contains("目前")) {
+                answer = "当前在" + pageHint + "。汇总数据可在页面中直接查看，如需了解具体事件详情，请导航至事件详情页。";
+            } else {
+                answer = "当前在" + pageHint + "。您可以导航至事件详情页或工单详情页，使用招小喵了解具体业务情况。";
+            }
+        }
+
+        return new AssistantChatResponse(answer, mode, List.of(), warnings, List.of(), List.of(), List.of(), List.of());
     }
 
     private String fallbackMessage(AssistantAnswerGenerator.Result generated) {
@@ -94,7 +158,127 @@ public class AssistantChatService {
                             AssistantToolResult<AssistantToolData.LatestReview> review,
                             AssistantToolResult<AssistantToolData.LatestRouting> routing,
                             AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders, String question) {
-        StringBuilder answer = new StringBuilder("已确认事实：事件“").append(context.title()).append("”当前状态为")
+        // Targeted answers based on question intent
+        if (asksRisk(question)) return templateRisk(context, risk, review);
+        if (asksReview(question)) return templateReview(context, review);
+        if (asksRouting(question)) return templateRouting(context, routing);
+        if (asksWorkOrders(question)) return templateWorkOrders(context, workOrders);
+        if (asksTimeline(question)) return templateTimeline(context, risk);
+        if (asksNext(question)) return templateNextStep(context, review, routing, workOrders);
+        if (asksStatus(question)) return templateStatus(context, risk, review, routing, workOrders);
+        // Default: full summary for general / no-intent questions
+        return templateFullSummary(context, risk, review, routing, workOrders, question);
+    }
+
+    private String templateRisk(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRisk> risk,
+                                AssistantToolResult<AssistantToolData.LatestReview> review) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”");
+        if (risk != null && risk.success() && risk.data().exists()) {
+            answer.append("当前风险为").append(riskLabel(risk.data().currentRiskLevel()))
+                    .append("，潜在风险为").append(riskLabel(risk.data().potentialRiskLevel())).append("。\n");
+            List<String> readableReasons = risk.data().riskReasons().stream().filter(this::containsChinese).distinct().limit(5).toList();
+            if (!readableReasons.isEmpty()) answer.append("风险原因：").append(String.join("；", readableReasons)).append("。\n");
+            if (!risk.data().missingFeatures().isEmpty()) answer.append("部分风险信息尚不完整，当前结论仍需结合人工复核。\n");
+        } else {
+            answer.append("暂无有效的风险评估。\n");
+        }
+        if (review != null && review.success() && review.data().exists() && review.data().manualCurrentRiskLevel() != null) {
+            answer.append("人工复核确认当前风险为").append(riskLabel(review.data().manualCurrentRiskLevel()))
+                    .append("，潜在风险为").append(riskLabel(review.data().manualPotentialRiskLevel())).append("。\n");
+        }
+        answer.append("以上为只读数据，需人工确认后用于后续处置。");
+        return answer.toString();
+    }
+
+    private String templateReview(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestReview> review) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”");
+        if (review != null && review.success() && review.data().exists()) {
+            answer.append("人工复核状态为").append(reviewStatusLabel(review.data().reviewStatus())).append("，")
+                    .append("复核人 ").append(value(review.data().reviewerDisplayName())).append("。\n")
+                    .append("人工确认的当前风险为").append(riskLabel(review.data().manualCurrentRiskLevel()))
+                    .append("，潜在风险为").append(riskLabel(review.data().manualPotentialRiskLevel())).append("。\n");
+        } else {
+            answer.append("尚未进行人工复核。\n");
+        }
+        answer.append("复核不替代正式业务操作，仍需人工确认后续步骤。");
+        return answer.toString();
+    }
+
+    private String templateRouting(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRouting> routing) {
+        if (routing == null || !routing.success() || !routing.data().exists()) {
+            return "事件“" + context.title() + "”尚未完成部门路由，需由人工分配。该建议不执行任何操作。";
+        }
+        AssistantToolData.LatestRouting r = routing.data();
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”部门路由：主责 ")
+                .append(department(r.primaryDepartment()));
+        if (!r.assistDepartments().isEmpty()) {
+            answer.append("，协同 ").append(r.assistDepartments().stream().map(this::department).reduce((a, b) -> a + "、" + b).orElse(""));
+        }
+        answer.append("。").append(r.manuallyConfirmed() ? "已人工确认" : "待人工确认").append("。\n");
+        answer.append("路由仅为只读信息，不自动执行写操作。");
+        return answer.toString();
+    }
+
+    private String templateWorkOrders(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders) {
+        if (workOrders == null || !workOrders.success() || !workOrders.data().exists()) {
+            return "事件“" + context.title() + "”尚未创建关联工单，可由人工判断是否需要创建处置工单。";
+        }
+        AssistantToolData.EventWorkOrders o = workOrders.data();
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”关联工单共 ")
+                .append(o.count()).append(" 条，状态为 ")
+                .append(o.workOrders().stream().map(order -> workOrderStatusLabel(order.status())).reduce((a, b) -> a + "、" + b).orElse("暂无数据"))
+                .append("。\n");
+        answer.append("工单内容由人工操作确定，此处仅提供状态参考。");
+        return answer.toString();
+    }
+
+    private String templateTimeline(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRisk> risk) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”共 ")
+                .append(context.memberCount()).append(" 条成员内容，覆盖 ")
+                .append(context.platforms().stream().map(this::platformLabel).distinct().reduce((a, b) -> a + "、" + b).orElse("暂无平台数据"))
+                .append("。\n");
+        if (risk != null && risk.success() && risk.data().exists()) {
+            List<String> readableReasons = risk.data().riskReasons().stream().filter(this::containsChinese).distinct().limit(5).toList();
+            if (!readableReasons.isEmpty()) answer.append("风险信号：").append(String.join("；", readableReasons)).append("。\n");
+        }
+        answer.append("时间线和传播数据需在事件详情页查看完整趋势图表。");
+        return answer.toString();
+    }
+
+    private String templateNextStep(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestReview> review,
+                                    AssistantToolResult<AssistantToolData.LatestRouting> routing,
+                                    AssistantToolResult<AssistantToolData.EventWorkOrders> orders) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”：");
+        if (review == null || !review.success() || !review.data().exists()) answer.append("先由人工完成风险复核；");
+        else if (routing == null || !routing.success() || !routing.data().exists() || routing.data().pendingConfirmation()) answer.append("在人工确认后完成部门路由；");
+        else if (orders == null || !orders.success() || !orders.data().exists()) answer.append("由人工判断是否需要创建处置工单；");
+        else answer.append("持续跟踪现有工单与事件变化，并由人工决定后续处置；");
+        answer.append("该建议不自动执行任何操作。");
+        return answer.toString();
+    }
+
+    private String templateStatus(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRisk> risk,
+                                  AssistantToolResult<AssistantToolData.LatestReview> review,
+                                  AssistantToolResult<AssistantToolData.LatestRouting> routing,
+                                  AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”当前状态为")
+                .append(statusLabel(context.status())).append("，业务分类为").append(businessCategory(context))
+                .append("，共有").append(context.memberCount()).append(" 条成员内容，覆盖")
+                .append(context.platforms().stream().map(this::platformLabel).distinct().reduce((a, b) -> a + "、" + b).orElse("暂无平台数据"))
+                .append("。\n");
+        if (risk != null) appendRisk(answer, risk);
+        if (review != null) appendReview(answer, review);
+        if (routing != null) appendRouting(answer, routing);
+        if (workOrders != null) appendWorkOrders(answer, workOrders);
+        answer.append("以上为只读上下文汇总；未执行或确认任何业务操作。");
+        return answer.toString();
+    }
+
+    private String templateFullSummary(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRisk> risk,
+                                       AssistantToolResult<AssistantToolData.LatestReview> review,
+                                       AssistantToolResult<AssistantToolData.LatestRouting> routing,
+                                       AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders, String question) {
+        StringBuilder answer = new StringBuilder("事件“").append(context.title()).append("”当前状态为")
                 .append(statusLabel(context.status())).append("，业务分类为").append(businessCategory(context))
                 .append("，共有").append(context.memberCount()).append("条成员内容，覆盖")
                 .append(context.platforms().stream().map(this::platformLabel).distinct().reduce((a, b) -> a + "、" + b).orElse("暂无平台数据"))

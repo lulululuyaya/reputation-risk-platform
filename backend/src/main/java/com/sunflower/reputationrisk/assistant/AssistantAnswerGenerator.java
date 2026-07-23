@@ -7,6 +7,8 @@ import com.sunflower.reputationrisk.analysis.agent.gateway.ModelGatewayException
 import com.sunflower.reputationrisk.analysis.agent.gateway.ModelRequest;
 import com.sunflower.reputationrisk.assistant.api.AssistantToolData;
 import com.sunflower.reputationrisk.assistant.api.AssistantToolResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +19,7 @@ import java.util.UUID;
 @Service
 @Profile({"local", "mock-local"})
 public class AssistantAnswerGenerator {
+    private static final Logger log = LoggerFactory.getLogger(AssistantAnswerGenerator.class);
     private static final String PROMPT_VERSION = "assistant-chat-v2";
     private static final String SYSTEM = """
             你是信用卡舆情助手。只能依据用户问题和提供的结构化只读工具结果组织中文回答。
@@ -39,20 +42,47 @@ public class AssistantAnswerGenerator {
     }
 
     public Result generate(String question, List<AssistantToolResult<? extends AssistantToolData>> toolResults) {
-        if (!properties.isModelEnabled()) return Result.notAttempted();
+        log.info("generate questionNonEmpty={} toolCount={} modelEnabled={}",
+                question != null && !question.isBlank(), toolResults.size(), properties.isModelEnabled());
+        if (!properties.isModelEnabled()) {
+            log.warn("generate model not enabled");
+            return Result.notAttempted();
+        }
         ModelGateway gateway = gatewayProvider.getIfAvailable();
-        if (gateway == null) return Result.failed("MODEL_GATEWAY_UNAVAILABLE");
+        if (gateway == null) {
+            log.warn("generate gateway unavailable");
+            return Result.failed("MODEL_GATEWAY_UNAVAILABLE");
+        }
         try {
             String payload = json.writeValueAsString(new Payload(question, toolResults));
+            log.info("generate invoking model, payloadLength={}", payload.length());
             String content = gateway.invoke(new ModelRequest(SYSTEM, payload, PROMPT_VERSION, "assistant-" + UUID.randomUUID())).content();
+            log.info("generate model returned contentLength={}", content.length());
             JsonNode root = json.readTree(content);
-            if (!root.isObject() || root.size() != 1 || !root.path("answer").isTextual()) return Result.failed("MODEL_INVALID_STRUCTURE");
+            if (!root.isObject() || !root.path("answer").isTextual()) {
+                log.warn("generate invalid JSON structure from model");
+                return Result.failed("MODEL_INVALID_STRUCTURE");
+            }
             String answer = root.path("answer").asText().trim();
-            if (answer.isBlank() || answer.length() > 8_000 || exposesInternalCodes(answer)) return Result.failed("MODEL_INVALID_STRUCTURE");
+            if (answer.isBlank()) {
+                log.warn("generate answer blank");
+                return Result.failed("MODEL_INVALID_STRUCTURE");
+            }
+            if (answer.length() > 8_000) {
+                log.warn("generate answer too long, length={}", answer.length());
+                return Result.failed("MODEL_INVALID_STRUCTURE");
+            }
+            if (exposesInternalCodes(answer)) {
+                log.warn("generate answer exposes internal codes");
+                return Result.failed("MODEL_INVALID_STRUCTURE");
+            }
+            log.info("generate success, answerLength={}", answer.length());
             return Result.success(answer);
         } catch (ModelGatewayException exception) {
+            log.warn("generate ModelGatewayException type={}", exception.failureType());
             return Result.failed("MODEL_" + exception.failureType().name());
         } catch (Exception exception) {
+            log.warn("generate unexpected exception", exception);
             return Result.failed("MODEL_UNAVAILABLE");
         }
     }

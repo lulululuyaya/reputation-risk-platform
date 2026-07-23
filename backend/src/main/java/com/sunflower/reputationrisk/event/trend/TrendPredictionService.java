@@ -27,11 +27,12 @@ public class TrendPredictionService {
 
     public Map<String,Object> timeline(String eventCode,String fromValue,String toValue,String granularity){
         if(granularity!=null&&!granularity.isBlank()&&!"HOUR".equals(granularity))throw new IllegalArgumentException("granularity 首版仅支持 HOUR");
-        TrendPredictionRepository.EventRef event=requireEvent(eventCode);LocalDateTime to=toValue==null?LocalDateTime.now(ZoneOffset.UTC):parse(toValue);
+        TrendPredictionRepository.EventRef event=requireEvent(eventCode);TrendPredictionRepository.TimeRange available=repository.snapshotRange(event.id(),LocalDateTime.now(ZoneOffset.UTC));
+        LocalDateTime to=toValue==null?(available==null||available.end()==null?LocalDateTime.now(ZoneOffset.UTC):available.end()):parse(toValue);
         LocalDateTime from=fromValue==null?to.minusHours(72):parse(fromValue);if(from.isAfter(to))throw new IllegalArgumentException("from 不能晚于 to");
         List<HourlyMetricPoint> points=repository.timeline(event.id(),from,to);TrendPredictionRepository.TimeRange snapshots=repository.snapshotRange(event.id(),to);
         Map<String,Object> response=new LinkedHashMap<>();response.put("eventCode",eventCode);response.put("dataStartTime",points.isEmpty()?null:points.getFirst().time());response.put("dataEndTime",points.isEmpty()?null:points.getLast().time());
-        response.put("lastUpdatedAt",snapshots==null?null:snapshots.end());response.put("dataCompleteness",points.stream().mapToDouble(HourlyMetricPoint::dataCompleteness).average().orElse(0));
+        response.put("lastUpdatedAt",points.isEmpty()?(snapshots==null?null:snapshots.end()):points.getLast().time());response.put("dataCompleteness",points.stream().mapToDouble(HourlyMetricPoint::dataCompleteness).average().orElse(0));
         response.put("points",points.stream().map(this::publicPoint).toList());return response;
     }
 

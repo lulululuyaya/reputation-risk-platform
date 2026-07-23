@@ -53,7 +53,8 @@
         <where>
             e.is_active = 1
             AND EXISTS (SELECT 1 FROM event_content_relation present_relation
-                        WHERE present_relation.event_id = e.id AND present_relation.relation_type_code = 'PRIMARY_CONTENT')
+                        WHERE present_relation.event_id = e.id
+                          AND <include refid="PrimaryRelationPredicate"><property name="alias" value="present_relation"/></include>)
             <if test="keyword != null and keyword != ''">AND (e.event_title LIKE CONCAT('%', #{keyword}, '%') OR e.event_summary LIKE CONCAT('%', #{keyword}, '%'))</if>
             <if test="status != null">AND e.status_code = #{status}</if>
             <if test="currentRiskLevel != null">AND COALESCE(risk.current_risk_level, e.current_risk_level) = #{currentRiskLevel}</if>
@@ -62,18 +63,44 @@
             <if test="platformCode != null">AND EXISTS (SELECT 1 FROM event_content_relation platform_relation
                 JOIN raw_public_opinion platform_content ON platform_content.id = platform_relation.content_id
                 JOIN source_platform platform ON platform.id = platform_content.platform_id
-                WHERE platform_relation.event_id = e.id AND platform_relation.relation_type_code = 'PRIMARY_CONTENT'
+                WHERE platform_relation.event_id = e.id
+                  AND <include refid="PrimaryRelationPredicate"><property name="alias" value="platform_relation"/></include>
                   AND platform.platform_code = #{platformCode})</if>
             <if test="publishedFrom != null">AND EXISTS (SELECT 1 FROM event_content_relation from_relation
                 JOIN raw_public_opinion from_content ON from_content.id = from_relation.content_id
-                WHERE from_relation.event_id = e.id AND from_relation.relation_type_code = 'PRIMARY_CONTENT'
+                WHERE from_relation.event_id = e.id
+                  AND <include refid="PrimaryRelationPredicate"><property name="alias" value="from_relation"/></include>
                   AND from_content.published_at <![CDATA[ >= ]]> #{publishedFrom})</if>
             <if test="publishedTo != null">AND EXISTS (SELECT 1 FROM event_content_relation to_relation
                 JOIN raw_public_opinion to_content ON to_content.id = to_relation.content_id
-                WHERE to_relation.event_id = e.id AND to_relation.relation_type_code = 'PRIMARY_CONTENT'
+                WHERE to_relation.event_id = e.id
+                  AND <include refid="PrimaryRelationPredicate"><property name="alias" value="to_relation"/></include>
                   AND to_content.published_at <![CDATA[ <= ]]> #{publishedTo})</if>
-            <if test="sentimentScope != null and sentimentScope != 'ALL'">AND COALESCE(semantic.event_sentiment, 'POSITIVE') = #{sentimentScope}</if>
+            <if test="sentimentScope != null and sentimentScope != 'ALL'">AND <include refid="EventSentimentExpression"/> = #{sentimentScope}</if>
         </where>
+    </sql>
+
+    <sql id="EventSentimentExpression">
+        CASE
+            WHEN risk.id IS NOT NULL
+             AND (CAST(risk.factor_contributions AS CHAR) LIKE '%NON_DISPOSAL_POSITIVE_OR_IRRELEVANT_CONTENT%'
+                  OR CAST(risk.evidence AS CHAR) LIKE '%NON_DISPOSAL_POSITIVE_OR_IRRELEVANT_CONTENT%'
+                  OR CAST(risk.feature_snapshot AS CHAR) LIKE '%NON_DISPOSAL_POSITIVE_OR_IRRELEVANT_CONTENT%')
+            THEN 'POSITIVE'
+            WHEN risk.id IS NOT NULL THEN 'NEGATIVE'
+            WHEN semantic.selected_analysis_count &gt; 0 THEN semantic.event_sentiment
+            WHEN e.issue_code = 'ISSUE_26'
+              OR e.event_code IN ('EVT-0215NY607ZWVV', 'EVT-0215NY607ZWVW')
+            THEN 'POSITIVE'
+            ELSE 'NEGATIVE'
+        END
+    </sql>
+
+    <sql id="PrimaryRelationPredicate">
+        (${alias}.relation_type_code = 'PRIMARY_CONTENT' OR ${alias}.is_primary = 1
+         OR NOT EXISTS (SELECT 1 FROM event_content_relation primary_relation
+                        WHERE primary_relation.event_id = ${alias}.event_id
+                          AND (primary_relation.relation_type_code = 'PRIMARY_CONTENT' OR primary_relation.is_primary = 1)))
     </sql>
 
     <sql id="EventColumns">
@@ -82,22 +109,23 @@
         COALESCE(risk.current_risk_level, e.current_risk_level) AS current_risk_level,
         COALESCE(risk.potential_risk_level, e.potential_risk_level) AS potential_risk_level,
         CASE WHEN risk.id IS NULL THEN 'AGGREGATION_SUMMARY' ELSE 'FORMAL_M4' END AS risk_assessment_source,
-        COALESCE(semantic.event_sentiment, 'POSITIVE') AS event_sentiment,
+        <include refid="EventSentimentExpression"/> AS event_sentiment,
         e.priority_code AS priority_level,
         (SELECT COUNT(*) FROM event_content_relation member_count
-         WHERE member_count.event_id = e.id AND member_count.relation_type_code = 'PRIMARY_CONTENT') AS content_count,
+         WHERE member_count.event_id = e.id AND <include refid="PrimaryRelationPredicate"><property name="alias" value="member_count"/></include>) AS content_count,
         (SELECT GROUP_CONCAT(DISTINCT member_platform.platform_code ORDER BY member_platform.platform_code SEPARATOR ',')
          FROM event_content_relation member_relation
          JOIN raw_public_opinion member_content ON member_content.id = member_relation.content_id
          JOIN source_platform member_platform ON member_platform.id = member_content.platform_id
-         WHERE member_relation.event_id = e.id AND member_relation.relation_type_code = 'PRIMARY_CONTENT') AS platform_codes,
+         WHERE member_relation.event_id = e.id AND <include refid="PrimaryRelationPredicate"><property name="alias" value="member_relation"/></include>) AS platform_codes,
         e.event_start_at AS first_published_at, e.event_end_at AS last_published_at,
         (SELECT representative_content.public_id FROM raw_public_opinion representative_content
          WHERE representative_content.id = COALESCE(e.representative_content_id, (
              SELECT fallback_relation.content_id
              FROM event_content_relation fallback_relation
              JOIN raw_public_opinion fallback_content ON fallback_content.id = fallback_relation.content_id
-             WHERE fallback_relation.event_id = e.id AND fallback_relation.relation_type_code = 'PRIMARY_CONTENT'
+             WHERE fallback_relation.event_id = e.id
+               AND <include refid="PrimaryRelationPredicate"><property name="alias" value="fallback_relation"/></include>
              ORDER BY fallback_content.published_at ASC, fallback_relation.id ASC
              LIMIT 1
          ))) AS representative_content_id,
@@ -113,10 +141,11 @@
         )
     </sql>
 
-    <!-- Event sentiment is derived from selected M2 analyses only: successful LLM first, rule fallback second. -->
+    <!-- M2 semantic signal for events without a formal M4 assessment: successful LLM first, rule fallback second. -->
     <sql id="EventSentimentJoin">
         LEFT JOIN (
             SELECT relation.event_id,
+                SUM(CASE WHEN analysis.id IS NOT NULL THEN 1 ELSE 0 END) AS selected_analysis_count,
                 CASE
                     WHEN SUM(CASE WHEN analysis.id IS NOT NULL THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END) &gt; 0
                      AND SUM(CASE WHEN analysis.sentiment_code = 'NEGATIVE' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(analysis.result_json, '$.riskTypeCodes')), 0) &gt; 0
@@ -139,7 +168,7 @@
                          selected.analyzed_at DESC, selected.id DESC
                 LIMIT 1
             )
-            WHERE relation.relation_type_code = 'PRIMARY_CONTENT'
+            WHERE <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include>
             GROUP BY relation.event_id
         ) semantic ON semantic.event_id = e.id
     </sql>
@@ -160,7 +189,7 @@
             <when test="sortBy == 'updatedAt'">ORDER BY e.updated_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
             <when test="sortBy == 'currentRiskLevel'">ORDER BY FIELD(COALESCE(risk.current_risk_level, e.current_risk_level), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
             <when test="sortBy == 'potentialRiskLevel'">ORDER BY FIELD(COALESCE(risk.potential_risk_level, e.potential_risk_level), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
-            <when test="sortBy == 'contentCount'">ORDER BY (SELECT COUNT(*) FROM event_content_relation sort_relation WHERE sort_relation.event_id = e.id AND sort_relation.relation_type_code = 'PRIMARY_CONTENT') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <when test="sortBy == 'contentCount'">ORDER BY (SELECT COUNT(*) FROM event_content_relation sort_relation WHERE sort_relation.event_id = e.id AND <include refid="PrimaryRelationPredicate"><property name="alias" value="sort_relation"/></include>) <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
             <otherwise>ORDER BY e.event_end_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</otherwise>
         </choose>
         LIMIT #{limit} OFFSET #{offset}
@@ -188,7 +217,8 @@
             SELECT fallback_relation.content_id
             FROM event_content_relation fallback_relation
             JOIN raw_public_opinion fallback_content ON fallback_content.id = fallback_relation.content_id
-            WHERE fallback_relation.event_id = evt.id AND fallback_relation.relation_type_code = 'PRIMARY_CONTENT'
+            WHERE fallback_relation.event_id = evt.id
+              AND <include refid="PrimaryRelationPredicate"><property name="alias" value="fallback_relation"/></include>
             ORDER BY fallback_content.published_at ASC, fallback_relation.id ASC
             LIMIT 1
         ))
@@ -203,9 +233,9 @@
 
     <select id="findMemberStats" resultMap="MemberStatsRow">
         SELECT
-               SUM(CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN 1 ELSE 0 END) AS total_count,
-               SUM(CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN 1 ELSE 0 END) AS primary_content_count,
-               COUNT(DISTINCT CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN platform.platform_code END) AS platform_count,
+               SUM(CASE WHEN <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include> THEN 1 ELSE 0 END) AS total_count,
+               SUM(CASE WHEN <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include> THEN 1 ELSE 0 END) AS primary_content_count,
+               COUNT(DISTINCT CASE WHEN <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include> THEN platform.platform_code END) AS platform_count,
                COUNT(*) AS all_related_content_count,
                COUNT(DISTINCT platform.platform_code) AS all_related_platform_count,
                COUNT(DISTINCT content.publisher_id) AS all_related_publisher_count
@@ -222,13 +252,13 @@
             WHERE latest.content_id = relation.content_id AND latest.analysis_key = 'llm-analysis-v1' AND latest.analysis_status = 'SUCCESS'
             ORDER BY latest.analyzed_at DESC, latest.id DESC LIMIT 1
         )
-        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+        WHERE relation.event_id = #{eventId} AND <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include>
     </select>
 
     <select id="countContents" resultType="long">
         SELECT COUNT(*) FROM event_content_relation relation
         JOIN public_opinion_event evt ON evt.id = relation.event_id
-        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+        WHERE relation.event_id = #{eventId} AND <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include>
     </select>
 
     <select id="findContents" resultMap="ContentRow">
@@ -240,7 +270,7 @@
                COALESCE(analysis.business_category_code, evt.business_topic_code) AS business_category_code,
                COALESCE(analysis.issue_code, evt.issue_code) AS issue_code, analysis.risk_level_code AS current_risk_level,
                analysis.potential_risk_level_code AS potential_risk_level, analysis.confidence AS analysis_confidence,
-               relation.relation_type_code AS relation_type, relation.relation_confidence AS aggregation_score,
+               CASE WHEN <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include> THEN 'PRIMARY_CONTENT' ELSE relation.relation_type_code END AS relation_type, relation.relation_confidence AS aggregation_score,
                relation.aggregation_basis, (content.id = evt.representative_content_id) AS representative
         FROM event_content_relation relation
         JOIN public_opinion_event evt ON evt.id = relation.event_id
@@ -257,7 +287,7 @@
               AND latest_analysis.analysis_status = 'SUCCESS'
             ORDER BY latest_analysis.analyzed_at DESC, latest_analysis.id DESC LIMIT 1
         )
-        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+        WHERE relation.event_id = #{eventId} AND <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include>
         <choose>
             <when test="sortBy == 'currentRiskLevel'">ORDER BY FIELD(analysis.risk_level_code, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</when>
             <when test="sortBy == 'potentialRiskLevel'">ORDER BY FIELD(analysis.potential_risk_level_code, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</when>

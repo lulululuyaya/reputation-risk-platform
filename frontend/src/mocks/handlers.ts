@@ -3,7 +3,7 @@ import type { AllowedAction, EventQueryDetail, WorkOrder, WorkOrderFeedbackReque
 import type { OpinionDetail } from '../api/opinions';
 import type { AssistantChatResponse } from '../api/assistant';
 import type { EventTrendPrediction, EventTrendTimeline } from '../api/events';
-import { dashboardOverview, eventContents, eventDetails, setWorkOrderActions, workOrders } from './data';
+import { eventContents, eventDetails, setWorkOrderActions, workOrders } from './data';
 import { getActiveMockPersona, type MockPersona } from './identity';
 
 const now = '2026-07-21T10:20:00.000+08:00';
@@ -51,6 +51,49 @@ function permittedWorkOrderActions(persona: MockPersona, order: WorkOrder): Allo
   return order.allowedActions.filter((item) => item.code === 'VIEW_DETAIL');
 }
 function scopedWorkOrder(persona: MockPersona, order: WorkOrder): WorkOrder { const copy = deepCopy(order); copy.allowedActions = deepCopy(permittedWorkOrderActions(persona, order)); return copy; }
+function mockWorkflowSummaries(persona: MockPersona) {
+  return eventDetails.filter((event) => canViewEvent(persona, event)).map((event) => {
+    const workOrder = workOrders.find((item) => item.eventId === event.eventId && canViewWorkOrder(persona, item));
+    return { eventId: event.eventId, workflowStatus: event.status, reviewStatus: event.status === 'REVIEW' ? 'PENDING' : null, routingStatus: event.primaryDepartment ? 'CONFIRMED' : null, workOrderStatus: workOrder?.statusCode ?? null, primaryDepartmentCode: event.primaryDepartment?.code ?? workOrder?.assigneeDepartment.code ?? null, observing: event.status === 'OBSERVING', hasKnowledgeCandidate: false };
+  });
+}
+function mockDashboard(persona: MockPersona) {
+  const events = eventDetails.filter((event) => canViewEvent(persona, event));
+  const visibleWorkOrders = workOrders.filter((item) => canViewWorkOrder(persona, item));
+  const countEvents = (predicate: (event: EventQueryDetail) => boolean) => events.filter(predicate).length;
+  const countWorkOrders = (status: WorkOrder['statusCode']) => visibleWorkOrders.filter((item) => item.statusCode === status).length;
+  return {
+    asOfAt: now,
+    events: { totalEvents: events.length, reviewPendingEvents: countEvents((event) => event.status === 'REVIEW'), routedEvents: countEvents((event) => event.status === 'ROUTED'), processingEvents: countEvents((event) => event.status === 'PROCESSING'), observingEvents: countEvents((event) => event.status === 'OBSERVING'), closedEvents: countEvents((event) => event.status === 'CLOSED'), reopenedEvents: countEvents((event) => event.status === 'REOPENED') },
+    risks: { lowRiskEvents: countEvents((event) => event.currentRiskLevel === 'LOW'), mediumRiskEvents: countEvents((event) => event.currentRiskLevel === 'MEDIUM'), highRiskEvents: countEvents((event) => event.currentRiskLevel === 'HIGH'), criticalRiskEvents: countEvents((event) => event.currentRiskLevel === 'CRITICAL'), provisionalRiskEvents: countEvents((event) => event.riskAssessmentSource !== 'FORMAL_M4') },
+    workOrders: { totalWorkOrders: visibleWorkOrders.length, draftWorkOrders: countWorkOrders('DRAFT'), assignedWorkOrders: countWorkOrders('ASSIGNED'), acceptedWorkOrders: countWorkOrders('ACCEPTED'), inProgressWorkOrders: countWorkOrders('IN_PROGRESS'), completedWorkOrders: countWorkOrders('COMPLETED'), rejectedWorkOrders: countWorkOrders('REJECTED'), reroutedWorkOrders: countWorkOrders('REROUTED'), cancelledWorkOrders: countWorkOrders('CANCELLED') },
+    knowledge: { knowledgeCandidateCount: 0, pendingReviewKnowledgeCount: 0, approvedKnowledgeCount: 0, publishedCaseCount: 0, publishedSopCount: 0, effectiveSopCount: 0, archivedKnowledgeCount: 0 },
+    recentEvents: events.slice(0, 5).map((event) => ({ event_code: event.eventCode, event_title: event.title, current_risk_level: event.currentRiskLevel, potential_risk_level: event.potentialRiskLevel, risk_assessment_source: event.riskAssessmentSource, status_code: event.status, updated_at: event.updatedAt })),
+    recentWorkOrders: visibleWorkOrders.slice(0, 5).map((item) => ({ public_id: item.workOrderId, title: item.title, status: item.statusCode, priority: 'MEDIUM', created_at: item.createdAt })),
+  };
+}
+function mockManagementDashboard(persona: MockPersona) {
+  const events = eventDetails.filter((event) => canViewEvent(persona, event));
+  const visibleWorkOrders = workOrders.filter((item) => canViewWorkOrder(persona, item));
+  const bucketStart = new Date(now); bucketStart.setMinutes(0, 0, 0); bucketStart.setHours(bucketStart.getHours() - 23);
+  const riskTrend24h = Array.from({ length: 24 }, (_, index) => ({ bucketStart: new Date(bucketStart.getTime() + index * 3600000).toISOString(), highRiskCount: index === 23 ? events.filter((event) => ['HIGH', 'CRITICAL'].includes(event.currentRiskLevel)).length : 0, criticalRiskCount: index === 23 ? events.filter((event) => event.currentRiskLevel === 'CRITICAL').length : 0, potentialCriticalCount: index === 23 ? events.filter((event) => event.potentialRiskLevel === 'CRITICAL').length : 0 }));
+  const distribution = (values: string[]) => Object.entries(values.reduce<Record<string, number>>((result, value) => { result[value] = (result[value] ?? 0) + 1; return result; }, {})).map(([name, value]) => ({ name, value }));
+  return { generatedAt: now, timeZone: 'Asia/Shanghai', scope: { scopeCode: persona.currentUser.dataScope.scopeCode, departmentCodes: persona.currentUser.dataScope.departmentCodes }, metrics: { totalEvents: events.length, criticalEvents: events.filter((event) => event.currentRiskLevel === 'CRITICAL').length, potentialCriticalEvents: events.filter((event) => event.potentialRiskLevel === 'CRITICAL').length, pendingReviewEvents: events.filter((event) => event.status === 'REVIEW').length, processingWorkOrders: visibleWorkOrders.filter((item) => item.statusCode === 'IN_PROGRESS').length, completedWorkOrders: visibleWorkOrders.filter((item) => item.statusCode === 'COMPLETED').length, overdueWorkOrders: 1 }, workflowAttention: { pendingReview: events.filter((event) => event.status === 'REVIEW').length, pendingRoutingConfirmation: events.filter((event) => event.status === 'REVIEW' && !event.primaryDepartment).length, observing: events.filter((event) => event.status === 'OBSERVING').length, reopened: events.filter((event) => event.status === 'REOPENED').length }, workOrderSupervision: { dueSoon: 1, overdue: 1, escalated: 1, criticalUnassigned: visibleWorkOrders.filter((item) => item.statusCode === 'ASSIGNED').length, rejected: visibleWorkOrders.filter((item) => item.statusCode === 'REJECTED').length, rerouted: visibleWorkOrders.filter((item) => item.statusCode === 'REROUTED').length }, riskTrend24h, departmentPerformance: persona.currentUser.dataScope.scopeCode === 'GLOBAL' ? [{ departmentCode: 'OU-CONSUMER-PROTECTION', departmentName: '消费者权益保护部', criticalEventCount: 1, pendingWorkOrderCount: 1, dueSoonCount: 1, overdueCount: 1, completedCount: 1 }, { departmentCode: 'OU-OPERATIONS', departmentName: '运营管理部', criticalEventCount: 0, pendingWorkOrderCount: 1, dueSoonCount: 0, overdueCount: 0, completedCount: 0 }] : [{ departmentCode: persona.currentUser.dataScope.departmentCodes[0] ?? 'UNKNOWN', departmentName: persona.currentUser.department?.name ?? '当前部门', criticalEventCount: events.filter((event) => event.currentRiskLevel === 'CRITICAL').length, pendingWorkOrderCount: visibleWorkOrders.filter((item) => item.statusCode !== 'COMPLETED').length, dueSoonCount: 1, overdueCount: 1, completedCount: visibleWorkOrders.filter((item) => item.statusCode === 'COMPLETED').length }], priorityEvents: events.slice(0, 5).map((event) => ({ eventPublicId: event.eventId, title: event.title, currentRiskLevel: event.currentRiskLevel, potentialRiskLevel: event.potentialRiskLevel, workflowStatus: event.status, responsibleDepartment: event.primaryDepartment?.name ?? null, hasWorkOrder: visibleWorkOrders.some((item) => item.eventId === event.eventId), slaStatus: 'ON_TIME', nextAction: '查看事件详情', updatedAt: event.updatedAt })), supervisionWorkOrders: visibleWorkOrders.slice(0, 5).map((item) => ({ workOrderPublicId: item.workOrderId, title: item.title, eventPublicId: item.eventId, eventTitle: eventDetails.find((event) => event.eventId === item.eventId)?.title ?? '', riskLevel: 'HIGH', statusCode: item.statusCode, slaStatusCode: 'ON_TIME', dueAt: item.dueAt, overdueDuration: 0, department: item.assigneeDepartment.name, assignee: null, latestProgress: '待处理', allowedActions: {} })), chartData: { currentRisk: distribution(events.map((event) => event.currentRiskLevel)), potentialRisk: distribution(events.map((event) => event.potentialRiskLevel)), businessCategory: distribution(events.map((event) => event.businessCategoryCode)), department: distribution(events.map((event) => event.primaryDepartment?.code ?? '待路由')), platform: distribution(events.flatMap((event) => event.platforms)), workflowStatus: distribution(events.map((event) => event.status)) } };
+}
+const mockReadNotifications = new Map<string, Set<string>>();
+function mockNotifications(persona: MockPersona) {
+  const roles = persona.currentUser.roles.map(role => role.roleCode);
+  if (roles.includes('SYSTEM_ADMIN') || roles.includes('TECHNICAL_READONLY')) return [];
+  const canReceiveDepartment = roles.some(role => ['BUSINESS_HANDLER', 'CONSUMER_PROTECTION', 'BRAND_PR', 'LEGAL_COMPLIANCE'].includes(role));
+  if (!canReceiveDepartment) return [];
+  const read = mockReadNotifications.get(persona.currentUser.userId) ?? new Set<string>();
+  return workOrders.filter(order => canViewWorkOrder(persona, order)).map((order, index) => ({
+    notification_code: `NT-MOCK-${index + 1}`, notification_type: 'WORK_ORDER_ASSIGNED' as const, severity: 'INFO', title: '新工单已派发',
+    content: `工单 ${order.workOrderId} 已派发至${order.assigneeDepartment.name}，请及时查看。`, business_type: 'WORK_ORDER', business_code: order.workOrderId,
+    target_route: `/work-orders/${order.workOrderId}`, source_action: 'WORK_ORDER_ASSIGNED', read_status: read.has(`NT-MOCK-${index + 1}`) ? 'READ' as const : 'UNREAD' as const,
+    read_at: read.has(`NT-MOCK-${index + 1}`) ? now : null, created_at: order.createdAt,
+  })).sort((left, right) => right.created_at.localeCompare(left.created_at));
+}
 function permittedEventActions(persona: MockPersona, event: EventQueryDetail): AllowedAction[] {
   const roles=persona.currentUser.roles.map(role=>role.roleCode); const early=['NEW','ANALYZED','REVIEW'].includes(event.status); const high=['HIGH','CRITICAL'].includes(event.currentRiskLevel);
   const permitted=(roles.includes('RISK_REVIEWER')||roles.includes('OPINION_ANALYST')&&!high)&&early&&!workOrders.some(order=>order.eventId===event.eventId);
@@ -183,14 +226,39 @@ function opinionDetail(contentId: string, persona: MockPersona): OpinionDetail |
 }
 
 function assistantResponse(event: EventQueryDetail, question: string): AssistantChatResponse {
-  const asksRisk = /风险|趋势|烈度/.test(question);
+  const hasRisk = /风险|趋势|烈度|等级/.test(question);
+  const hasStatus = /状态|现状|进展|目前|当前/.test(question);
+  const hasReview = /复核|人工审核/.test(question);
+  const hasRouting = /路由|部门|负责/.test(question);
+  const hasWorkOrders = /工单|处置/.test(question);
+  const hasTimeline = /时间线|发展|经过|传播/.test(question);
+  const hasNext = /下一步|接下来|应该做什么|需要处理/.test(question);
+
   const tools: AssistantChatResponse['usedTools'] = ['get_event_context'];
   const references: AssistantChatResponse['references'] = [{ referenceType: 'EVENT', resourcePublicId: event.eventId, title: event.title, summary: event.summary }];
-  let answer = `以下内容基于当前已存事件数据生成，仅供人工研判参考，不会自动修改风险、复核、路由、工单、案例或 SOP。\n\n事件：${event.title}（${event.eventId}）\n当前风险：${event.currentRiskLevel}；潜在风险：${event.potentialRiskLevel}。`;
-  if (asksRisk) {
+
+  let answer: string;
+  if (hasRisk) {
     tools.push('get_latest_risk');
-    answer += `\n建议人工核对当前风险 ${event.currentRiskLevel} 与潜在风险 ${event.potentialRiskLevel} 的正式评估明细。`;
+    answer = `事件“${event.title}”当前风险为 ${event.currentRiskLevel}，潜在风险为 ${event.potentialRiskLevel}。\n风险依据来自 ${event.riskAssessmentSource === 'FORMAL_M4' ? '事件级风险评估（M4 正式）' : '聚合风险摘要'}。\n建议人工核对正式评估明细，风险等级不自动用于下一步路由或处置。`;
+  } else if (hasReview) {
+    tools.push('get_latest_review');
+    answer = `事件“${event.title}”尚未进行人工复核。\n人工复核状态和确认结果需在事件详情页查看完整记录。复核不替代正式业务操作。`;
+  } else if (hasRouting) {
+    tools.push('get_latest_routing');
+    answer = `事件“${event.title}”${event.primaryDepartment ? `主责部门为 ${event.primaryDepartment.name ?? event.primaryDepartment.code}` : '尚未确认主责部门'}。\n部门路由信息为只读数据，不自动执行任何路由操作，需人工确认后生效。`;
+  } else if (hasWorkOrders || hasNext) {
+    tools.push('get_event_work_orders');
+    answer = `事件“${event.title}”当前状态为 ${event.status}。\n${event.status === 'NEW' ? '事件刚创建，需先由人工确认风险等级。' : event.status === 'REVIEW' ? '事件待人工复核，建议尽快完成风险确认。' : event.status === 'ROUTED' ? '事件已路由至部门，跟进部门接单情况。' : event.status === 'PROCESSING' ? '事件处理中，持续跟踪处置进展。' : event.status === 'OBSERVING' ? '事件处于观察期，关注后续舆情变化。' : event.status === 'CLOSED' ? '事件已关闭，可按归档流程处理。' : '请查看事件详情页获取完整处置进展。'}`;
+    if (hasNext) answer += `\n下一步建议：${event.status === 'NEW' ? '先由人工完成风险复核' : event.status === 'REVIEW' ? '确认人工复核结果后进入部门路由' : event.status === 'ROUTED' ? '跟进部门处理进展' : '持续跟踪现有工单与事件变化'}；该建议不执行任何操作。`;
+  } else if (hasTimeline) {
+    answer = `事件“${event.title}”共有 ${event.contentCount} 条成员内容，覆盖 ${event.platforms.join('、')}。\n时间线和传播趋势需在事件详情页查看完整趋势图表。`;
+  } else if (hasStatus) {
+    answer = `事件“${event.title}”当前状态为 ${event.status}。事件共有 ${event.contentCount} 条成员内容，覆盖 ${event.platforms.join('、')}。\n如果 ${event.status === 'NEW' ? '需要先进行风险评估' : '需要了解风险或处置进展'}，可以继续提问。`;
+  } else {
+    answer = `事件“${event.title}”当前状态为 ${event.status}，当前风险为 ${event.currentRiskLevel}。\n您可以继续询问风险等级、人工复核、部门路由、关联工单等具体方面。以上为只读上下文汇总，未执行或确认任何业务操作。`;
   }
+
   return {
     answer,
     answerMode: 'TEMPLATE_FALLBACK',
@@ -209,9 +277,47 @@ function assistantResponse(event: EventQueryDetail, question: string): Assistant
   };
 }
 
+function genericAssistantResponse(pageType: string, question: string): AssistantChatResponse {
+  const pageName: Record<string, string> = {
+    DASHBOARD: '态势总览', EVENT_LIST: '舆情事件列表', WORK_ORDER_LIST: '工单处理队列',
+    WORK_ORDER_DETAIL: '工单详情', KNOWLEDGE_SEARCH: '知识检索', CASE_DETAIL: '案例详情',
+    SOP_DETAIL: 'SOP 详情', OTHER: '当前页面',
+  };
+  const hasRisk = /风险|趋势|烈度|等级/.test(question);
+  const hasStatus = /状态|进展|目前|当前|超时/.test(question);
+  let answer: string;
+  if (hasRisk) {
+    answer = `${pageName[pageType] ?? '当前页面'}：如需查看具体风险分析和趋势预测，请导航至事件详情页使用招小喵助手。汇总数据可在态势总览中查看。`;
+  } else if (hasStatus) {
+    answer = `${pageName[pageType] ?? '当前页面'}：如需了解具体事件或工单的处理状态，请打开对应详情页。当前页面的数据仅供宏观参考。`;
+  } else {
+    answer = `${pageName[pageType] ?? '当前页面'}：您可以直接导航至事件详情页、工单详情页使用招小喵的完整能力。如需了解当前页面的汇总信息，请继续提问。`;
+  }
+  return {
+    answer,
+    answerMode: 'TEMPLATE_FALLBACK',
+    references: [],
+    warnings: [
+      { code: 'TEMPLATE_FALLBACK', level: 'INFO', message: '当前为稳定模板回答，不代表大模型判断或正式业务结论。' },
+      { code: 'MODEL_NOT_ENABLED', level: 'INFO', message: '助手模型调用未启用，已使用模板回答。' },
+    ],
+    usedTools: [],
+    toolResults: [],
+    quickQuestions: [],
+    suggestedActions: [],
+  };
+}
+
 export const handlers = [
   http.get('*/api/v1/me', () => HttpResponse.json(envelope(deepCopy(getActiveMockPersona().currentUser)))),
-  http.get('*/api/v1/dashboard/overview', () => HttpResponse.json(envelope(dashboardOverview()))),
+  http.get('*/api/v1/notifications/unread-count', () => HttpResponse.json(envelope({ unreadCount: mockNotifications(getActiveMockPersona()).filter(item => item.read_status === 'UNREAD').length }))),
+  http.get('*/api/v1/notifications/recent', ({ request }) => { const limit = Math.min(8, Math.max(1, Number(new URL(request.url).searchParams.get('limit') ?? 8))); return HttpResponse.json(envelope(mockNotifications(getActiveMockPersona()).slice(0, limit))); }),
+  http.get('*/api/v1/notifications', ({ request }) => { const query = new URL(request.url).searchParams; const filter = query.get('filter') ?? 'ALL'; const items = mockNotifications(getActiveMockPersona()).filter(item => filter === 'ALL' || item.read_status === filter); const pageSize = Math.min(100, Math.max(1, Number(query.get('pageSize') ?? 20))); const pageNo = Math.max(1, Number(query.get('pageNo') ?? 1)); const start = (pageNo - 1) * pageSize; return HttpResponse.json(envelope({ items: items.slice(start, start + pageSize), page: { pageNo, pageSize, totalCount: items.length, totalPages: Math.ceil(items.length / pageSize) } })); }),
+  http.patch('*/api/v1/notifications/:notificationCode/read', ({ params }) => { const userId = getActiveMockPersona().currentUser.userId; const read = mockReadNotifications.get(userId) ?? new Set<string>(); read.add(String(params.notificationCode)); mockReadNotifications.set(userId, read); return HttpResponse.json(envelope({ notificationCode: String(params.notificationCode), read: true })); }),
+  http.post('*/api/v1/notifications/read-all', () => { const userId = getActiveMockPersona().currentUser.userId; const read = mockReadNotifications.get(userId) ?? new Set<string>(); mockNotifications(getActiveMockPersona()).forEach(item => read.add(item.notification_code)); mockReadNotifications.set(userId, read); return HttpResponse.json(envelope({ readAll: true })); }),
+  http.get('*/api/v1/dashboard/demo-overview', () => HttpResponse.json(envelope(mockDashboard(getActiveMockPersona())))),
+  http.get('*/api/v1/dashboard/management-overview', () => HttpResponse.json(envelope(mockManagementDashboard(getActiveMockPersona())))),
+  http.get('*/api/v1/events/workflow-summaries', () => HttpResponse.json(envelope(mockWorkflowSummaries(getActiveMockPersona())))),
   http.get('*/api/v1/events', ({ request }) => HttpResponse.json(envelope(eventList(request, getActiveMockPersona())))),
   http.get('*/api/v1/events/:eventId/metrics/timeline', ({ params }) => {
     const event = eventDetails.find((item) => item.eventId === params.eventId); if (!event) return notFound();
@@ -254,14 +360,19 @@ export const handlers = [
     return result instanceof Response ? result : HttpResponse.json(envelope(result));
   }),
   http.post('*/api/v1/assistant/chat', async ({ request }) => {
+    const VALID_PAGE_TYPES = ['DASHBOARD', 'EVENT_LIST', 'EVENT_DETAIL', 'WORK_ORDER_LIST', 'WORK_ORDER_DETAIL', 'KNOWLEDGE_SEARCH', 'CASE_DETAIL', 'SOP_DETAIL', 'OTHER'];
     const body = await request.json() as { pageType?: string; resourcePublicId?: string; question?: string };
-    if (body.pageType !== 'EVENT_DETAIL' || !body.resourcePublicId?.trim() || !body.question?.trim()) {
+    if (!body.pageType || !VALID_PAGE_TYPES.includes(body.pageType) || !body.question?.trim()) {
       return error('VALIDATION_ERROR', '助手请求参数不合法。', 400);
     }
-    const event = eventDetails.find((item) => item.eventId === body.resourcePublicId);
-    if (!event) return notFound();
-    if (!canViewEvent(getActiveMockPersona(), event)) return forbidden();
-    return HttpResponse.json(envelope(assistantResponse(event, body.question)));
+    if (body.pageType === 'EVENT_DETAIL' && body.resourcePublicId?.trim()) {
+      const event = eventDetails.find((item) => item.eventId === body.resourcePublicId);
+      if (!event) return notFound();
+      if (!canViewEvent(getActiveMockPersona(), event)) return forbidden();
+      return HttpResponse.json(envelope(assistantResponse(event, body.question)));
+    }
+    // Generic template response for non-event pages or missing resourcePublicId
+    return HttpResponse.json(envelope(genericAssistantResponse(body.pageType, body.question)));
   }),
   http.get('*/api/v1/work-orders', ({ request }) => {
     const persona = getActiveMockPersona(); const query = new URL(request.url).searchParams;

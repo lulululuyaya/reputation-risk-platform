@@ -70,6 +70,37 @@ public class DemoFastTrackRepository {
         WHERE EXISTS (SELECT 1 FROM work_order wo WHERE wo.event_id=evt.id AND wo.primary_department=?)
            OR EXISTS (SELECT 1 FROM routing_record rr WHERE rr.event_id=evt.id AND (rr.final_primary_department=? OR JSON_CONTAINS(rr.final_assist_departments_json, JSON_QUOTE(?))))
         ORDER BY evt.event_code""",department,department,department); }
+    public List<String> enabledDepartments() { return jdbc.queryForList("SELECT department_code FROM demo_department WHERE enabled=1 ORDER BY department_code", String.class); }
+    public List<Map<String,Object>> managementEvents(List<String> departments) {
+        String scope = departments == null ? "" : " WHERE EXISTS (SELECT 1 FROM work_order scoped_work WHERE scoped_work.event_id=evt.id AND scoped_work.primary_department IN (" + placeholders(departments.size()) + ")) OR EXISTS (SELECT 1 FROM routing_record scoped_route WHERE scoped_route.event_id=evt.id AND (scoped_route.final_primary_department IN (" + placeholders(departments.size()) + ") OR " + jsonContainsAny("scoped_route.final_assist_departments_json", departments.size()) + "))";
+        List<Object> args = departments == null ? List.of() : scopeArgs(departments);
+        return many("""
+                SELECT evt.event_code,evt.event_title,evt.business_topic_code,COALESCE(risk.current_risk_level,evt.current_risk_level) current_risk_level,
+                       COALESCE(risk.potential_risk_level,evt.potential_risk_level) potential_risk_level,
+                       COALESCE(state.workflow_status,evt.status_code) workflow_status,
+                       route.final_primary_department,department.department_name,evt.updated_at,
+                       EXISTS(SELECT 1 FROM work_order wo WHERE wo.event_id=evt.id) has_work_order
+                FROM public_opinion_event evt
+                LEFT JOIN event_risk_assessment risk ON risk.id=(SELECT latest.id FROM event_risk_assessment latest WHERE latest.event_id=evt.id AND latest.assessment_key='event-risk-baseline-v1' AND latest.assessment_status IN ('SUCCESS','PARTIAL') ORDER BY latest.assessment_time DESC,latest.id DESC LIMIT 1)
+                LEFT JOIN event_demo_state state ON state.event_id=evt.id
+                LEFT JOIN routing_record route ON route.id=(SELECT rr.id FROM routing_record rr WHERE rr.event_id=evt.id ORDER BY rr.created_at DESC,rr.id DESC LIMIT 1)
+                LEFT JOIN demo_department department ON department.department_code=route.final_primary_department
+                """ + scope + " ORDER BY evt.updated_at DESC,evt.id DESC", args.toArray());
+    }
+    public List<Map<String,Object>> managementWorkOrders(List<String> departments) {
+        String scope = departments == null ? "" : " WHERE wo.primary_department IN (" + placeholders(departments.size()) + ")";
+        return many("""
+                SELECT wo.public_id work_order_public_id,wo.title,evt.event_code event_public_id,evt.event_title,
+                       evt.current_risk_level risk_level,wo.status status_code,wo.primary_department,department.department_name,
+                       wo.assignee,wo.updated_at,wo.created_at,wo.completed_at,wo.priority
+                FROM work_order wo JOIN public_opinion_event evt ON evt.id=wo.event_id
+                LEFT JOIN demo_department department ON department.department_code=wo.primary_department
+                """ + scope + " ORDER BY wo.updated_at DESC,wo.id DESC", departments == null ? new Object[0] : departments.toArray());
+    }
+    public List<Map<String,Object>> managementPlatformCounts(List<String> departments) {
+        String scope = departments == null ? "" : " WHERE EXISTS (SELECT 1 FROM work_order scoped_work WHERE scoped_work.event_id=evt.id AND scoped_work.primary_department IN (" + placeholders(departments.size()) + ")) OR EXISTS (SELECT 1 FROM routing_record scoped_route WHERE scoped_route.event_id=evt.id AND (scoped_route.final_primary_department IN (" + placeholders(departments.size()) + ") OR " + jsonContainsAny("scoped_route.final_assist_departments_json", departments.size()) + "))";
+        return many("SELECT platform.platform_code code,COUNT(DISTINCT evt.id) total FROM public_opinion_event evt JOIN event_content_relation relation ON relation.event_id=evt.id AND relation.relation_type_code='PRIMARY_CONTENT' JOIN raw_public_opinion opinion ON opinion.id=relation.content_id JOIN source_platform platform ON platform.id=opinion.platform_id " + scope + " GROUP BY platform.platform_code ORDER BY total DESC", departments == null ? new Object[0] : scopeArgs(departments).toArray());
+    }
     public long count(String sql,Object... values) { Long value=jdbc.queryForObject(sql,Long.class,values);return value==null?0:value; }
     public List<Map<String,Object>> recentEvents() { return many("SELECT event.event_code,event.event_title,COALESCE(risk.current_risk_level,event.current_risk_level) current_risk_level,COALESCE(risk.potential_risk_level,event.potential_risk_level) potential_risk_level,CASE WHEN risk.id IS NULL THEN 'AGGREGATION_SUMMARY' ELSE 'FORMAL_M4' END risk_assessment_source,event.status_code,event.updated_at FROM public_opinion_event event LEFT JOIN event_risk_assessment risk ON risk.id=(SELECT latest.id FROM event_risk_assessment latest WHERE latest.event_id=event.id AND latest.assessment_key='event-risk-baseline-v1' AND latest.assessment_status IN ('SUCCESS','PARTIAL') ORDER BY latest.assessment_time DESC,latest.id DESC LIMIT 1) ORDER BY event.updated_at DESC,event.id DESC LIMIT 5"); }
     public List<Map<String,Object>> recentWorkOrders() { return many("SELECT public_id,title,status,priority,created_at FROM work_order ORDER BY created_at DESC,id DESC LIMIT 5"); }
@@ -103,4 +134,7 @@ public class DemoFastTrackRepository {
     private Filters workOrderFilters(List<String> statuses,String priority,String department,String eventCode,String keyword,String createdFrom,String createdTo){StringBuilder where=new StringBuilder(" WHERE 1=1");List<Object> args=new ArrayList<>();if(statuses!=null&&!statuses.isEmpty()){where.append(" AND wo.status IN (").append(String.join(",",java.util.Collections.nCopies(statuses.size(),"?"))).append(")");args.addAll(statuses);}if(priority!=null){where.append(" AND wo.priority=?");args.add(priority);}if(department!=null){where.append(" AND wo.primary_department=?");args.add(department);}if(eventCode!=null){where.append(" AND evt.event_code=?");args.add(eventCode);}if(keyword!=null){where.append(" AND (wo.title LIKE CONCAT('%',?,'%') OR evt.event_title LIKE CONCAT('%',?,'%'))");args.add(keyword);args.add(keyword);}if(createdFrom!=null){where.append(" AND wo.created_at>=?");args.add(timestamp(createdFrom));}if(createdTo!=null){where.append(" AND wo.created_at<=?");args.add(timestamp(createdTo));}return new Filters(where.toString(),args);}
     private Timestamp timestamp(String value){try{return Timestamp.valueOf(value.replace('T',' ').replace("Z","").replaceFirst("([+-]\\d{2}:\\d{2})$","").trim());}catch(IllegalArgumentException ex){throw new IllegalArgumentException("createdFrom/createdTo 必须是本地日期时间",ex);}}
     private record Filters(String where,List<Object> args) {}
+    private String placeholders(int size) { return String.join(",", java.util.Collections.nCopies(size, "?")); }
+    private String jsonContainsAny(String column, int size) { return "(" + String.join(" OR ", java.util.Collections.nCopies(size, "JSON_CONTAINS(" + column + ", JSON_QUOTE(?))")) + ")"; }
+    private List<Object> scopeArgs(List<String> departments) { List<Object> args = new ArrayList<>(); args.addAll(departments); args.addAll(departments); args.addAll(departments); return args; }
 }

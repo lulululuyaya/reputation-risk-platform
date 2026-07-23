@@ -2,7 +2,7 @@ import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { handlers } from '../mocks/handlers';
 import { setActiveMockPersona } from '../mocks/identity';
-import { ASSISTANT_INITIAL_QUICK_QUESTIONS, assistantContextReducer, assistantEventContext, assistantRequestErrorMessage, canUseAssistantContext } from '../components/AssistantLauncher';
+import { ASSISTANT_INITIAL_QUICK_QUESTIONS, assistantContextReducer, assistantEventContext, assistantPageContextForPath, assistantQuickQuestionsForContext, assistantRequestErrorMessage, canUseAssistantContext } from '../components/AssistantLauncher';
 import { ApiRequestError, resolveApiMode, shouldEnableMsw } from '../api/client';
 
 const server = setupServer(...handlers);
@@ -46,9 +46,22 @@ describe('招小喵助手聊天合同', () => {
     expect(JSON.stringify(contexts)).not.toContain('UNSUPPORTED_PAGE');
   });
 
-  it('助手初始页只展示快捷问题，不预置自动发送的问题', () => {
-    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('这个事件目前是什么状态？');
+  it('事件详情页展示六项业务快捷操作，分组为理解事件和调用能力', () => {
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('概括当前事件');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('查看风险依据');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('查看处置进展');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('下一步建议');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('查找相似案例');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toContain('生成处置草稿');
+    expect(ASSISTANT_INITIAL_QUICK_QUESTIONS).toHaveLength(6);
     expect(ASSISTANT_INITIAL_QUICK_QUESTIONS.every((item) => item.trim().length > 0)).toBe(true);
+  });
+
+  it('根据页面和角色生成专属快捷问题并切换资源上下文', () => {
+    expect(assistantPageContextForPath('/dashboard').pageType).toBe('DASHBOARD');
+    expect(assistantQuickQuestionsForContext(assistantPageContextForPath('/dashboard'), ['MANAGER'])).toContain('生成今日风险简报');
+    expect(assistantQuickQuestionsForContext(assistantPageContextForPath('/knowledge-search'))).toContain('查找相关标准操作流程');
+    expect(assistantPageContextForPath('/events/EVT-0215NY607ZWV5').resourcePublicId).toBe('EVT-0215NY607ZWV5');
   });
 
   it('Mock Worker 只在显式 mock 模式启用', () => {

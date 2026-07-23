@@ -2,26 +2,30 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { navigationGroups } from '../ui/navigation';
+import { AiJointAssessmentErrorBoundary, normalizeStringArray } from '../components/AiJointAssessment';
 
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
 describe('AI 业务展示合同', () => {
-  it('Dashboard 展示风险发现，而不请求或渲染运行监控', () => {
+  it('Dashboard 使用管理督办信息架构，而不渲染运行监控', () => {
     const dashboard = source('src/pages/DashboardPage.tsx');
-    const discovery = source('src/components/AiRiskDiscoveryPanel.tsx');
     expect(dashboard).not.toContain('agentOverview()');
     expect(dashboard).not.toContain('多智能体运行中心');
     expect(dashboard).not.toContain('最近智能体运行');
-    expect(discovery).toContain('AI 智能体风险发现');
-    expect(discovery).toContain('potentialRiskLevel=CRITICAL');
-    expect(discovery).toContain('status=REVIEW');
-    expect(discovery).toContain('查看事件');
+    expect(dashboard).toContain('舆情态势总览');
+    expect(dashboard).toContain('更新态势数据');
+    expect(dashboard).toContain('全局风险结构');
+    expect(dashboard).toContain('重大风险事件');
+    expect(dashboard).toContain('潜在重大风险');
+    expect(dashboard).toContain('待办与异常流程');
+    expect(dashboard).toContain('工单督办情况');
   });
 
   it('事件详情使用联合研判的四个业务维度，不渲染运行字段', () => {
     const detail = source('src/pages/EventDetailPage.tsx');
     const assessment = source('src/components/AiJointAssessment.tsx');
     expect(detail).toContain('<AiJointAssessment eventId={eventId} />');
+    expect(detail).toContain('AiJointAssessmentErrorBoundary');
     expect(assessment).toContain('AI 联合研判');
     expect(assessment).toContain('诉求识别');
     expect(assessment).toContain('风险研判');
@@ -44,5 +48,58 @@ describe('AI 业务展示合同', () => {
 
   it('导航中不存在 Agent 技术监控入口', () => {
     expect(navigationGroups.flatMap((group) => group.items).some((item) => /agent|智能体运行|运行中心/i.test(item.label))).toBe(false);
+  });
+
+  it('AiJointAssessment 由错误边界保护，不会因数据异常白屏', () => {
+    const detail = source('src/pages/EventDetailPage.tsx');
+    expect(detail).toContain('AiJointAssessmentErrorBoundary');
+  });
+});
+
+describe('normalizeStringArray 数据规范化', () => {
+  it('null 和 undefined 返回空数组', () => {
+    expect(normalizeStringArray(null)).toEqual([]);
+    expect(normalizeStringArray(undefined)).toEqual([]);
+  });
+
+  it('标准 string[] 原样返回', () => {
+    expect(normalizeStringArray(['信用卡中心', '消费者权益保护部'])).toEqual(['信用卡中心', '消费者权益保护部']);
+    expect(normalizeStringArray([])).toEqual([]);
+  });
+
+  it('逗号分隔字符串解析为数组', () => {
+    expect(normalizeStringArray('信用卡中心,消费者权益保护部')).toEqual(['信用卡中心', '消费者权益保护部']);
+    expect(normalizeStringArray('信用卡中心, 消费者权益保护部')).toEqual(['信用卡中心', '消费者权益保护部']);
+  });
+
+  it('单个字符串包装为单元素数组', () => {
+    expect(normalizeStringArray('信用卡中心')).toEqual(['信用卡中心']);
+  });
+
+  it('JSON 数组字符串解析为数组', () => {
+    expect(normalizeStringArray('["信用卡中心","消费者权益保护部"]')).toEqual(['信用卡中心', '消费者权益保护部']);
+  });
+
+  it('空字符串返回空数组', () => {
+    expect(normalizeStringArray('')).toEqual([]);
+    expect(normalizeStringArray('  ')).toEqual([]);
+  });
+
+  it('带有 code 字段的对象提取 code', () => {
+    expect(normalizeStringArray({ code: 'OU-CONSUMER-PROTECTION', name: '消费者权益保护部' })).toEqual(['OU-CONSUMER-PROTECTION']);
+    expect(normalizeStringArray({ name: '消费者权益保护部' })).toEqual(['消费者权益保护部']);
+  });
+
+  it('其他类型返回空数组而不崩溃', () => {
+    expect(normalizeStringArray(123)).toEqual([]);
+    expect(normalizeStringArray(true)).toEqual([]);
+    expect(normalizeStringArray({})).toEqual([]);
+  });
+});
+
+describe('AiJointAssessmentErrorBoundary 错误边界', () => {
+  it('错误边界暴露静态 getDerivedStateFromError', () => {
+    expect(AiJointAssessmentErrorBoundary).toBeDefined();
+    expect(typeof AiJointAssessmentErrorBoundary.getDerivedStateFromError).toBe('function');
   });
 });
