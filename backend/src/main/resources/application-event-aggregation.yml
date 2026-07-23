@@ -1,0 +1,19 @@
+spring:
+  config:
+    activate:
+      on-profile: event-aggregation
+
+opinion:
+  event-aggregation:
+    enabled: ${EVENT_AGGREGATION_ENABLED:false}
+    aggregation-key: ${EVENT_AGGREGATION_KEY:rule-event-cluster-v2}
+    demo-manifest: ${EVENT_AGGREGATION_DEMO_MANIFEST:docs/demo/M2_DEMO_CONTENT_IDS.csv}
+    data-version: ${EVENT_AGGREGATION_DATA_VERSION:SUNFLOWER_MOCK_DATA_V2}
+    analysis-key: ${EVENT_AGGREGATION_ANALYSIS_KEY:llm-analysis-v1}
+    time-window-hours: ${EVENT_AGGREGATION_TIME_WINDOW_HOURS:72}
+    text-similarity-threshold: ${EVENT_AGGREGATION_TEXT_SIMILARITY_THRESHOLD:0.65}
+    high-text-similarity-threshold: ${EVENT_AGGREGATION_HIGH_TEXT_SIMILARITY_THRESHOLD:0.85}
+    require-business-match: ${EVENT_AGGREGATION_REQUIRE_BUSINESS_MATCH:true}
+    allow-singleton-event: ${EVENT_AGGREGATION_ALLOW_SINGLETON_EVENT:true}
+    singleton-event-min-risk-level: ${EVENT_AGGREGATION_SINGLETON_EVENT_MIN_RISK_LEVEL:HIGH}
+    dry-run: ${EVENT_AGGREGATION_DRY_RUN:false}

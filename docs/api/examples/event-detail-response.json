@@ -1,0 +1,68 @@
+{
+  "code": "SUCCESS",
+  "message": "OK",
+  "traceId": "trc-20260721-000002",
+  "timestamp": "2026-07-21T10:16:00.000+08:00",
+  "data": {
+    "eventId": "EVT-20260721-001",
+    "title": "白金卡年费告知与扣收争议",
+    "statusCode": "ANALYZED",
+    "riskAssessments": {
+      "machineAssessment": {
+        "assessmentId": "ASM-20260721-001-V2",
+        "version": 2,
+        "currentRisk": { "score": 54.0, "levelCode": "MEDIUM" },
+        "potentialRisk": { "score": 76.0, "levelCode": "HIGH" },
+        "trendCode": "RAPIDLY_RISING",
+        "escalationProbability": 0.72,
+        "predictionConfidence": 0.81,
+        "reasons": [
+          {
+            "code": "RAPID_GROWTH",
+            "description": "近三小时评论增量高于规则阈值。",
+            "evidenceRefs": ["METRIC-20260721-1020", "METRIC-20260721-1300"]
+          },
+          {
+            "code": "CONSUMER_RIGHTS_RISK",
+            "description": "原始内容中出现年费告知争议和账单证据描述。",
+            "evidenceRefs": ["OPN-20260721-188"]
+          }
+        ],
+        "manualReviewSuggested": true,
+        "analyzedAt": "2026-07-21T10:12:04.231+08:00",
+        "provenance": {
+          "analysisSourceCode": "MODEL_ASSISTED",
+          "analysisVersion": "risk-analysis-v1",
+          "modelName": "approved-model",
+          "modelVersion": "2026-07",
+          "promptVersion": "content-analysis-agent-v1",
+          "ruleSetCode": "DEMO_BASELINE_RISK",
+          "ruleSetVersion": 1
+        }
+      },
+      "humanAssessment": null,
+      "finalAssessment": null
+    },
+    "primaryDepartment": null,
+    "issueCode": "ISSUE_01",
+    "version": 7,
+    "createdAt": "2026-07-21T08:30:00.000+08:00",
+    "updatedAt": "2026-07-21T10:12:04.231+08:00",
+    "allowedActions": [
+      { "code": "VIEW_DETAIL", "enabled": true, "requiredInput": [] },
+      { "code": "SUBMIT_REVIEW", "enabled": true, "requiredInput": ["expectedVersion", "reason"] },
+      {
+        "code": "CONFIRM_ROUTING",
+        "enabled": false,
+        "disabledReasonCode": "MISSING_REVIEW",
+        "requiredInput": ["expectedVersion", "primaryDepartmentCode", "reason"]
+      },
+      { "code": "CREATE_WORK_ORDER", "enabled": false, "disabledReasonCode": "MISSING_ROUTING", "requiredInput": [] }
+    ],
+    "summary": "多个用户围绕白金卡年费告知与扣收提出争议，传播指标仍在上升。",
+    "contentCount": 6,
+    "routing": null,
+    "workOrderSummary": { "totalCount": 0, "openCount": 0, "completedCount": 0, "rejectedCount": 0 },
+    "secondaryAlertSummary": { "openCount": 0, "latestAlertId": null }
+  }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.RiskLevelConfigMapper">
+    <resultMap id="RiskLevelConfigMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.RiskLevelConfig">
+        <id property="id" column="id"/><result property="ruleSetId" column="rule_set_id"/><result property="riskLevel" column="risk_level"/>
+        <result property="minScore" column="min_score"/><result property="maxScore" column="max_score"/>
+        <result property="observationHours" column="observation_hours"/><result property="manualReviewRequired" column="manual_review_required"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <select id="findByRuleSetId" resultMap="RiskLevelConfigMap">
+        SELECT id, rule_set_id, risk_level, min_score, max_score, observation_hours, manual_review_required, created_at, updated_at
+        FROM risk_level_config WHERE rule_set_id = #{ruleSetId} ORDER BY FIELD(risk_level, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL')
+    </select>
+</mapper>

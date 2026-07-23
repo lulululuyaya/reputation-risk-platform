@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.PublisherAccountMapper">
+    <resultMap id="PublisherAccountResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublisherAccount">
+        <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="platformId" column="platform_id"/>
+        <result property="sourceAccountId" column="source_account_id"/><result property="displayName" column="display_name"/>
+        <result property="publisherTypeCode" column="publisher_type_code"/><result property="verified" column="verified"/>
+        <result property="followerCount" column="follower_count"/><result property="profileUrl" column="profile_url"/>
+        <result property="simulated" column="is_simulated"/><result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, public_id, platform_id, source_account_id, display_name, publisher_type_code, verified, follower_count, profile_url, is_simulated, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublisherAccount">
+        INSERT INTO publisher_account (id, public_id, platform_id, source_account_id, display_name, publisher_type_code, verified, follower_count, profile_url, is_simulated)
+        VALUES (#{id}, #{publicId}, #{platformId}, #{sourceAccountId}, #{displayName}, #{publisherTypeCode}, #{verified}, #{followerCount}, #{profileUrl}, #{simulated})
+    </insert>
+    <select id="findById" resultMap="PublisherAccountResultMap">SELECT <include refid="BaseColumns"/> FROM publisher_account WHERE id = #{id}</select>
+    <select id="findByPlatformIdAndSourceAccountId" resultMap="PublisherAccountResultMap">SELECT <include refid="BaseColumns"/> FROM publisher_account WHERE platform_id = #{platformId} AND source_account_id = #{sourceAccountId}</select>
+</mapper>

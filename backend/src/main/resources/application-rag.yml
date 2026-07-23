@@ -1,0 +1,25 @@
+spring:
+  config:
+    activate:
+      on-profile: rag
+  ai:
+    model:
+      chat: none
+      # Set SPRING_AI_MODEL_EMBEDDING=openai together with RAG_ENABLED=true to enable it.
+      embedding: ${SPRING_AI_MODEL_EMBEDDING:none}
+    openai:
+      embedding:
+        base-url: ${EMBEDDING_BASE_URL:}
+        api-key: ${EMBEDDING_API_KEY:}
+        options:
+          model: ${EMBEDDING_MODEL:}
+          dimensions: ${EMBEDDING_DIMENSIONS:1536}
+
+rag:
+  enabled: ${RAG_ENABLED:false}
+  vector-store-type: ${RAG_VECTOR_STORE_TYPE:simple}
+  store-directory: ${RAG_STORE_DIRECTORY:./runtime/rag}
+  top-k: ${RAG_TOP_K:8}
+  similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.35}
+  vector-weight: ${RAG_VECTOR_WEIGHT:0.65}
+  rule-weight: ${RAG_RULE_WEIGHT:0.35}

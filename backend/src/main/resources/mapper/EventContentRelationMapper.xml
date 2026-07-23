@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.EventContentRelationMapper">
+    <resultMap id="EventContentRelationResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.EventContentRelation">
+        <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="eventId" column="event_id"/><result property="contentId" column="content_id"/>
+        <result property="relationTypeCode" column="relation_type_code"/><result property="primary" column="is_primary"/>
+        <result property="relationConfidence" column="relation_confidence"/><result property="relatedAt" column="related_at"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, public_id, event_id, content_id, relation_type_code, is_primary, relation_confidence, related_at, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.EventContentRelation">
+        INSERT INTO event_content_relation (id, public_id, event_id, content_id, relation_type_code, is_primary, relation_confidence, related_at)
+        VALUES (#{id}, #{publicId}, #{eventId}, #{contentId}, #{relationTypeCode}, #{primary}, #{relationConfidence}, #{relatedAt})
+    </insert>
+    <select id="findById" resultMap="EventContentRelationResultMap">SELECT <include refid="BaseColumns"/> FROM event_content_relation WHERE id = #{id}</select>
+</mapper>

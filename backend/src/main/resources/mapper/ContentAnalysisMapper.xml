@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.ContentAnalysisMapper">
+    <resultMap id="ContentAnalysisResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.ContentAnalysis">
+        <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="contentId" column="content_id"/><result property="analysisVersion" column="analysis_version"/>
+        <result property="relevanceCode" column="relevance_code"/><result property="contentCategoryCode" column="content_category_code"/>
+        <result property="sentimentCode" column="sentiment_code"/><result property="businessTopicCode" column="business_topic_code"/>
+        <result property="riskLevelCode" column="risk_level_code"/><result property="riskTypeCode" column="risk_type_code"/>
+        <result property="complaint" column="is_complaint"/><result property="involvesRegulation" column="involves_regulation"/>
+        <result property="mediaReport" column="is_media_report"/><result property="officialResponse" column="is_official_response"/>
+        <result property="needManualReview" column="need_manual_review"/><result property="manualReviewReason" column="manual_review_reason"/>
+        <result property="confidence" column="confidence"/><result property="analysisSourceCode" column="analysis_source_code"/>
+        <result property="modelName" column="model_name"/><result property="promptVersion" column="prompt_version"/>
+        <result property="labelVersion" column="label_version"/><result property="resultJson" column="result_json"/>
+        <result property="analyzedAt" column="analyzed_at"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, public_id, content_id, analysis_version, relevance_code, content_category_code, sentiment_code, business_topic_code, risk_level_code, risk_type_code, is_complaint, involves_regulation, is_media_report, is_official_response, need_manual_review, manual_review_reason, confidence, analysis_source_code, model_name, prompt_version, label_version, result_json, analyzed_at, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.ContentAnalysis">
+        INSERT INTO content_analysis (id, public_id, content_id, analysis_version, relevance_code, content_category_code, sentiment_code, business_topic_code, risk_level_code, risk_type_code, is_complaint, involves_regulation, is_media_report, is_official_response, need_manual_review, manual_review_reason, confidence, analysis_source_code, model_name, prompt_version, label_version, result_json, analyzed_at)
+        VALUES (#{id}, #{publicId}, #{contentId}, #{analysisVersion}, #{relevanceCode}, #{contentCategoryCode}, #{sentimentCode}, #{businessTopicCode}, #{riskLevelCode}, #{riskTypeCode}, #{complaint}, #{involvesRegulation}, #{mediaReport}, #{officialResponse}, #{needManualReview}, #{manualReviewReason}, #{confidence}, #{analysisSourceCode}, #{modelName}, #{promptVersion}, #{labelVersion}, #{resultJson,jdbcType=VARCHAR}, #{analyzedAt})
+    </insert>
+    <select id="findById" resultMap="ContentAnalysisResultMap">SELECT <include refid="BaseColumns"/> FROM content_analysis WHERE id = #{id}</select>
+</mapper>

@@ -1,0 +1,16 @@
+spring:
+  config:
+    activate:
+      on-profile: agent-analysis
+
+agent-analysis:
+  enabled: ${AGENT_ANALYSIS_ENABLED:false}
+  evaluation-enabled: ${AGENT_ANALYSIS_EVALUATION_ENABLED:false}
+  data-version: ${AGENT_ANALYSIS_DATA_VERSION:SUNFLOWER_MOCK_DATA_V1}
+  parallelism: ${AGENT_ANALYSIS_PARALLELISM:1}
+  # 0 runs the full batch; a positive value is for provider or persistence diagnostics only.
+  max-content: ${AGENT_ANALYSIS_MAX_CONTENTS:0}
+  # MISSING_ONLY is a cost-saving resume mode. Use ALL for a uniform, reproducible model baseline.
+  run-mode: ${AGENT_ANALYSIS_RUN_MODE:ALL}
+  # Required only for EXPLICIT_IDS; values are numeric raw_public_opinion IDs, separated by commas.
+  content-ids: ${AGENT_ANALYSIS_CONTENT_IDS:}

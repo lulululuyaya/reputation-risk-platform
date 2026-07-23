@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EmotionAnalysisResult",
+  "type": "object",
+  "required": [
+    "overallSentiment",
+    "stance",
+    "emotionTypes",
+    "dominantEmotion",
+    "emotionIntensity",
+    "isEscalating",
+    "confidence",
+    "evidence",
+    "warnings"
+  ],
+  "properties": {
+    "overallSentiment": {
+      "enum": ["POSITIVE", "NEUTRAL", "NEGATIVE", "MIXED"]
+    },
+    "stance": {
+      "enum": ["SUPPORT", "NEUTRAL", "QUESTION", "OPPOSE", "UNKNOWN"]
+    },
+    "emotionTypes": {
+      "type": "array"
+    },
+    "dominantEmotion": {
+      "type": "string"
+    },
+    "emotionIntensity": {
+      "type": "number"
+    },
+    "isEscalating": {
+      "type": "boolean"
+    },
+    "escalationEvidence": {
+      "type": "array"
+    },
+    "platformDifferences": {
+      "type": "array"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "evidence": {
+      "type": "array"
+    },
+    "warnings": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,7 @@
+{
+  "expectedVersion": 8,
+  "primaryDepartmentCode": "OU-CARD-PRODUCT",
+  "assistDepartmentCodes": ["OU-CONSUMER-PROTECTION"],
+  "ccDepartmentCodes": ["OU-OPINION-MGMT", "OU-BRAND-PR"],
+  "reason": "ISSUE_01 的主责映射为卡产品运营部；消费者权益保护部协同，因传播升级抄送舆情管理与品牌公关。"
+}

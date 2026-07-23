@@ -1,0 +1,19 @@
+analysis:
+  agent:
+    http:
+      # MODEL_* is the preferred local convention. Keep the longer names as
+      # fallbacks so existing deployment manifests do not need a coordinated change.
+      enabled: ${MODEL_ENABLED:${ANALYSIS_AGENT_HTTP_ENABLED:false}}
+      base-url: ${MODEL_BASE_URL:${ANALYSIS_AGENT_HTTP_BASE_URL:}}
+      path: ${MODEL_PATH:${ANALYSIS_AGENT_HTTP_PATH:/chat/completions}}
+      model: ${MODEL_NAME:${ANALYSIS_AGENT_HTTP_MODEL:}}
+      connect-timeout: ${ANALYSIS_AGENT_HTTP_CONNECT_TIMEOUT:2s}
+      # Long structured outputs from compatible providers commonly exceed 10 seconds.
+      read-timeout: ${ANALYSIS_AGENT_HTTP_READ_TIMEOUT:90s}
+      # curl commonly negotiates HTTP/1.1; retain it as the safe default for provider compatibility.
+      http-version: ${ANALYSIS_AGENT_HTTP_HTTP_VERSION:HTTP_1_1}
+      # Disable reasoning for bounded, deterministic JSON extraction.
+      thinking-enabled: ${ANALYSIS_AGENT_HTTP_THINKING_ENABLED:false}
+      max-attempts: ${ANALYSIS_AGENT_HTTP_MAX_ATTEMPTS:2}
+      max-response-bytes: ${ANALYSIS_AGENT_HTTP_MAX_RESPONSE_BYTES:1048576}
+      api-key-env: ${ANALYSIS_AGENT_HTTP_API_KEY_ENV:MODEL_API_KEY}

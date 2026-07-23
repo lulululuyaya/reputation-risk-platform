@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.RiskRuleItemMapper">
+    <resultMap id="RiskRuleItemMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.RiskRuleItem">
+        <id property="id" column="id"/><result property="ruleSetId" column="rule_set_id"/>
+        <result property="itemCode" column="item_code"/><result property="itemType" column="item_type"/>
+        <result property="itemName" column="item_name"/><result property="riskLevelCode" column="risk_level_code"/>
+        <result property="scoreMin" column="score_min"/><result property="scoreMax" column="score_max"/>
+        <result property="observationHours" column="observation_hours"/><result property="triggerField" column="trigger_field"/>
+        <result property="triggerOperator" column="trigger_operator"/><result property="triggerValue" column="trigger_value"/>
+        <result property="actionCode" column="action_code"/><result property="displayOrder" column="display_order"/>
+        <result property="enabled" column="enabled"/><result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <select id="findEnabledByRuleSetId" resultMap="RiskRuleItemMap">
+        SELECT id, rule_set_id, item_code, item_type, item_name, risk_level_code, score_min, score_max,
+               observation_hours, trigger_field, trigger_operator, trigger_value, action_code, display_order,
+               enabled, created_at, updated_at
+        FROM risk_rule_item
+        WHERE rule_set_id = #{ruleSetId} AND enabled = 1
+        ORDER BY display_order, id
+    </select>
+</mapper>

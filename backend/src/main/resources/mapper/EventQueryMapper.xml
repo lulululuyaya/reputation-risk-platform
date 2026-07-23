@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.event.query.EventQueryMapper">
+    <!-- M3-B2 is intentionally scoped to the frozen M3-A materialization. No mock_ground_truth is referenced. -->
+    <resultMap id="EventRow" type="com.sunflower.reputationrisk.event.query.EventQueryRow">
+        <constructor>
+            <idArg column="internal_event_id" javaType="java.lang.Long"/><arg column="event_id" javaType="java.lang.String"/><arg column="event_code" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/><arg column="summary" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/><arg column="business_category_code" javaType="java.lang.String"/>
+            <arg column="business_category_name" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="current_risk_level" javaType="java.lang.String"/><arg column="potential_risk_level" javaType="java.lang.String"/><arg column="risk_assessment_source" javaType="java.lang.String"/>
+            <arg column="event_sentiment" javaType="java.lang.String"/><arg column="priority_level" javaType="java.lang.String"/><arg column="content_count" javaType="java.lang.Long"/>
+            <arg column="platform_codes" javaType="java.lang.String"/><arg column="first_published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="last_published_at" javaType="java.time.LocalDateTime"/><arg column="representative_content_id" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/><arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="RepresentativeRow" type="com.sunflower.reputationrisk.event.query.EventRepresentativeRow">
+        <constructor>
+            <idArg column="content_id" javaType="java.lang.String"/><arg column="title" javaType="java.lang.String"/>
+            <arg column="content_text" javaType="java.lang.String"/><arg column="platform_code" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/><arg column="analysis_confidence" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="MemberStatsRow" type="com.sunflower.reputationrisk.event.query.EventMemberStatsRow">
+        <constructor>
+            <arg column="total_count" javaType="java.lang.Long"/><arg column="primary_content_count" javaType="java.lang.Long"/>
+            <arg column="platform_count" javaType="java.lang.Long"/><arg column="all_related_content_count" javaType="java.lang.Long"/>
+            <arg column="all_related_platform_count" javaType="java.lang.Long"/><arg column="all_related_publisher_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="ContentRow" type="com.sunflower.reputationrisk.event.query.EventContentQueryRow">
+        <constructor>
+            <idArg column="content_id" javaType="java.lang.String"/><arg column="title" javaType="java.lang.String"/>
+            <arg column="content_text" javaType="java.lang.String"/><arg column="platform_code" javaType="java.lang.String"/>
+            <arg column="platform_nature_code" javaType="java.lang.String"/><arg column="publisher_name" javaType="java.lang.String"/>
+            <arg column="publisher_type" javaType="java.lang.String"/><arg column="publisher_verified" javaType="java.lang.Boolean"/>
+            <arg column="follower_count" javaType="java.lang.Long"/><arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="like_count" javaType="java.lang.Long"/><arg column="favorite_count" javaType="java.lang.Long"/>
+            <arg column="comment_count" javaType="java.lang.Long"/><arg column="repost_count" javaType="java.lang.Long"/>
+            <arg column="analysis_id" javaType="java.lang.Long"/><arg column="analysis_key" javaType="java.lang.String"/>
+            <arg column="relevance_code" javaType="java.lang.String"/><arg column="sentiment_code" javaType="java.lang.String"/>
+            <arg column="business_category_code" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="current_risk_level" javaType="java.lang.String"/><arg column="potential_risk_level" javaType="java.lang.String"/>
+            <arg column="analysis_confidence" javaType="java.math.BigDecimal"/><arg column="relation_type" javaType="java.lang.String"/>
+            <arg column="aggregation_score" javaType="java.math.BigDecimal"/><arg column="aggregation_basis" javaType="java.lang.String"/>
+            <arg column="representative" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="EventFilters">
+        <where>
+            EXISTS (SELECT 1 FROM event_content_relation present_relation
+                        WHERE present_relation.event_id = e.id AND present_relation.relation_type_code = 'PRIMARY_CONTENT')
+            <if test="keyword != null and keyword != ''">AND (e.event_title LIKE CONCAT('%', #{keyword}, '%') OR e.event_summary LIKE CONCAT('%', #{keyword}, '%'))</if>
+            <if test="status != null">AND e.status_code = #{status}</if>
+            <if test="currentRiskLevel != null">AND COALESCE(risk.current_risk_level, e.current_risk_level) = #{currentRiskLevel}</if>
+            <if test="potentialRiskLevel != null">AND COALESCE(risk.potential_risk_level, e.potential_risk_level) = #{potentialRiskLevel}</if>
+            <if test="businessCategoryCode != null and businessCategoryCode != ''">AND e.business_topic_code = #{businessCategoryCode}</if>
+            <if test="platformCode != null">AND EXISTS (SELECT 1 FROM event_content_relation platform_relation
+                JOIN raw_public_opinion platform_content ON platform_content.id = platform_relation.content_id
+                JOIN source_platform platform ON platform.id = platform_content.platform_id
+                WHERE platform_relation.event_id = e.id AND platform_relation.relation_type_code = 'PRIMARY_CONTENT'
+                  AND platform.platform_code = #{platformCode})</if>
+            <if test="publishedFrom != null">AND EXISTS (SELECT 1 FROM event_content_relation from_relation
+                JOIN raw_public_opinion from_content ON from_content.id = from_relation.content_id
+                WHERE from_relation.event_id = e.id AND from_relation.relation_type_code = 'PRIMARY_CONTENT'
+                  AND from_content.published_at <![CDATA[ >= ]]> #{publishedFrom})</if>
+            <if test="publishedTo != null">AND EXISTS (SELECT 1 FROM event_content_relation to_relation
+                JOIN raw_public_opinion to_content ON to_content.id = to_relation.content_id
+                WHERE to_relation.event_id = e.id AND to_relation.relation_type_code = 'PRIMARY_CONTENT'
+                  AND to_content.published_at <![CDATA[ <= ]]> #{publishedTo})</if>
+            <if test="sentimentScope != null and sentimentScope != 'ALL'">AND COALESCE(semantic.event_sentiment, 'POSITIVE') = #{sentimentScope}</if>
+        </where>
+    </sql>
+
+    <sql id="EventColumns">
+        e.id AS internal_event_id, e.event_code AS event_id, e.event_code, e.event_title AS title, e.event_summary AS summary, e.status_code AS status,
+        e.business_topic_code AS business_category_code, category.category_name AS business_category_name, e.issue_code,
+        COALESCE(risk.current_risk_level, e.current_risk_level) AS current_risk_level,
+        COALESCE(risk.potential_risk_level, e.potential_risk_level) AS potential_risk_level,
+        CASE WHEN risk.id IS NULL THEN 'AGGREGATION_SUMMARY' ELSE 'FORMAL_M4' END AS risk_assessment_source,
+        COALESCE(semantic.event_sentiment, 'POSITIVE') AS event_sentiment,
+        e.priority_code AS priority_level,
+        (SELECT COUNT(*) FROM event_content_relation member_count
+         WHERE member_count.event_id = e.id AND member_count.relation_type_code = 'PRIMARY_CONTENT') AS content_count,
+        (SELECT GROUP_CONCAT(DISTINCT member_platform.platform_code ORDER BY member_platform.platform_code SEPARATOR ',')
+         FROM event_content_relation member_relation
+         JOIN raw_public_opinion member_content ON member_content.id = member_relation.content_id
+         JOIN source_platform member_platform ON member_platform.id = member_content.platform_id
+         WHERE member_relation.event_id = e.id AND member_relation.relation_type_code = 'PRIMARY_CONTENT') AS platform_codes,
+        e.event_start_at AS first_published_at, e.event_end_at AS last_published_at,
+        (SELECT representative_content.public_id FROM raw_public_opinion representative_content
+         WHERE representative_content.id = COALESCE(e.representative_content_id, (
+             SELECT fallback_relation.content_id
+             FROM event_content_relation fallback_relation
+             JOIN raw_public_opinion fallback_content ON fallback_content.id = fallback_relation.content_id
+             WHERE fallback_relation.event_id = e.id AND fallback_relation.relation_type_code = 'PRIMARY_CONTENT'
+             ORDER BY fallback_content.published_at ASC, fallback_relation.id ASC
+             LIMIT 1
+         ))) AS representative_content_id,
+        e.created_at, e.updated_at, e.version
+    </sql>
+
+    <sql id="LatestFormalRiskJoin">
+        LEFT JOIN event_risk_assessment risk ON risk.id = (
+            SELECT latest_risk.id FROM event_risk_assessment latest_risk
+            WHERE latest_risk.event_id = e.id AND latest_risk.assessment_key = 'event-risk-baseline-v1'
+              AND latest_risk.assessment_status IN ('SUCCESS', 'PARTIAL')
+            ORDER BY latest_risk.assessment_time DESC, latest_risk.id DESC LIMIT 1
+        )
+    </sql>
+
+    <!-- Event sentiment is derived from selected M2 analyses only: successful LLM first, rule fallback second. -->
+    <sql id="EventSentimentJoin">
+        LEFT JOIN (
+            SELECT relation.event_id,
+                CASE
+                    WHEN SUM(CASE WHEN analysis.id IS NOT NULL THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END) &gt; 0
+                     AND SUM(CASE WHEN analysis.sentiment_code = 'NEGATIVE' OR COALESCE(JSON_LENGTH(JSON_EXTRACT(analysis.result_json, '$.riskTypeCodes')), 0) &gt; 0
+                                  THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END)
+                         &gt;= SUM(CASE WHEN analysis.id IS NOT NULL THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END) * 0.40
+                    THEN 'NEGATIVE'
+                    WHEN SUM(CASE WHEN analysis.id IS NOT NULL THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END) &gt; 0
+                     AND SUM(CASE WHEN analysis.sentiment_code = 'POSITIVE' THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END)
+                         &gt;= SUM(CASE WHEN analysis.id IS NOT NULL THEN CASE WHEN analysis.analysis_key = 'llm-analysis-v1' THEN 100 ELSE 60 END ELSE 0 END) * 0.50
+                    THEN 'POSITIVE'
+                    ELSE 'POSITIVE'
+                END AS event_sentiment
+            FROM event_content_relation relation
+            LEFT JOIN content_analysis analysis ON analysis.id = (
+                SELECT selected.id FROM content_analysis selected
+                WHERE selected.content_id = relation.content_id
+                  AND selected.analysis_key IN ('llm-analysis-v1', 'rule-analysis-v1')
+                  AND selected.analysis_status = 'SUCCESS'
+                ORDER BY CASE selected.analysis_key WHEN 'llm-analysis-v1' THEN 0 ELSE 1 END,
+                         selected.analyzed_at DESC, selected.id DESC
+                LIMIT 1
+            )
+            WHERE relation.relation_type_code = 'PRIMARY_CONTENT'
+            GROUP BY relation.event_id
+        ) semantic ON semantic.event_id = e.id
+    </sql>
+
+    <select id="countEvents" resultType="long">
+        SELECT COUNT(*) FROM public_opinion_event e <include refid="LatestFormalRiskJoin"/><include refid="EventSentimentJoin"/>
+        <include refid="EventFilters"/>
+    </select>
+
+    <select id="findEvents" resultMap="EventRow">
+        SELECT <include refid="EventColumns"/> FROM public_opinion_event e
+        LEFT JOIN business_category category ON category.category_code = e.business_topic_code
+        <include refid="LatestFormalRiskJoin"/>
+        <include refid="EventSentimentJoin"/>
+        <include refid="EventFilters"/>
+        <choose>
+            <when test="sortBy == 'firstPublishedAt'">ORDER BY e.event_start_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <when test="sortBy == 'updatedAt'">ORDER BY e.updated_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <when test="sortBy == 'currentRiskLevel'">ORDER BY FIELD(COALESCE(risk.current_risk_level, e.current_risk_level), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <when test="sortBy == 'potentialRiskLevel'">ORDER BY FIELD(COALESCE(risk.potential_risk_level, e.potential_risk_level), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <when test="sortBy == 'contentCount'">ORDER BY (SELECT COUNT(*) FROM event_content_relation sort_relation WHERE sort_relation.event_id = e.id AND sort_relation.relation_type_code = 'PRIMARY_CONTENT') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</when>
+            <otherwise>ORDER BY e.event_end_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, e.id ASC</otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findEventByEventCode" resultMap="EventRow">
+        SELECT <include refid="EventColumns"/> FROM public_opinion_event e
+        LEFT JOIN business_category category ON category.category_code = e.business_topic_code
+        <include refid="LatestFormalRiskJoin"/>
+        <include refid="EventSentimentJoin"/>
+        WHERE e.event_code = #{eventCode}
+    </select>
+
+    <select id="findRepresentative" resultMap="RepresentativeRow">
+        SELECT content.public_id AS content_id, content.title, content.content_text, platform.platform_code, content.published_at,
+               analysis.confidence AS analysis_confidence
+        FROM public_opinion_event evt
+        JOIN raw_public_opinion content ON content.id = COALESCE(evt.representative_content_id, (
+            SELECT fallback_relation.content_id
+            FROM event_content_relation fallback_relation
+            JOIN raw_public_opinion fallback_content ON fallback_content.id = fallback_relation.content_id
+            WHERE fallback_relation.event_id = evt.id AND fallback_relation.relation_type_code = 'PRIMARY_CONTENT'
+            ORDER BY fallback_content.published_at ASC, fallback_relation.id ASC
+            LIMIT 1
+        ))
+        JOIN source_platform platform ON platform.id = content.platform_id
+        LEFT JOIN content_analysis analysis ON analysis.id = (
+            SELECT latest.id FROM content_analysis latest
+            WHERE latest.content_id = content.id AND latest.analysis_key = 'llm-analysis-v1' AND latest.analysis_status = 'SUCCESS'
+            ORDER BY latest.analyzed_at DESC, latest.id DESC LIMIT 1
+        )
+        WHERE evt.id = #{eventId}
+    </select>
+
+    <select id="findMemberStats" resultMap="MemberStatsRow">
+        SELECT
+               SUM(CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN 1 ELSE 0 END) AS total_count,
+               SUM(CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN 1 ELSE 0 END) AS primary_content_count,
+               COUNT(DISTINCT CASE WHEN relation.relation_type_code = 'PRIMARY_CONTENT' THEN platform.platform_code END) AS platform_count,
+               COUNT(*) AS all_related_content_count,
+               COUNT(DISTINCT platform.platform_code) AS all_related_platform_count,
+               COUNT(DISTINCT content.publisher_id) AS all_related_publisher_count
+        FROM event_content_relation relation
+        JOIN raw_public_opinion content ON content.id = relation.content_id
+        JOIN source_platform platform ON platform.id = content.platform_id
+        WHERE relation.event_id = #{eventId}
+    </select>
+
+    <select id="countSuccessfulLlmAnalyses" resultType="long">
+        SELECT COUNT(*) FROM event_content_relation relation
+        JOIN content_analysis analysis ON analysis.id = (
+            SELECT latest.id FROM content_analysis latest
+            WHERE latest.content_id = relation.content_id AND latest.analysis_key = 'llm-analysis-v1' AND latest.analysis_status = 'SUCCESS'
+            ORDER BY latest.analyzed_at DESC, latest.id DESC LIMIT 1
+        )
+        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+    </select>
+
+    <select id="countContents" resultType="long">
+        SELECT COUNT(*) FROM event_content_relation relation
+        JOIN public_opinion_event evt ON evt.id = relation.event_id
+        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+    </select>
+
+    <select id="findContents" resultMap="ContentRow">
+        SELECT content.public_id AS content_id, content.title, content.content_text, platform.platform_code, platform.platform_nature_code,
+               publisher.display_name AS publisher_name, publisher.publisher_type_code AS publisher_type,
+               publisher.verified AS publisher_verified, publisher.follower_count, content.published_at,
+               metric.like_count, metric.favorite_count, metric.comment_count, metric.repost_count,
+               analysis.id AS analysis_id, analysis.analysis_key, analysis.relevance_code, analysis.sentiment_code,
+               COALESCE(analysis.business_category_code, evt.business_topic_code) AS business_category_code,
+               COALESCE(analysis.issue_code, evt.issue_code) AS issue_code, analysis.risk_level_code AS current_risk_level,
+               analysis.potential_risk_level_code AS potential_risk_level, analysis.confidence AS analysis_confidence,
+               relation.relation_type_code AS relation_type, relation.relation_confidence AS aggregation_score,
+               relation.aggregation_basis, (content.id = evt.representative_content_id) AS representative
+        FROM event_content_relation relation
+        JOIN public_opinion_event evt ON evt.id = relation.event_id
+        JOIN raw_public_opinion content ON content.id = relation.content_id
+        JOIN source_platform platform ON platform.id = content.platform_id
+        LEFT JOIN publisher_account publisher ON publisher.id = content.publisher_id
+        LEFT JOIN metric_snapshot metric ON metric.id = (
+            SELECT latest_metric.id FROM metric_snapshot latest_metric
+            WHERE latest_metric.content_id = content.id ORDER BY latest_metric.snapshot_at DESC, latest_metric.id DESC LIMIT 1
+        )
+        LEFT JOIN content_analysis analysis ON analysis.id = (
+            SELECT latest_analysis.id FROM content_analysis latest_analysis
+            WHERE latest_analysis.content_id = content.id AND latest_analysis.analysis_key = 'llm-analysis-v1'
+              AND latest_analysis.analysis_status = 'SUCCESS'
+            ORDER BY latest_analysis.analyzed_at DESC, latest_analysis.id DESC LIMIT 1
+        )
+        WHERE relation.event_id = #{eventId} AND relation.relation_type_code = 'PRIMARY_CONTENT'
+        <choose>
+            <when test="sortBy == 'currentRiskLevel'">ORDER BY FIELD(analysis.risk_level_code, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</when>
+            <when test="sortBy == 'potentialRiskLevel'">ORDER BY FIELD(analysis.potential_risk_level_code, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</when>
+            <otherwise>ORDER BY content.published_at <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

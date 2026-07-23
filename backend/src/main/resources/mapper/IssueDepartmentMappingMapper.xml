@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.IssueDepartmentMappingMapper">
+    <resultMap id="IssueDepartmentRouteRowMap" type="com.sunflower.reputationrisk.businessfoundation.query.IssueDepartmentRouteRow">
+        <constructor>
+            <arg column="business_category_code" javaType="java.lang.String"/><arg column="business_category_name" javaType="java.lang.String"/>
+            <arg column="unit_code" javaType="java.lang.String"/><arg column="unit_name" javaType="java.lang.String"/>
+            <arg column="unit_type" javaType="java.lang.String"/><arg column="mapping_role" javaType="java.lang.String"/>
+            <arg column="condition_code" javaType="java.lang.String"/><arg column="condition_params" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="findEnabledRoutesByIssueCode" resultMap="IssueDepartmentRouteRowMap">
+        SELECT category.category_code AS business_category_code, category.category_name AS business_category_name,
+               unit.unit_code, unit.unit_name, unit.unit_type, mapping.relation_type AS mapping_role, mapping.condition_code,
+               CAST(mapping.condition_params AS CHAR) AS condition_params
+        FROM issue_department_mapping mapping
+        JOIN issue_definition issue_definition ON issue_definition.id = mapping.issue_definition_id
+        JOIN business_category category ON category.id = issue_definition.business_category_id
+        JOIN organization_unit unit ON unit.id = mapping.organization_unit_id
+        WHERE issue_definition.issue_code = #{issueCode}
+          AND mapping.enabled = 1 AND unit.enabled = 1 AND category.enabled = 1
+        ORDER BY FIELD(mapping.relation_type, 'PRIMARY', 'ASSIST', 'CONDITIONAL', 'CC'), mapping.display_order, mapping.id
+    </select>
+</mapper>

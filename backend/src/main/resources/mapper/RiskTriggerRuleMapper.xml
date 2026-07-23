@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.RiskTriggerRuleMapper">
+    <resultMap id="RiskTriggerRuleMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.RiskTriggerRule">
+        <id property="id" column="id"/><result property="ruleSetId" column="rule_set_id"/><result property="triggerCode" column="trigger_code"/>
+        <result property="scoreDelta" column="score_delta"/><result property="forcedMinLevel" column="forced_min_level"/>
+        <result property="manualReviewRequired" column="manual_review_required"/><result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <select id="findEnabledByRuleSetId" resultMap="RiskTriggerRuleMap">
+        SELECT id, rule_set_id, trigger_code, score_delta, forced_min_level, manual_review_required, enabled, created_at, updated_at
+        FROM risk_trigger_rule WHERE rule_set_id = #{ruleSetId} AND enabled = 1 ORDER BY id
+    </select>
+</mapper>

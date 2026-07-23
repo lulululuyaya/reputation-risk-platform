@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.MockReadMapper">
+    <resultMap id="OpinionRow" type="com.sunflower.reputationrisk.mock.query.MockOpinionRow">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/><arg column="source_content_id" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/><arg column="content_text" javaType="java.lang.String"/>
+            <arg column="content_type_code" javaType="java.lang.String"/><arg column="source_url" javaType="java.lang.String"/>
+            <arg column="media_type_code" javaType="java.lang.String"/><arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="collected_at" javaType="java.time.LocalDateTime"/><arg column="platform_code" javaType="java.lang.String"/>
+            <arg column="platform_name" javaType="java.lang.String"/><arg column="platform_nature_code" javaType="java.lang.String"/>
+            <arg column="publisher_id" javaType="java.lang.Long"/><arg column="publisher_name" javaType="java.lang.String"/>
+            <arg column="publisher_type_code" javaType="java.lang.String"/><arg column="publisher_verified" javaType="java.lang.Boolean"/>
+            <arg column="follower_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="GroundTruthRow" type="com.sunflower.reputationrisk.mock.query.MockGroundTruthRow">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/><arg column="opinion_id" javaType="java.lang.Long"/><arg column="event_id" javaType="java.lang.Long"/>
+            <arg column="is_relevant" javaType="java.lang.Boolean"/><arg column="sentiment_code" javaType="java.lang.String"/>
+            <arg column="stance_code" javaType="java.lang.String"/><arg column="content_type_code" javaType="java.lang.String"/>
+            <arg column="business_topic_code" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="risk_type_json" javaType="java.lang.String"/><arg column="core_appeal" javaType="java.lang.String"/>
+            <arg column="need_handling" javaType="java.lang.Boolean"/><arg column="current_risk_level" javaType="java.lang.String"/>
+            <arg column="potential_risk_level" javaType="java.lang.String"/><arg column="trend_direction" javaType="java.lang.String"/>
+            <arg column="primary_department" javaType="java.lang.String"/><arg column="assist_departments" javaType="java.lang.String"/>
+            <arg column="manual_review_required" javaType="java.lang.Boolean"/><arg column="confidence" javaType="java.math.BigDecimal"/>
+            <arg column="label_source_code" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="CommentRow" type="com.sunflower.reputationrisk.mock.query.MockCommentRow">
+        <constructor><idArg column="id" javaType="java.lang.Long"/><arg column="parent_comment_id" javaType="java.lang.Long"/>
+            <arg column="root_comment_id" javaType="java.lang.Long"/><arg column="comment_level" javaType="java.lang.Integer"/>
+            <arg column="source_comment_id" javaType="java.lang.String"/><arg column="content" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/><arg column="publisher_name" javaType="java.lang.String"/>
+            <arg column="publisher_type_code" javaType="java.lang.String"/></constructor>
+    </resultMap>
+    <resultMap id="MetricRow" type="com.sunflower.reputationrisk.mock.query.MockMetricSnapshotRow">
+        <constructor><idArg column="id" javaType="java.lang.Long"/><arg column="snapshot_at" javaType="java.time.LocalDateTime"/>
+            <arg column="like_count" javaType="java.lang.Long"/><arg column="favorite_count" javaType="java.lang.Long"/>
+            <arg column="comment_count" javaType="java.lang.Long"/><arg column="repost_count" javaType="java.lang.Long"/>
+            <arg column="share_count" javaType="java.lang.Long"/><arg column="view_count" javaType="java.lang.Long"/></constructor>
+    </resultMap>
+    <resultMap id="EventRow" type="com.sunflower.reputationrisk.mock.query.MockEventRow">
+        <constructor><idArg column="id" javaType="java.lang.Long"/><arg column="event_code" javaType="java.lang.String"/>
+            <arg column="event_title" javaType="java.lang.String"/><arg column="event_summary" javaType="java.lang.String"/>
+            <arg column="business_topic_code" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="current_risk_level" javaType="java.lang.String"/><arg column="potential_risk_level" javaType="java.lang.String"/>
+            <arg column="priority_code" javaType="java.lang.String"/><arg column="status_code" javaType="java.lang.String"/>
+            <arg column="event_start_at" javaType="java.time.LocalDateTime"/><arg column="event_end_at" javaType="java.time.LocalDateTime"/></constructor>
+    </resultMap>
+    <resultMap id="EventStatsRow" type="com.sunflower.reputationrisk.mock.query.MockEventStatsRow">
+        <constructor><arg column="relation_count" javaType="long"/><arg column="platform_count" javaType="long"/>
+            <arg column="media_relation_count" javaType="long"/><arg column="official_relation_count" javaType="long"/>
+            <arg column="primary_relation_count" javaType="long"/></constructor>
+    </resultMap>
+    <resultMap id="EventRelationRow" type="com.sunflower.reputationrisk.mock.query.MockEventRelationRow">
+        <constructor><arg column="relation_type_code" javaType="java.lang.String"/><arg column="is_primary" javaType="java.lang.Boolean"/>
+            <arg column="opinion_id" javaType="java.lang.Long"/></constructor>
+    </resultMap>
+
+    <sql id="MockOpinionFilter">
+        r.is_simulated = 1 AND r.data_version = #{dataVersion}
+        <if test="keyword != null and keyword != ''"> AND (r.title LIKE CONCAT('%', #{keyword}, '%') OR r.content_text LIKE CONCAT('%', #{keyword}, '%'))</if>
+        <if test="platformCode != null and platformCode != ''"> AND sp.platform_code = #{platformCode}</if>
+        <if test="contentTypeCode != null and contentTypeCode != ''"> AND r.content_type_code = #{contentTypeCode}</if>
+        <if test="groundTruthSentiment != null and groundTruthSentiment != ''"> AND gt.sentiment_code = #{groundTruthSentiment}</if>
+        <if test="groundTruthRiskLevel != null and groundTruthRiskLevel != ''"> AND gt.current_risk_level = #{groundTruthRiskLevel}</if>
+        <if test="eventCode != null and eventCode != ''">
+            AND EXISTS (SELECT 1 FROM event_content_relation ecrf JOIN public_opinion_event pef ON pef.id = ecrf.event_id
+                        WHERE ecrf.content_id = r.id AND pef.event_code = #{eventCode} AND pef.is_simulated = 1)
+        </if>
+    </sql>
+    <sql id="OpinionColumns">
+        r.id, r.source_content_id, r.title, r.content_text, r.content_type_code, r.source_url, r.media_type_code,
+        r.published_at, r.collected_at, sp.platform_code, sp.platform_name, sp.platform_nature_code,
+        pa.id AS publisher_id, pa.display_name AS publisher_name, pa.publisher_type_code, pa.verified AS publisher_verified, pa.follower_count
+    </sql>
+
+    <select id="countOpinions" resultType="long">
+        SELECT COUNT(*) FROM raw_public_opinion r JOIN source_platform sp ON sp.id = r.platform_id
+        LEFT JOIN mock_ground_truth gt ON gt.opinion_id = r.id AND gt.is_simulated = 1 AND gt.data_version = #{dataVersion}
+        WHERE <include refid="MockOpinionFilter"/>
+    </select>
+    <select id="findOpinions" resultMap="OpinionRow">
+        SELECT <include refid="OpinionColumns"/> FROM raw_public_opinion r JOIN source_platform sp ON sp.id = r.platform_id
+        LEFT JOIN publisher_account pa ON pa.id = r.publisher_id
+        LEFT JOIN mock_ground_truth gt ON gt.opinion_id = r.id AND gt.is_simulated = 1 AND gt.data_version = #{dataVersion}
+        WHERE <include refid="MockOpinionFilter"/> ORDER BY r.published_at DESC, r.id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="findOpinionById" resultMap="OpinionRow">
+        SELECT <include refid="OpinionColumns"/> FROM raw_public_opinion r JOIN source_platform sp ON sp.id = r.platform_id
+        LEFT JOIN publisher_account pa ON pa.id = r.publisher_id
+        WHERE r.id = #{id} AND r.is_simulated = 1 AND r.data_version = #{dataVersion}
+    </select>
+    <select id="findGroundTruthByOpinionId" resultMap="GroundTruthRow">
+        SELECT id, opinion_id, event_id, is_relevant, sentiment_code, stance_code, content_type_code, business_topic_code,
+               issue_code, risk_type_json, core_appeal, need_handling, current_risk_level, potential_risk_level,
+               trend_direction, primary_department, assist_departments, manual_review_required, confidence, label_source_code
+        FROM mock_ground_truth WHERE opinion_id = #{opinionId} AND is_simulated = 1 AND data_version = #{dataVersion}
+    </select>
+    <select id="findCommentsByOpinionId" resultMap="CommentRow">
+        SELECT c.id, c.parent_comment_id, c.root_comment_id, c.comment_level, c.source_comment_id, c.comment_text AS content,
+               c.published_at, pa.display_name AS publisher_name, pa.publisher_type_code
+        FROM public_opinion_comment c JOIN raw_public_opinion r ON r.id = c.content_id
+        LEFT JOIN publisher_account pa ON pa.id = c.publisher_id
+        WHERE c.content_id = #{opinionId} AND c.is_simulated = 1 AND r.is_simulated = 1 AND r.data_version = #{dataVersion}
+        ORDER BY c.published_at, c.id
+    </select>
+    <select id="findMetricsByOpinionId" resultMap="MetricRow">
+        SELECT m.id, m.snapshot_at, m.like_count, m.favorite_count, m.comment_count, m.repost_count, m.share_count, m.view_count
+        FROM metric_snapshot m JOIN raw_public_opinion r ON r.id = m.content_id
+        WHERE m.content_id = #{opinionId} AND r.is_simulated = 1 AND r.data_version = #{dataVersion}
+        ORDER BY m.snapshot_at, m.id
+    </select>
+
+    <sql id="MockEventFilter">
+        pe.is_simulated = 1 AND EXISTS (SELECT 1 FROM event_content_relation ecrx JOIN raw_public_opinion rx ON rx.id = ecrx.content_id
+                                        WHERE ecrx.event_id = pe.id AND rx.is_simulated = 1 AND rx.data_version = #{dataVersion})
+        <if test="riskLevel != null and riskLevel != ''"> AND pe.current_risk_level = #{riskLevel}</if>
+        <if test="mediaInvolved != null"> AND EXISTS (SELECT 1 FROM event_content_relation ecrm JOIN raw_public_opinion rm ON rm.id = ecrm.content_id WHERE ecrm.event_id = pe.id AND rm.is_simulated = 1 AND rm.data_version = #{dataVersion} AND ecrm.relation_type_code = 'MEDIA_FOLLOW_UP') = #{mediaInvolved}</if>
+        <if test="crossPlatform != null"> AND (SELECT COUNT(DISTINCT rc.platform_id) FROM event_content_relation ecrc JOIN raw_public_opinion rc ON rc.id = ecrc.content_id WHERE ecrc.event_id = pe.id AND rc.is_simulated = 1 AND rc.data_version = #{dataVersion}) &gt; 1 = #{crossPlatform}</if>
+    </sql>
+    <sql id="EventColumns">pe.id, pe.event_code, pe.event_title, pe.event_summary, pe.business_topic_code, pe.issue_code, pe.current_risk_level, pe.potential_risk_level, pe.priority_code, pe.status_code, pe.event_start_at, pe.event_end_at</sql>
+    <select id="countEvents" resultType="long">SELECT COUNT(*) FROM public_opinion_event pe WHERE <include refid="MockEventFilter"/></select>
+    <select id="findEvents" resultMap="EventRow">
+        SELECT <include refid="EventColumns"/> FROM public_opinion_event pe WHERE <include refid="MockEventFilter"/>
+        ORDER BY pe.event_start_at DESC, pe.id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="findEventById" resultMap="EventRow">
+        SELECT <include refid="EventColumns"/> FROM public_opinion_event pe WHERE pe.id = #{id} AND pe.is_simulated = 1
+        AND EXISTS (SELECT 1 FROM event_content_relation ecr JOIN raw_public_opinion r ON r.id = ecr.content_id WHERE ecr.event_id = pe.id AND r.is_simulated = 1 AND r.data_version = #{dataVersion})
+    </select>
+    <select id="findEventStats" resultMap="EventStatsRow">
+        SELECT COUNT(*) AS relation_count, COUNT(DISTINCT r.platform_id) AS platform_count,
+               SUM(ecr.relation_type_code = 'MEDIA_FOLLOW_UP') AS media_relation_count,
+               SUM(ecr.relation_type_code = 'OFFICIAL_RESPONSE') AS official_relation_count,
+               SUM(ecr.is_primary = 1) AS primary_relation_count
+        FROM event_content_relation ecr JOIN raw_public_opinion r ON r.id = ecr.content_id
+        WHERE ecr.event_id = #{eventId} AND r.is_simulated = 1 AND r.data_version = #{dataVersion}
+    </select>
+    <select id="findEventRelations" resultMap="EventRelationRow">
+        SELECT ecr.relation_type_code, ecr.is_primary, ecr.content_id AS opinion_id
+        FROM event_content_relation ecr JOIN raw_public_opinion r ON r.id = ecr.content_id
+        WHERE ecr.event_id = #{eventId} AND r.is_simulated = 1 AND r.data_version = #{dataVersion}
+        ORDER BY ecr.related_at, ecr.id
+    </select>
+</mapper>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.opinion.query.OpinionQueryMapper">
+    <resultMap id="OpinionRow" type="com.sunflower.reputationrisk.opinion.query.OpinionQueryRow">
+        <constructor>
+            <idArg column="content_id" javaType="java.lang.String"/><arg column="title" javaType="java.lang.String"/>
+            <arg column="content_text" javaType="java.lang.String"/><arg column="source_url" javaType="java.lang.String"/>
+            <arg column="source_content_id" javaType="java.lang.String"/><arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="platform_code" javaType="java.lang.String"/><arg column="platform_name" javaType="java.lang.String"/>
+            <arg column="platform_nature_code" javaType="java.lang.String"/><arg column="publisher_id" javaType="java.lang.String"/>
+            <arg column="source_account_id" javaType="java.lang.String"/><arg column="publisher_name" javaType="java.lang.String"/>
+            <arg column="publisher_type" javaType="java.lang.String"/><arg column="publisher_verified" javaType="java.lang.Boolean"/>
+            <arg column="follower_count" javaType="java.lang.Long"/><arg column="profile_url" javaType="java.lang.String"/>
+            <arg column="metric_snapshot_at" javaType="java.time.LocalDateTime"/><arg column="like_count" javaType="java.lang.Long"/>
+            <arg column="favorite_count" javaType="java.lang.Long"/><arg column="comment_count" javaType="java.lang.Long"/>
+            <arg column="repost_count" javaType="java.lang.Long"/><arg column="share_count" javaType="java.lang.Long"/>
+            <arg column="view_count" javaType="java.lang.Long"/><arg column="analysis_status" javaType="java.lang.String"/>
+            <arg column="analysis_id" javaType="java.lang.String"/><arg column="analysis_key" javaType="java.lang.String"/>
+            <arg column="analysis_version" javaType="java.lang.Integer"/><arg column="relevance_code" javaType="java.lang.String"/>
+            <arg column="sentiment_code" javaType="java.lang.String"/><arg column="business_category_code" javaType="java.lang.String"/>
+            <arg column="business_category_name" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="current_risk_level" javaType="java.lang.String"/><arg column="potential_risk_level" javaType="java.lang.String"/>
+            <arg column="current_risk_score" javaType="java.math.BigDecimal"/><arg column="potential_risk_score" javaType="java.math.BigDecimal"/>
+            <arg column="confidence" javaType="java.math.BigDecimal"/><arg column="manual_review_suggested" javaType="java.lang.Boolean"/>
+            <arg column="analysis_source_code" javaType="java.lang.String"/><arg column="model_name" javaType="java.lang.String"/>
+            <arg column="model_version" javaType="java.lang.String"/><arg column="prompt_version" javaType="java.lang.String"/>
+            <arg column="analyzed_at" javaType="java.time.LocalDateTime"/><arg column="event_id" javaType="java.lang.String"/>
+            <arg column="event_code" javaType="java.lang.String"/><arg column="event_title" javaType="java.lang.String"/>
+            <arg column="event_status" javaType="java.lang.String"/><arg column="event_current_risk_level" javaType="java.lang.String"/>
+            <arg column="event_potential_risk_level" javaType="java.lang.String"/><arg column="is_simulated" javaType="java.lang.Boolean"/>
+            <arg column="data_version" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="CommentRow" type="com.sunflower.reputationrisk.opinion.query.OpinionCommentRow">
+        <constructor>
+            <idArg column="comment_id" javaType="java.lang.String"/><arg column="parent_comment_id" javaType="java.lang.String"/>
+            <arg column="root_comment_id" javaType="java.lang.String"/><arg column="comment_level" javaType="java.lang.Integer"/>
+            <arg column="source_comment_id" javaType="java.lang.String"/><arg column="content" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/><arg column="publisher_name" javaType="java.lang.String"/>
+            <arg column="publisher_type" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="BaseFrom">
+        FROM raw_public_opinion r
+        JOIN source_platform sp ON sp.id = r.platform_id
+        LEFT JOIN publisher_account pa ON pa.id = r.publisher_id
+        LEFT JOIN metric_snapshot ms ON ms.id = (
+            SELECT newest_metric.id FROM metric_snapshot newest_metric
+            WHERE newest_metric.content_id = r.id
+            ORDER BY newest_metric.snapshot_at DESC, newest_metric.id DESC LIMIT 1
+        )
+        LEFT JOIN content_analysis latest_attempt ON latest_attempt.id = (
+            SELECT attempt.id FROM content_analysis attempt
+            WHERE attempt.content_id = r.id
+            ORDER BY attempt.analyzed_at DESC, attempt.id DESC LIMIT 1
+        )
+        LEFT JOIN content_analysis latest_effective ON latest_effective.id = (
+            SELECT successful.id FROM content_analysis successful
+            WHERE successful.content_id = r.id AND successful.analysis_status = 'SUCCESS'
+            ORDER BY successful.analyzed_at DESC, successful.id DESC LIMIT 1
+        )
+        LEFT JOIN business_category bc ON bc.category_code = latest_effective.business_category_code
+        LEFT JOIN event_content_relation ecr ON ecr.id = (
+            SELECT relation_row.id FROM event_content_relation relation_row
+            WHERE relation_row.content_id = r.id
+            ORDER BY relation_row.is_primary DESC, relation_row.related_at DESC, relation_row.id DESC LIMIT 1
+        )
+        LEFT JOIN public_opinion_event pe ON pe.id = ecr.event_id
+    </sql>
+
+    <sql id="BaseWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">AND (r.title LIKE CONCAT('%', #{keyword}, '%') OR r.content_text LIKE CONCAT('%', #{keyword}, '%'))</if>
+            <if test="platformCode != null and platformCode != ''">AND sp.platform_code = #{platformCode}</if>
+            <if test="businessCategoryCode != null and businessCategoryCode != ''">AND latest_effective.business_category_code = #{businessCategoryCode}</if>
+            <if test="currentRiskLevel != null and currentRiskLevel != ''">AND latest_effective.risk_level_code = #{currentRiskLevel}</if>
+            <if test="potentialRiskLevel != null and potentialRiskLevel != ''">AND latest_effective.potential_risk_level_code = #{potentialRiskLevel}</if>
+            <if test="eventId != null">AND pe.event_code = #{eventId}</if>
+            <if test="analysisStatus == 'SUCCESS'">AND latest_effective.id IS NOT NULL</if>
+            <if test="analysisStatus == 'NOT_ANALYZED'">AND latest_attempt.id IS NULL</if>
+            <if test="analysisStatus == 'PROCESSING'">AND latest_effective.id IS NULL AND latest_attempt.analysis_status = 'PROCESSING'</if>
+            <if test="analysisStatus == 'FAILED'">AND latest_effective.id IS NULL AND latest_attempt.id IS NOT NULL AND latest_attempt.analysis_status != 'PROCESSING'</if>
+        </where>
+    </sql>
+
+    <sql id="Columns">
+        r.public_id AS content_id, r.title, r.content_text, r.source_url, r.source_content_id, r.published_at,
+        sp.platform_code, sp.platform_name, sp.platform_nature_code,
+        pa.public_id AS publisher_id, pa.source_account_id, pa.display_name AS publisher_name,
+        pa.publisher_type_code AS publisher_type, pa.verified AS publisher_verified, pa.follower_count, pa.profile_url,
+        ms.snapshot_at AS metric_snapshot_at, ms.like_count, ms.favorite_count, ms.comment_count, ms.repost_count,
+        ms.share_count, ms.view_count,
+        CASE WHEN latest_attempt.id IS NULL THEN 'NOT_ANALYZED'
+             WHEN latest_effective.id IS NOT NULL THEN 'SUCCESS'
+             WHEN latest_attempt.analysis_status = 'PROCESSING' THEN 'PROCESSING'
+             ELSE 'FAILED' END AS analysis_status,
+        latest_effective.public_id AS analysis_id, latest_effective.analysis_key, latest_effective.analysis_version,
+        latest_effective.relevance_code, latest_effective.sentiment_code, latest_effective.business_category_code,
+        bc.category_name AS business_category_name, latest_effective.issue_code,
+        latest_effective.risk_level_code AS current_risk_level,
+        latest_effective.potential_risk_level_code AS potential_risk_level,
+        latest_effective.current_risk_score, latest_effective.potential_risk_score, latest_effective.confidence,
+        latest_effective.need_manual_review AS manual_review_suggested, latest_effective.analysis_source_code,
+        latest_effective.model_name, latest_effective.model_version, latest_effective.prompt_version,
+        latest_effective.analyzed_at,
+        pe.event_code AS event_id, pe.event_code, pe.event_title,
+        CASE WHEN pe.status_code IN ('NEW', 'ANALYZED', 'REVIEW', 'ROUTED', 'PROCESSING', 'OBSERVING', 'CLOSED', 'REOPENED')
+             THEN pe.status_code ELSE NULL END AS event_status,
+        pe.current_risk_level AS event_current_risk_level, pe.potential_risk_level AS event_potential_risk_level,
+        r.is_simulated, r.data_version
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) <include refid="BaseFrom"/> <include refid="BaseWhere"/>
+    </select>
+
+    <select id="findPage" resultMap="OpinionRow">
+        SELECT <include refid="Columns"/> <include refid="BaseFrom"/> <include refid="BaseWhere"/>
+        <choose>
+            <when test="sort == 'publishedAt,asc'">ORDER BY r.published_at ASC, r.id ASC</when>
+            <when test="sort == 'followerCount,desc'">ORDER BY pa.follower_count DESC, r.published_at DESC, r.id DESC</when>
+            <when test="sort == 'engagement,desc'">ORDER BY (COALESCE(ms.like_count, 0) + COALESCE(ms.favorite_count, 0) + COALESCE(ms.comment_count, 0) + COALESCE(ms.share_count, 0)) DESC, r.published_at DESC, r.id DESC</when>
+            <otherwise>ORDER BY r.published_at DESC, r.id DESC</otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findByPublicId" resultMap="OpinionRow">
+        SELECT <include refid="Columns"/> <include refid="BaseFrom"/> WHERE r.public_id = #{contentId}
+    </select>
+
+    <select id="findCommentsByPublicContentId" resultMap="CommentRow">
+        SELECT c.public_id AS comment_id, parent.public_id AS parent_comment_id, root.public_id AS root_comment_id, c.comment_level, c.source_comment_id,
+               c.comment_text AS content, c.published_at, pa.display_name AS publisher_name,
+               pa.publisher_type_code AS publisher_type
+        FROM public_opinion_comment c
+        LEFT JOIN publisher_account pa ON pa.id = c.publisher_id
+        LEFT JOIN public_opinion_comment parent ON parent.id = c.parent_comment_id
+        LEFT JOIN public_opinion_comment root ON root.id = c.root_comment_id
+        JOIN raw_public_opinion opinion ON opinion.id = c.content_id
+        WHERE opinion.public_id = #{contentId}
+        ORDER BY c.published_at ASC, c.id ASC
+    </select>
+</mapper>

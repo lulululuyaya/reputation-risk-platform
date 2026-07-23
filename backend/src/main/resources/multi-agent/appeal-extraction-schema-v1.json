@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AppealExtractionResult",
+  "type": "object",
+  "required": [
+    "coreAppeal",
+    "secondaryAppeals",
+    "businessCategoryCode",
+    "issueCode",
+    "affectedObjects",
+    "affectedScope",
+    "requestedActions",
+    "urgencySignals",
+    "candidateIssueCodes",
+    "confidence",
+    "evidence",
+    "warnings"
+  ],
+  "properties": {
+    "coreAppeal": {
+      "type": ["string", "null"]
+    },
+    "secondaryAppeals": {
+      "type": "array"
+    },
+    "businessCategoryCode": {
+      "type": ["string", "null"]
+    },
+    "issueCode": {
+      "type": ["string", "null"]
+    },
+    "affectedObjects": {
+      "type": "array"
+    },
+    "affectedScope": {
+      "type": ["string", "null"]
+    },
+    "requestedActions": {
+      "type": "array"
+    },
+    "urgencySignals": {
+      "type": "array"
+    },
+    "candidateIssueCodes": {
+      "type": "array"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "evidence": {
+      "type": "array"
+    },
+    "warnings": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": true
+}

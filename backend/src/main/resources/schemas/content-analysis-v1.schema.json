@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content-analysis-v1.schema.json",
+  "title": "Persisted LLM Content Analysis V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["isRelevant", "sentimentCode", "stanceCode", "contentTypeCode", "primaryBusinessCategoryCode", "issueCode", "coreAppeal", "riskTypeCodes", "currentRiskLevel", "potentialRiskLevel", "needHandling", "confidence", "evidence"],
+  "properties": {
+    "isRelevant": {"type": "boolean"},
+    "sentimentCode": {"type": "string", "enum": ["POSITIVE", "NEUTRAL", "NEGATIVE", "MIXED", "UNKNOWN"]},
+    "stanceCode": {"type": "string", "enum": ["SUPPORT", "OPPOSE", "NEUTRAL", "UNKNOWN"]},
+    "contentTypeCode": {"type": "string", "enum": ["USER_POST", "NEWS_REPORT", "COMPLAINT_RECORD", "QUESTION_ANSWER", "GENERAL_DISCUSSION", "MARKETING_PROMOTION", "OFFICIAL_RESPONSE", "UNKNOWN"]},
+    "primaryBusinessCategoryCode": {"type": ["string", "null"]},
+    "issueCode": {"type": ["string", "null"]},
+    "coreAppeal": {"type": ["string", "null"]},
+    "riskTypeCodes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "currentRiskLevel": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNCLASSIFIED"]},
+    "potentialRiskLevel": {"type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNCLASSIFIED"]},
+    "needHandling": {"type": "boolean"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "evidence": {"type": "array", "items": {"type": "object"}}
+  }
+}

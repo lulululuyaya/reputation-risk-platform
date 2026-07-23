@@ -1,0 +1,26 @@
+-- M7-B audit only: vectors remain in the configured VectorStore, never in MySQL.
+CREATE TABLE knowledge_vector_index (
+    id BIGINT NOT NULL,
+    public_id VARCHAR(64) NOT NULL,
+    knowledge_type VARCHAR(16) NOT NULL,
+    knowledge_public_id VARCHAR(64) NOT NULL,
+    version_public_id VARCHAR(64) NOT NULL,
+    document_id VARCHAR(160) NOT NULL,
+    chunk_type VARCHAR(32) NOT NULL,
+    chunk_order INT NOT NULL,
+    content_fingerprint CHAR(64) NOT NULL,
+    embedding_model VARCHAR(160) NULL,
+    vector_store_type VARCHAR(32) NOT NULL,
+    index_status VARCHAR(16) NOT NULL,
+    indexed_at DATETIME(3) NULL,
+    failure_reason VARCHAR(1024) NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_knowledge_vector_public_id (public_id),
+    UNIQUE KEY uk_knowledge_vector_document (document_id, vector_store_type),
+    KEY idx_knowledge_vector_status (index_status, knowledge_type, indexed_at DESC),
+    KEY idx_knowledge_vector_knowledge (knowledge_type, knowledge_public_id, version_public_id),
+    CONSTRAINT chk_knowledge_vector_type CHECK (knowledge_type IN ('CASE','SOP')),
+    CONSTRAINT chk_knowledge_vector_status CHECK (index_status IN ('PENDING','INDEXED','FAILED','DELETED','STALE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

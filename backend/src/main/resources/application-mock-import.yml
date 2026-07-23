@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: mock-import
+
+mock:
+  import:
+    enabled: ${MOCK_IMPORT_ENABLED:false}
+    data-dir: ${MOCK_DATA_DIR:../data/mock}
+    reset-existing-simulated: ${MOCK_IMPORT_RESET_EXISTING_SIMULATED:false}

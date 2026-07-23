@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.PublicOpinionCommentMapper">
+    <resultMap id="PublicOpinionCommentResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublicOpinionComment">
+        <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="platformId" column="platform_id"/><result property="contentId" column="content_id"/>
+        <result property="publisherId" column="publisher_id"/><result property="sourceCommentId" column="source_comment_id"/>
+        <result property="parentCommentId" column="parent_comment_id"/><result property="rootCommentId" column="root_comment_id"/>
+        <result property="commentLevel" column="comment_level"/><result property="commentText" column="comment_text"/>
+        <result property="publishedAt" column="published_at"/><result property="collectedAt" column="collected_at"/>
+        <result property="simulated" column="is_simulated"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, public_id, platform_id, content_id, publisher_id, source_comment_id, parent_comment_id, root_comment_id, comment_level, comment_text, published_at, collected_at, is_simulated, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublicOpinionComment">
+        INSERT INTO public_opinion_comment (id, public_id, platform_id, content_id, publisher_id, source_comment_id, parent_comment_id, root_comment_id, comment_level, comment_text, published_at, collected_at, is_simulated)
+        VALUES (#{id}, #{publicId}, #{platformId}, #{contentId}, #{publisherId}, #{sourceCommentId}, #{parentCommentId}, #{rootCommentId}, #{commentLevel}, #{commentText}, #{publishedAt}, #{collectedAt}, #{simulated})
+    </insert>
+    <select id="findById" resultMap="PublicOpinionCommentResultMap">SELECT <include refid="BaseColumns"/> FROM public_opinion_comment WHERE id = #{id}</select>
+    <select id="findByPlatformIdAndSourceCommentId" resultMap="PublicOpinionCommentResultMap">SELECT <include refid="BaseColumns"/> FROM public_opinion_comment WHERE platform_id = #{platformId} AND source_comment_id = #{sourceCommentId}</select>
+</mapper>

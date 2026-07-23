@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RiskIdentificationResult",
+  "type": "object",
+  "required": [
+    "riskTypes",
+    "sensitiveTags",
+    "consumerRightsRisk",
+    "legalRisk",
+    "regulatoryRisk",
+    "dataSecurityRisk",
+    "fundSecurityRisk",
+    "reputationalRisk",
+    "needHandling",
+    "manualReviewRequired",
+    "semanticCurrentRiskLevel",
+    "semanticPotentialRiskLevel",
+    "riskReasons",
+    "missingInformation",
+    "conflictsWithRuleAssessment",
+    "confidence",
+    "evidence",
+    "warnings"
+  ],
+  "properties": {
+    "riskTypes": {
+      "type": "array"
+    },
+    "sensitiveTags": {
+      "type": "array"
+    },
+    "consumerRightsRisk": {
+      "type": "boolean"
+    },
+    "legalRisk": {
+      "type": "boolean"
+    },
+    "regulatoryRisk": {
+      "type": "boolean"
+    },
+    "dataSecurityRisk": {
+      "type": "boolean"
+    },
+    "fundSecurityRisk": {
+      "type": "boolean"
+    },
+    "reputationalRisk": {
+      "type": "boolean"
+    },
+    "needHandling": {
+      "type": "boolean"
+    },
+    "manualReviewRequired": {
+      "type": "boolean"
+    },
+    "semanticCurrentRiskLevel": {
+      "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    },
+    "semanticPotentialRiskLevel": {
+      "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+    },
+    "riskReasons": {
+      "type": "array"
+    },
+    "missingInformation": {
+      "type": "array"
+    },
+    "conflictsWithRuleAssessment": {
+      "type": "boolean"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "evidence": {
+      "type": "array"
+    },
+    "warnings": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": true
+}

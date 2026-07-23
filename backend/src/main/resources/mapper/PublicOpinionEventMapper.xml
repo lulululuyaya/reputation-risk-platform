@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.PublicOpinionEventMapper">
+    <resultMap id="PublicOpinionEventResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublicOpinionEvent">
+        <id property="id" column="id"/><result property="publicId" column="event_code"/><result property="eventCode" column="event_code"/><result property="eventTitle" column="event_title"/>
+        <result property="eventSummary" column="event_summary"/><result property="businessTopicCode" column="business_topic_code"/>
+        <result property="issueCode" column="issue_code"/><result property="currentRiskLevel" column="current_risk_level"/>
+        <result property="potentialRiskLevel" column="potential_risk_level"/><result property="priorityCode" column="priority_code"/>
+        <result property="statusCode" column="status_code"/><result property="eventStartAt" column="event_start_at"/>
+        <result property="eventEndAt" column="event_end_at"/><result property="version" column="version"/>
+        <result property="simulated" column="is_simulated"/><result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, event_code, event_title, event_summary, business_topic_code, issue_code, current_risk_level, potential_risk_level, priority_code, status_code, event_start_at, event_end_at, version, is_simulated, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.PublicOpinionEvent">
+        INSERT INTO public_opinion_event (id, event_code, event_title, event_summary, business_topic_code, issue_code, current_risk_level, potential_risk_level, priority_code, status_code, event_start_at, event_end_at, version, is_simulated)
+        VALUES (#{id}, #{eventCode}, #{eventTitle}, #{eventSummary}, #{businessTopicCode}, #{issueCode}, #{currentRiskLevel}, #{potentialRiskLevel}, #{priorityCode}, #{statusCode}, #{eventStartAt}, #{eventEndAt}, #{version}, #{simulated})
+    </insert>
+    <select id="findById" resultMap="PublicOpinionEventResultMap">SELECT <include refid="BaseColumns"/> FROM public_opinion_event WHERE id = #{id}</select>
+    <select id="findByEventCode" resultMap="PublicOpinionEventResultMap">SELECT <include refid="BaseColumns"/> FROM public_opinion_event WHERE event_code = #{eventCode}</select>
+</mapper>

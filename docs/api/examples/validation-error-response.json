@@ -1,0 +1,13 @@
+{
+  "code": "VERSION_CONFLICT",
+  "message": "资源已被其他操作更新，请刷新后重试。",
+  "traceId": "trc-20260721-000099",
+  "timestamp": "2026-07-21T10:18:00.000+08:00",
+  "details": [
+    {
+      "field": "expectedVersion",
+      "reasonCode": "VERSION_MISMATCH",
+      "message": "提交版本为 7，当前版本为 8。"
+    }
+  ]
+}

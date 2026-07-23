@@ -1,0 +1,56 @@
+# macOS
+.DS_Store
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Maven build output
+target/
+backend/target/
+
+# Local-only environment files
+.env
+backend/.env
+.env.local
+
+# Maven Wrapper runtime files
+backend/.mvn/timing.properties
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Rebuildable, non-production M7 SimpleVectorStore index files.
+runtime/rag/
+backend/runtime/rag/
+
+# Node.js / pnpm
+node_modules/
+.pnpm-store/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Logs
+*.log
+logs/
+
+# Local application configuration
+application-local.yml
+application-local.yaml
+application-dev.yml
+application-dev.yaml
+backend/src/main/resources/application-local.yml
+backend/src/main/resources/application-local.yaml
+
+# Test and coverage output
+coverage/
+test-results/
+playwright-report/
+
+# Temporary files
+*.tmp
+*.temp

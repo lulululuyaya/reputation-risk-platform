@@ -1,0 +1,11 @@
+spring:
+  config:
+    activate:
+      on-profile: rule-analysis
+
+rule-analysis:
+  enabled: ${RULE_ANALYSIS_ENABLED:false}
+  # Ground Truth is reserved for the explicit offline evaluation phase after
+  # every requested analysis baseline has been persisted.
+  evaluation-enabled: ${RULE_ANALYSIS_EVALUATION_ENABLED:false}
+  data-version: ${RULE_ANALYSIS_DATA_VERSION:SUNFLOWER_MOCK_DATA_V1}

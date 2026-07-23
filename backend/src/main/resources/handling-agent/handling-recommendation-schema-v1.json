@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HandlingRecommendationResult",
+  "type": "object",
+  "required": [
+    "summary",
+    "urgency",
+    "manualReviewRequired",
+    "recommendedActions",
+    "observationPlan"
+  ],
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "urgency": {
+      "enum": ["NORMAL", "PRIORITY", "URGENT", "EMERGENCY"]
+    },
+    "manualReviewRequired": {
+      "type": "boolean"
+    },
+    "provisional": {
+      "type": "boolean"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "generationMode": {
+      "type": "string"
+    },
+    "recommendedActions": {
+      "type": "array"
+    },
+    "sopReferences": {
+      "type": "array"
+    },
+    "caseReferences": {
+      "type": "array"
+    },
+    "observationPlan": {
+      "type": "object"
+    },
+    "responseDraft": {
+      "type": ["object", "null"]
+    },
+    "warnings": {
+      "type": "array"
+    },
+    "missingInformation": {
+      "type": "array"
+    },
+    "conflicts": {
+      "type": "array"
+    },
+    "unavailableCapabilities": {
+      "type": "array"
+    }
+  },
+  "additionalProperties": true
+}

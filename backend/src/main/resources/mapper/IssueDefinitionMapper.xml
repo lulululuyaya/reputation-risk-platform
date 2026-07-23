@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.IssueDefinitionMapper">
+    <resultMap id="IssueDefinitionMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.IssueDefinition">
+        <id property="id" column="id"/>
+        <result property="issueCode" column="issue_code"/><result property="businessCategoryId" column="business_category_id"/>
+        <result property="issueName" column="issue_name"/><result property="issueDescription" column="issue_description"/>
+        <result property="manualReviewRequired" column="manual_review_required"/>
+        <result property="enabled" column="enabled"/><result property="displayOrder" column="display_order"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <select id="findByIssueCode" resultMap="IssueDefinitionMap">
+        SELECT id, issue_code, business_category_id, issue_name, issue_description, manual_review_required, enabled, display_order, created_at, updated_at
+        FROM issue_definition WHERE issue_code = #{issueCode} AND enabled = 1
+    </select>
+    <select id="findAnyByIssueCode" resultMap="IssueDefinitionMap">
+        SELECT id, issue_code, business_category_id, issue_name, issue_description, manual_review_required, enabled, display_order, created_at, updated_at
+        FROM issue_definition WHERE issue_code = #{issueCode}
+    </select>
+    <select id="findEnabled" resultMap="IssueDefinitionMap">
+        SELECT id, issue_code, business_category_id, issue_name, issue_description, manual_review_required, enabled, display_order, created_at, updated_at
+        FROM issue_definition WHERE enabled = 1 ORDER BY display_order, id
+    </select>
+</mapper>

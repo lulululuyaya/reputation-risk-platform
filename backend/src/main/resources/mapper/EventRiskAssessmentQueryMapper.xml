@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.EventRiskAssessmentQueryMapper">
+    <!-- event_code is the public EVT identifier. event_risk_assessment.event_id remains an internal FK. -->
+    <resultMap id="AssessmentRow" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.EventRiskAssessment">
+        <id property="id" column="id"/>
+        <result property="publicId" column="public_id"/>
+        <result property="eventId" column="event_id"/>
+        <result property="assessmentKey" column="assessment_key"/>
+        <result property="assessmentVersion" column="assessment_version"/>
+        <result property="ruleVersion" column="rule_version"/>
+        <result property="assessmentTime" column="assessment_time"/>
+        <result property="inputFingerprint" column="input_fingerprint"/>
+        <result property="assessmentStatus" column="assessment_status"/>
+        <result property="currentRiskScore" column="current_risk_score"/>
+        <result property="currentRiskLevel" column="current_risk_level"/>
+        <result property="potentialRiskScore" column="potential_risk_score"/>
+        <result property="potentialRiskLevel" column="potential_risk_level"/>
+        <result property="trendDirection" column="trend_direction"/>
+        <result property="escalationProbability" column="escalation_probability"/>
+        <result property="confidence" column="confidence"/>
+        <result property="dataCompleteness" column="data_completeness"/>
+        <result property="analysisSourceCode" column="analysis_source_code"/>
+        <result property="featureSnapshot" column="feature_snapshot"/>
+        <result property="factorContributions" column="factor_contributions"/>
+        <result property="evidence" column="evidence"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+    <sql id="AssessmentColumns">assessment.id, assessment.public_id, assessment.event_id, assessment.assessment_key, assessment.assessment_version, assessment.rule_version, assessment.assessment_time, assessment.input_fingerprint, assessment.assessment_status, assessment.current_risk_score, assessment.current_risk_level, assessment.potential_risk_score, assessment.potential_risk_level, assessment.trend_direction, assessment.escalation_probability, assessment.confidence, assessment.data_completeness, assessment.analysis_source_code, assessment.feature_snapshot, assessment.factor_contributions, assessment.evidence, assessment.created_at</sql>
+
+    <select id="findInternalEventIdByEventCode" resultType="long">
+        SELECT id FROM public_opinion_event WHERE event_code = #{eventPublicId} LIMIT 1
+    </select>
+    <select id="findLatestByEventCode" resultMap="AssessmentRow">
+        SELECT <include refid="AssessmentColumns"/> FROM event_risk_assessment assessment
+        JOIN public_opinion_event event ON event.id = assessment.event_id
+        WHERE event.event_code = #{eventPublicId} AND assessment.assessment_key = #{assessmentKey}
+        ORDER BY assessment.assessment_time DESC, assessment.id DESC
+        LIMIT 1
+    </select>
+    <select id="countHistoryByEventCode" resultType="long">
+        SELECT COUNT(*) FROM event_risk_assessment assessment
+        JOIN public_opinion_event event ON event.id = assessment.event_id
+        WHERE event.event_code = #{eventPublicId} AND assessment.assessment_key = #{assessmentKey}
+    </select>
+    <select id="findHistoryByEventCode" resultMap="AssessmentRow">
+        SELECT <include refid="AssessmentColumns"/> FROM event_risk_assessment assessment
+        JOIN public_opinion_event event ON event.id = assessment.event_id
+        WHERE event.event_code = #{eventPublicId} AND assessment.assessment_key = #{assessmentKey}
+        ORDER BY assessment.assessment_time DESC, assessment.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="findHistoryByEventCodeAscending" resultMap="AssessmentRow">
+        SELECT <include refid="AssessmentColumns"/> FROM event_risk_assessment assessment
+        JOIN public_opinion_event event ON event.id = assessment.event_id
+        WHERE event.event_code = #{eventPublicId} AND assessment.assessment_key = #{assessmentKey}
+        ORDER BY assessment.assessment_time ASC, assessment.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

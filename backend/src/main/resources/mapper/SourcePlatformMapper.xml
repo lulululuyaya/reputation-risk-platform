@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.SourcePlatformMapper">
+    <resultMap id="SourcePlatformResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.SourcePlatform">
+        <id property="id" column="id"/>
+        <result property="platformCode" column="platform_code"/>
+        <result property="platformName" column="platform_name"/>
+        <result property="platformNatureCode" column="platform_nature_code"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, platform_code, platform_name, platform_nature_code, enabled, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.SourcePlatform" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO source_platform (platform_code, platform_name, platform_nature_code, enabled)
+        VALUES (#{platformCode}, #{platformName}, #{platformNatureCode}, #{enabled})
+    </insert>
+    <select id="findById" resultMap="SourcePlatformResultMap">SELECT <include refid="BaseColumns"/> FROM source_platform WHERE id = #{id}</select>
+    <select id="findByPlatformCode" resultMap="SourcePlatformResultMap">SELECT <include refid="BaseColumns"/> FROM source_platform WHERE platform_code = #{platformCode}</select>
+</mapper>

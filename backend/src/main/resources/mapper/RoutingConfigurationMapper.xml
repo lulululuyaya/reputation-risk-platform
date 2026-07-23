@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.RoutingConfigurationMapper">
+    <select id="findPublishedAt" resultType="com.sunflower.reputationrisk.routing.persistence.RoutingRuleSetRow">
+        SELECT id, public_id AS publicId, rule_set_code AS ruleSetCode, version_no AS versionNo
+        FROM routing_rule_set
+        WHERE status = 'PUBLISHED' AND effective_from &lt;= #{effectiveAt}
+          AND (effective_to IS NULL OR effective_to &gt; #{effectiveAt})
+        ORDER BY effective_from DESC, id DESC LIMIT 1
+    </select>
+    <select id="findMappingsByRuleSetId" resultType="com.sunflower.reputationrisk.routing.persistence.RoutingMappingRow">
+        SELECT mapping.public_id AS publicId, issue_definition.issue_code AS issueCode, unit.unit_code AS departmentCode,
+               mapping.relation_type AS relationType, mapping.condition_code AS conditionCode,
+               CAST(mapping.condition_params AS CHAR) AS conditionParams, mapping.priority AS priority,
+               mapping.enabled AS mappingEnabled, unit.enabled AS departmentEnabled
+        FROM issue_department_mapping mapping
+        JOIN issue_definition ON issue_definition.id = mapping.issue_definition_id AND issue_definition.enabled = 1
+        JOIN organization_unit unit ON unit.id = mapping.organization_unit_id
+        WHERE mapping.routing_rule_set_id = #{ruleSetId}
+        ORDER BY mapping.priority, mapping.id
+    </select>
+    <select id="findEscalationRulesByRuleSetId" resultType="com.sunflower.reputationrisk.routing.persistence.EscalationRuleRow">
+        SELECT rule_row.public_id AS publicId, rule_row.rule_code AS ruleCode, rule_row.condition_type AS conditionType,
+               CAST(rule_row.condition_params AS CHAR) AS conditionParams, rule_row.action_code AS actionCode,
+               unit.unit_code AS departmentCode, rule_row.priority AS priority, rule_row.enabled AS enabled,
+               CASE WHEN unit.id IS NULL THEN 1 ELSE unit.enabled END AS departmentEnabled
+        FROM escalation_rule rule_row
+        LEFT JOIN organization_unit unit ON unit.id = rule_row.target_organization_unit_id
+        WHERE rule_row.routing_rule_set_id = #{ruleSetId}
+        ORDER BY rule_row.priority, rule_row.id
+    </select>
+</mapper>

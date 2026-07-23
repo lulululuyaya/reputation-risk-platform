@@ -1,0 +1,8 @@
+{
+  "expectedVersion": 7,
+  "decisionCode": "ADJUST_ASSESSMENT",
+  "currentRisk": { "score": 62.0, "levelCode": "HIGH" },
+  "potentialRisk": { "score": 80.0, "levelCode": "CRITICAL" },
+  "reason": "核验发现两家财经媒体已转载，且新增投诉内容包含可核验账单截图，人工上调当前及潜在风险。",
+  "evidenceOpinionIds": ["OPN-20260721-188", "OPN-20260721-219"]
+}

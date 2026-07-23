@@ -1,0 +1,9 @@
+# The tracked application-local.yml reads its database settings only from
+# environment variables. Do not add a password or other credentials here.
+#
+# Required for local database access:
+#   DB_PASSWORD
+#
+# Optional safe defaults are provided for DB_URL and DB_USERNAME in
+# application-local.yml. Configure all credentials through environment
+# variables rather than local configuration files.

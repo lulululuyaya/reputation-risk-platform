@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "content-analysis-agent-v1.schema.json",
+  "title": "Content Analysis Agent V1 Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "relevant", "contentType", "sentiment", "coreAppeal", "businessCategoryCandidate",
+    "issueCodeCandidates", "semanticRiskSignals", "mediaInvolved", "regulatoryInvolved",
+    "officialResponse", "manualReviewSuggested", "confidence", "evidence", "modelName",
+    "modelVersion", "promptVersion", "analysisVersion", "fallbackReason"
+  ],
+  "properties": {
+    "relevant": { "type": "boolean" },
+    "contentType": {
+      "type": "string",
+      "enum": ["USER_POST", "NEWS_REPORT", "COMPLAINT_RECORD", "QUESTION_ANSWER", "GENERAL_DISCUSSION", "MARKETING_PROMOTION", "OFFICIAL_RESPONSE", "UNKNOWN"]
+    },
+    "sentiment": { "type": "string", "enum": ["POSITIVE", "NEUTRAL", "NEGATIVE", "MIXED", "UNKNOWN"] },
+    "coreAppeal": { "type": ["string", "null"] },
+    "businessCategoryCandidate": { "type": ["string", "null"] },
+    "issueCodeCandidates": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "semanticRiskSignals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consumerRightsRisk", "legalRisk", "regulatoryRisk", "dataSecurityRisk", "fundSecurityRisk",
+        "suspectedFraudRisk", "misleadingMarketingRisk", "collectionComplianceRisk", "evidenceReliability"
+      ],
+      "properties": {
+        "consumerRightsRisk": { "type": "boolean" },
+        "legalRisk": { "type": "boolean" },
+        "regulatoryRisk": { "type": "boolean" },
+        "dataSecurityRisk": { "type": "boolean" },
+        "fundSecurityRisk": { "type": "boolean" },
+        "suspectedFraudRisk": { "type": "boolean" },
+        "misleadingMarketingRisk": { "type": "boolean" },
+        "collectionComplianceRisk": { "type": "boolean" },
+        "evidenceReliability": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "mediaInvolved": { "type": "boolean" },
+    "regulatoryInvolved": { "type": "boolean" },
+    "officialResponse": { "type": "boolean" },
+    "manualReviewSuggested": { "type": "boolean" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidenceType", "sourceType", "quote", "reason"],
+        "properties": {
+          "evidenceType": { "type": "string", "enum": ["TEXT_QUOTE", "COMMENT_SUMMARY_QUOTE"] },
+          "sourceType": { "type": "string", "enum": ["TITLE", "CONTENT", "COMMENT_SUMMARY"] },
+          "quote": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "modelName": { "type": "string", "minLength": 1 },
+    "modelVersion": { "type": "string", "minLength": 1 },
+    "promptVersion": { "type": "string", "const": "content-analysis-agent-v1" },
+    "analysisVersion": { "type": "string", "minLength": 1 },
+    "fallbackReason": { "type": ["string", "null"] }
+  }
+}

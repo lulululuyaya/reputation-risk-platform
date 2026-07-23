@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.RawPublicOpinionMapper">
+    <resultMap id="RawPublicOpinionResultMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.RawPublicOpinion">
+        <id property="id" column="id"/><result property="publicId" column="public_id"/><result property="platformId" column="platform_id"/><result property="publisherId" column="publisher_id"/>
+        <result property="sourceContentId" column="source_content_id"/><result property="contentTypeCode" column="content_type_code"/>
+        <result property="title" column="title"/><result property="contentText" column="content_text"/><result property="cleanedText" column="cleaned_text"/>
+        <result property="sourceUrl" column="source_url"/><result property="mediaTypeCode" column="media_type_code"/><result property="mediaResources" column="media_resources"/>
+        <result property="publishedAt" column="published_at"/><result property="collectedAt" column="collected_at"/><result property="importedAt" column="imported_at"/>
+        <result property="rawPayload" column="raw_payload"/><result property="simulated" column="is_simulated"/><result property="dataVersion" column="data_version"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="BaseColumns">id, public_id, platform_id, publisher_id, source_content_id, content_type_code, title, content_text, cleaned_text, source_url, media_type_code, media_resources, published_at, collected_at, imported_at, raw_payload, is_simulated, data_version, created_at, updated_at</sql>
+    <insert id="insert" parameterType="com.sunflower.reputationrisk.infrastructure.persistence.entity.RawPublicOpinion">
+        INSERT INTO raw_public_opinion (id, public_id, platform_id, publisher_id, source_content_id, content_type_code, title, content_text, cleaned_text, source_url, media_type_code, media_resources, published_at, collected_at, imported_at, raw_payload, is_simulated, data_version)
+        VALUES (#{id}, #{publicId}, #{platformId}, #{publisherId}, #{sourceContentId}, #{contentTypeCode}, #{title}, #{contentText}, #{cleanedText}, #{sourceUrl}, #{mediaTypeCode}, #{mediaResources,jdbcType=VARCHAR}, #{publishedAt}, #{collectedAt}, #{importedAt}, #{rawPayload,jdbcType=VARCHAR}, #{simulated}, #{dataVersion})
+    </insert>
+    <select id="findById" resultMap="RawPublicOpinionResultMap">SELECT <include refid="BaseColumns"/> FROM raw_public_opinion WHERE id = #{id}</select>
+    <select id="findByPlatformIdAndSourceContentId" resultMap="RawPublicOpinionResultMap">SELECT <include refid="BaseColumns"/> FROM raw_public_opinion WHERE platform_id = #{platformId} AND source_content_id = #{sourceContentId}</select>
+</mapper>

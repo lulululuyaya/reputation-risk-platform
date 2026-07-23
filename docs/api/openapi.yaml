@@ -1,0 +1,1645 @@
+openapi: 3.1.0
+info:
+  title: 高烈度舆情智能巡航引擎 API
+  version: 1.0.0-api-first
+  description: |
+    本契约只定义 API First 边界，不代表已实现的数据库、后端服务或前端页面。
+    P0 使用本地用户表和 JWT：角色控制操作权限，部门控制数据范围；客户端仅依据 allowedActions 展示，服务端最终执行鉴权与状态校验。
+    所有时间均为 RFC 3339 / ISO 8601 且带毫秒与时区，例如 `2026-07-21T10:15:30.123+08:00`。
+    所有业务枚举使用稳定的全大写 snake-case code；展示名称由客户端按 code 映射。
+    Ground Truth 仅可在离线评测或 mock-local/test 环境使用，绝不作为分析、人工复核或最终研判 API 的字段。
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: api.example.internal
+security:
+  - bearerAuth: []
+tags:
+  - name: Dashboard
+  - name: Opinions
+  - name: Events
+  - name: Reviews
+  - name: Routing
+  - name: WorkOrders
+  - name: SecondaryAlerts
+  - name: Thresholds
+  - name: Identity
+paths:
+  /auth/login:
+    post:
+      tags: [Identity]
+      summary: 本地开发账户登录
+      description: 仅 local 开发环境实现。验证本地用户表后签发 JWT；不得使用前端 personaId 伪造身份。
+      operationId: loginLocalUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/LoginResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /auth/demo-accounts:
+    get:
+      tags: [Identity]
+      summary: 查询本地演示账户列表
+      description: 仅返回可登录账户的展示信息，不返回口令、散列或 JWT。
+      operationId: listLocalDemoAccounts
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/DemoAccountListResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /dashboard/overview:
+    get:
+      tags: [Dashboard]
+      summary: 获取监管大屏概览
+      operationId: getDashboardOverview
+      parameters:
+        - $ref: '#/components/parameters/AsOfAt'
+      responses:
+        '200': { $ref: '#/components/responses/DashboardOverviewResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /opinions:
+    get:
+      tags: [Opinions]
+      summary: 查询原始舆情
+      operationId: listOpinions
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: keyword
+          in: query
+          schema: { type: string, maxLength: 256 }
+        - name: platformCode
+          in: query
+          schema: { $ref: '#/components/schemas/PlatformCode' }
+        - name: businessCategoryCode
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: currentRiskLevel
+          in: query
+          schema: { $ref: '#/components/schemas/RiskLevelCode' }
+        - name: potentialRiskLevel
+          in: query
+          schema: { $ref: '#/components/schemas/RiskLevelCode' }
+        - name: analysisStatus
+          in: query
+          schema: { $ref: '#/components/schemas/OpinionAnalysisStatusCode' }
+        - name: eventId
+          in: query
+          description: 事件公共编号；不接受数据库 Snowflake 数值。
+          schema: { $ref: '#/components/schemas/Identifier' }
+      responses:
+        '200': { $ref: '#/components/responses/OpinionPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /opinions/{id}:
+    get:
+      tags: [Opinions]
+      summary: 获取原始舆情及已产生的机器分析摘要
+      description: 返回的是机器分析；不会返回 Ground Truth，也不会把模型结果表述为事实结论。
+      operationId: getOpinion
+      parameters: [{ $ref: '#/components/parameters/ContentId' }]
+      responses:
+        '200': { $ref: '#/components/responses/OpinionDetailResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /opinions/{id}/comments:
+    get:
+      tags: [Opinions]
+      summary: 查询原始舆情的评论
+      operationId: listOpinionComments
+      parameters:
+        - $ref: '#/components/parameters/ContentId'
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/CommentPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /opinions/{id}/metrics:
+    get:
+      tags: [Opinions]
+      summary: 查询互动指标快照
+      operationId: listOpinionMetricSnapshots
+      parameters: [{ $ref: '#/components/parameters/ContentId' }]
+      responses:
+        '200': { $ref: '#/components/responses/MetricSnapshotsResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /events:
+    get:
+      tags: [Events]
+      summary: 查询 M3-A 正式规则事件列表
+      description: |
+        只读取已冻结的规则事件物化结果；不会触发聚合、重跑 `rule-event-cluster-v1` 或读取 Ground Truth。
+        当前未实现部门路由，`primaryDepartment` 固定允许为 `null`，其业务含义为“待路由”。
+      operationId: listRuleEvents
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: keyword
+          in: query
+          description: 匹配事件标题或摘要；最大 256 个字符。
+          schema: { type: string, maxLength: 256 }
+        - name: status
+          in: query
+          description: 事件状态。
+          schema: { $ref: '#/components/schemas/EventStatusCode' }
+        - name: currentRiskLevel
+          in: query
+          schema: { $ref: '#/components/schemas/RiskLevelCode' }
+        - name: potentialRiskLevel
+          in: query
+          schema: { $ref: '#/components/schemas/RiskLevelCode' }
+        - name: sentimentScope
+          in: query
+          description: 默认只返回负向处置事件；`ALL` 返回全部事件，`POSITIVE` 只返回正向事件。
+          schema: { $ref: '#/components/schemas/EventSentimentScope' }
+        - name: businessCategoryCode
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: platformCode
+          in: query
+          schema: { $ref: '#/components/schemas/EventPlatformCode' }
+        - name: publishedFrom
+          in: query
+          description: 事件成员内容发布时间下界，含该时刻。
+          schema: { $ref: '#/components/schemas/Timestamp' }
+        - name: publishedTo
+          in: query
+          description: 事件成员内容发布时间上界，含该时刻；不得早于 `publishedFrom`。
+          schema: { $ref: '#/components/schemas/Timestamp' }
+        - name: sortBy
+          in: query
+          description: 排序字段；默认 `lastPublishedAt`。
+          schema: { $ref: '#/components/schemas/EventQuerySortField' }
+        - name: sortDirection
+          in: query
+          description: 排序方向；默认 `DESC`。相同排序值必须以 `eventId` 作为稳定次序。
+          schema: { $ref: '#/components/schemas/SortDirection' }
+      responses:
+        '200': { $ref: '#/components/responses/EventQueryPageResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '500': { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}:
+    get:
+      tags: [Events]
+      summary: 获取 M3-A 正式规则事件详情
+      description: |
+        返回业务展示字段，不暴露稳定 fingerprint、原始模型输出或聚合审计 JSON。
+        没有成员内容的事件属于数据异常，不返回正常详情。
+      operationId: getRuleEvent
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      responses:
+        '200': { $ref: '#/components/responses/EventQueryDetailResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        '500': { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/contents:
+    get:
+      tags: [Events]
+      summary: 分页查询事件的正式成员内容
+      description: |
+        仅返回实际 `PRIMARY_CONTENT` 关系。成员内容的机器研判仅可来自最新
+        `llm-analysis-v1` 且 `analysisStatus=SUCCESS` 的结构化结果；不得回退至 Ground Truth。
+      operationId: listRuleEventContents
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: sortBy
+          in: query
+          description: 成员排序字段；默认 `publishedAt`。
+          schema: { $ref: '#/components/schemas/EventContentSortField' }
+        - name: sortDirection
+          in: query
+          description: 排序方向；默认 `ASC`。相同排序值必须以 `contentId` 作为稳定次序。
+          schema: { $ref: '#/components/schemas/SortDirection' }
+      responses:
+        '200': { $ref: '#/components/responses/EventContentPageResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '500': { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/risk-assessments/latest:
+    get:
+      tags: [Events]
+      summary: 查询事件最新版本化风险评估
+      description: |
+        只读取已持久化的事件级风险评估；不会触发重新计算、修改事件聚合结果或读取 Ground Truth。
+        不存在评估记录时返回 404。缺失特征以 `null`、`dataCompleteness` 和 `factorContributions` 明示，绝不以 0 伪造。
+      operationId: getLatestEventRiskAssessment
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      responses:
+        '200': { $ref: '#/components/responses/EventRiskAssessmentResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '500': { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/risk-assessments:
+    get:
+      tags: [Events]
+      summary: 分页查询事件风险评估历史
+      description: 只返回追加保存的历史版本，默认按 `assessmentTime DESC, assessmentId DESC` 稳定排序。
+      operationId: listEventRiskAssessments
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: sortDirection
+          in: query
+          schema: { $ref: '#/components/schemas/SortDirection' }
+      responses:
+        '200': { $ref: '#/components/responses/EventRiskAssessmentPageResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+        '500': { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/analysis-jobs:
+    post:
+      tags: [Events]
+      summary: 发起或重新发起机器研判
+      description: 异步操作；机器研判不能直接改变最终评分、路由或工单状态。
+      operationId: createEventAnalysisJob
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAnalysisJobRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/AnalysisJobResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/reviews:
+    get:
+      tags: [Reviews]
+      summary: 查询事件的人工复核记录
+      operationId: listEventReviews
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/ReviewPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+    post:
+      tags: [Reviews]
+      summary: 提交人工风险复核并形成最终评分
+      description: 仅有明确人工决策时才产生 finalAssessment；需乐观锁版本和复核理由。只有当前/潜在风险均为 LOW、置信度达标且无敏感条件时，才可由策略绕过此人工步骤。
+      operationId: createEventReview
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReviewRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/ReviewResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/routing-candidates:
+    get:
+      tags: [Routing]
+      summary: 获取基于规则的部门路由候选
+      description: 仅使用受控 issueCode、风险信号和部门主数据；不会由模型自由生成部门。
+      operationId: getRoutingCandidates
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      responses:
+        '200': { $ref: '#/components/responses/RoutingCandidatesResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/routing-decisions:
+    post:
+      tags: [Routing]
+      summary: 确认或人工调整部门路由
+      operationId: createRoutingDecision
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRoutingDecisionRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/RoutingDecisionResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/work-orders:
+    get:
+      tags: [WorkOrders]
+      summary: 查询事件关联工单
+      operationId: listEventWorkOrders
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+    post:
+      tags: [WorkOrders]
+      summary: 依据已确认路由创建工单
+      operationId: createEventWorkOrders
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWorkOrdersRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/WorkOrdersResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/reassessments:
+    post:
+      tags: [Events]
+      summary: 根据新增快照发起重新研判
+      operationId: createReassessment
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReassessmentRequest' }
+      responses:
+        '202': { $ref: '#/components/responses/AnalysisJobResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/secondary-alerts:
+    post:
+      tags: [SecondaryAlerts]
+      summary: 生成二次预警
+      description: 预警是风险信号记录；不等同于事件状态、工单状态或最终评分。
+      operationId: createSecondaryAlert
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSecondaryAlertRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/SecondaryAlertResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /events/{eventId}/close-decisions:
+    post:
+      tags: [Events]
+      summary: 关闭事件
+      description: 仅在观察期完成且事件允许关闭时可用；工单未完成时由状态机拒绝。
+      operationId: createCloseDecision
+      parameters: [{ $ref: '#/components/parameters/EventId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCloseDecisionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/EventDetailResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /work-orders:
+    get:
+      tags: [WorkOrders]
+      summary: 查询工单列表
+      operationId: listWorkOrders
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: statusCode
+          in: query
+          schema: { $ref: '#/components/schemas/WorkOrderStatusCode' }
+        - name: assigneeDepartmentCode
+          in: query
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}:
+    get:
+      tags: [WorkOrders]
+      summary: 获取工单详情
+      operationId: getWorkOrder
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/acceptance:
+    post:
+      tags: [WorkOrders]
+      summary: 接受工单
+      operationId: acceptWorkOrder
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkOrderActionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/start:
+    post:
+      tags: [WorkOrders]
+      summary: 开始处理已接受工单
+      operationId: startWorkOrder
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkOrderActionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/feedback:
+    post:
+      tags: [WorkOrders]
+      summary: 提交工单处理反馈并完成工单
+      operationId: submitWorkOrderFeedback
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmitWorkOrderFeedbackRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/rejections:
+    post:
+      tags: [WorkOrders]
+      summary: 驳回工单
+      description: 仅 ASSIGNED 工单可由接单部门驳回路由。驳回不会关闭事件；必须记录可审计原因，并由有权人员重新路由或取消该工单。
+      operationId: rejectWorkOrder
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectWorkOrderRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/rerouting-requests:
+    post:
+      tags: [WorkOrders]
+      summary: 申请工单重路由
+      description: ACCEPTED 或 IN_PROGRESS 工单不得直接驳回；接单部门只能提交重路由申请，工单状态保持不变直至审批。
+      operationId: createWorkOrderReroutingRequest
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWorkOrderReroutingRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/WorkOrderReroutingDecisionResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/rerouting-decisions:
+    post:
+      tags: [WorkOrders]
+      summary: 审批工单重路由
+      description: 仅舆情分析员或风险复核员可批准或拒绝。批准后原工单转为 REROUTED，并创建后继 ASSIGNED 工单；不使用取消替代重路由。
+      operationId: createWorkOrderReroutingDecision
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DecideWorkOrderReroutingRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderReroutingDecisionResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /work-orders/{workOrderId}/cancellations:
+    post:
+      tags: [WorkOrders]
+      summary: 取消工单
+      description: 只接受重复、误报、事件合并或创建错误；取消不自动关闭事件，也不用于重路由。
+      operationId: cancelWorkOrder
+      parameters: [{ $ref: '#/components/parameters/WorkOrderId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelWorkOrderRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkOrderResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /secondary-alerts:
+    get:
+      tags: [SecondaryAlerts]
+      summary: 查询二次预警
+      operationId: listSecondaryAlerts
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: statusCode
+          in: query
+          schema: { $ref: '#/components/schemas/SecondaryAlertStatusCode' }
+      responses:
+        '200': { $ref: '#/components/responses/SecondaryAlertPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /secondary-alerts/{secondaryAlertId}/acknowledgements:
+    post:
+      tags: [SecondaryAlerts]
+      summary: 确认收到二次预警
+      operationId: acknowledgeSecondaryAlert
+      parameters: [{ $ref: '#/components/parameters/SecondaryAlertId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecondaryAlertActionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/SecondaryAlertResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /secondary-alerts/{secondaryAlertId}/resolutions:
+    post:
+      tags: [SecondaryAlerts]
+      summary: 解决或误报关闭二次预警
+      operationId: resolveSecondaryAlert
+      parameters: [{ $ref: '#/components/parameters/SecondaryAlertId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResolveSecondaryAlertRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/SecondaryAlertResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /admin/risk-rule-sets/active:
+    get:
+      tags: [Thresholds]
+      summary: 获取当前生效风险阈值规则集
+      operationId: getActiveRiskRuleSet
+      responses:
+        '200': { $ref: '#/components/responses/RiskRuleSetResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /admin/risk-rule-sets:
+    get:
+      tags: [Thresholds]
+      summary: 查询风险阈值规则集版本
+      operationId: listRiskRuleSets
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { $ref: '#/components/responses/RiskRuleSetPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+    post:
+      tags: [Thresholds]
+      summary: 创建草稿风险阈值规则集
+      operationId: createRiskRuleSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRiskRuleSetRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/RiskRuleSetResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /admin/risk-rule-sets/{ruleSetId}/publication:
+    post:
+      tags: [Thresholds]
+      summary: 发布阈值规则集
+      operationId: publishRiskRuleSet
+      parameters: [{ $ref: '#/components/parameters/RuleSetId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublishRuleSetRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/RiskRuleSetResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+  /admin/users:
+    get:
+      tags: [Identity]
+      summary: 查询用户
+      operationId: listUsers
+      parameters:
+        - $ref: '#/components/parameters/PageNo'
+        - $ref: '#/components/parameters/PageSize'
+        - name: departmentCode
+          in: query
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200': { $ref: '#/components/responses/UserPageResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /admin/users/{userId}/role-bindings:
+    put:
+      tags: [Identity]
+      summary: 覆盖用户角色绑定
+      operationId: replaceUserRoleBindings
+      parameters: [{ $ref: '#/components/parameters/UserId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReplaceRoleBindingsRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/UserResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /admin/roles:
+    get:
+      tags: [Identity]
+      summary: 查询角色及权限
+      operationId: listRoles
+      responses:
+        '200': { $ref: '#/components/responses/RoleListResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+  /me:
+    get:
+      tags: [Identity]
+      summary: 获取当前认证主体及数据范围
+      operationId: getCurrentUser
+      responses:
+        '200': { $ref: '#/components/responses/CurrentUserResponse' }
+        default: { $ref: '#/components/responses/ErrorResponse' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    PageNo: { name: pageNo, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Sort: { name: sort, in: query, description: '`field,asc|desc`；允许字段由各资源实现白名单定义。', schema: { type: string, maxLength: 128 } }
+    AsOfAt: { name: asOfAt, in: query, description: '大屏统计的截止时点；省略时取服务端当前时间。', schema: { $ref: '#/components/schemas/Timestamp' } }
+    EventId: { name: eventId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+    ContentId: { name: id, in: path, required: true, description: '舆情公共编号（例如 OPN-WEIBO-...）；不接受数据库 Snowflake 数值。', schema: { $ref: '#/components/schemas/Identifier' } }
+    WorkOrderId: { name: workOrderId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+    SecondaryAlertId: { name: secondaryAlertId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+    RuleSetId: { name: ruleSetId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+    UserId: { name: userId, in: path, required: true, schema: { $ref: '#/components/schemas/Identifier' } }
+  responses:
+    ErrorResponse:
+      description: 统一错误响应
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorEnvelope' } } }
+    DashboardOverviewResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DashboardOverviewEnvelope' } } } }
+    OpinionPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OpinionPageEnvelope' } } } }
+    OpinionDetailResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OpinionDetailEnvelope' } } } }
+    CommentPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CommentPageEnvelope' } } } }
+    MetricSnapshotsResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/MetricSnapshotsEnvelope' } } } }
+    EventPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventPageEnvelope' } } } }
+    EventDetailResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventDetailEnvelope' } } } }
+    EventQueryPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventQueryPageEnvelope' } } } }
+    EventQueryDetailResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventQueryDetailEnvelope' } } } }
+    EventContentPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventContentPageEnvelope' } } } }
+    EventRiskAssessmentResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventRiskAssessmentEnvelope' } } } }
+    EventRiskAssessmentPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/EventRiskAssessmentPageEnvelope' } } } }
+    AnalysisJobResponse: { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/AnalysisJobEnvelope' } } } }
+    ReviewResponse: { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewEnvelope' } } } }
+    ReviewPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewPageEnvelope' } } } }
+    RoutingCandidatesResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RoutingCandidatesEnvelope' } } } }
+    RoutingDecisionResponse: { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/RoutingDecisionEnvelope' } } } }
+    WorkOrderResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WorkOrderEnvelope' } } } }
+    WorkOrderReroutingDecisionResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WorkOrderReroutingDecisionEnvelope' } } } }
+    WorkOrdersResponse: { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/WorkOrdersEnvelope' } } } }
+    WorkOrderPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/WorkOrderPageEnvelope' } } } }
+    SecondaryAlertResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecondaryAlertEnvelope' } } } }
+    SecondaryAlertPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/SecondaryAlertPageEnvelope' } } } }
+    RiskRuleSetResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RiskRuleSetEnvelope' } } } }
+    RiskRuleSetPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RiskRuleSetPageEnvelope' } } } }
+    UserResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UserEnvelope' } } } }
+    UserPageResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/UserPageEnvelope' } } } }
+    LoginResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/LoginEnvelope' } } } }
+    DemoAccountListResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/DemoAccountListEnvelope' } } } }
+    RoleListResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/RoleListEnvelope' } } } }
+    CurrentUserResponse: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/CurrentUserEnvelope' } } } }
+  schemas:
+    Identifier: { type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._-]*$' }
+    Timestamp: { type: string, format: date-time, description: 'RFC 3339，必须包含毫秒和时区。', example: '2026-07-21T10:15:30.123+08:00' }
+    ApiCode:
+      type: string
+      enum: [SUCCESS, VALIDATION_ERROR, AUTHENTICATION_REQUIRED, ACCESS_DENIED, RESOURCE_NOT_FOUND, STATE_TRANSITION_NOT_ALLOWED, VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, RATE_LIMITED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR]
+    ErrorCode:
+      type: string
+      enum: [VALIDATION_ERROR, AUTHENTICATION_REQUIRED, ACCESS_DENIED, RESOURCE_NOT_FOUND, STATE_TRANSITION_NOT_ALLOWED, VERSION_CONFLICT, IDEMPOTENCY_CONFLICT, RATE_LIMITED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR]
+    SuccessMeta:
+      type: object
+      required: [code, message, traceId, timestamp]
+      properties:
+        code: { type: string, const: SUCCESS }
+        message: { type: string, example: OK }
+        traceId: { type: string, maxLength: 128 }
+        timestamp: { $ref: '#/components/schemas/Timestamp' }
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      properties:
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        message: { type: string, description: '面向调用方的安全错误摘要；不得包含密钥、完整原文或供应商响应。' }
+        traceId: { type: string }
+        timestamp: { $ref: '#/components/schemas/Timestamp' }
+        details:
+          type: array
+          items: { $ref: '#/components/schemas/ErrorDetail' }
+    ErrorDetail:
+      type: object
+      required: [field, reasonCode]
+      properties:
+        field: { type: string, example: expectedVersion }
+        reasonCode: { type: string, enum: [REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, IMMUTABLE, DUPLICATE, NOT_ALLOWED_IN_STATE, VERSION_MISMATCH] }
+        message: { type: string }
+    PageInfo:
+      type: object
+      required: [pageNo, pageSize, totalCount, totalPages]
+      properties:
+        pageNo: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        totalCount: { type: integer, minimum: 0 }
+        totalPages: { type: integer, minimum: 0 }
+    AllowedAction:
+      type: object
+      required: [code, enabled]
+      properties:
+        code:
+          type: string
+          enum: [VIEW_DETAIL, START_ANALYSIS, SUBMIT_REVIEW, CONFIRM_ROUTING, CREATE_WORK_ORDER, START_REASSESSMENT, CREATE_SECONDARY_ALERT, CLOSE_EVENT, ACCEPT_WORK_ORDER, START_WORK_ORDER, SUBMIT_WORK_ORDER_FEEDBACK, REJECT_WORK_ORDER, REQUEST_WORK_ORDER_REROUTING, APPROVE_WORK_ORDER_REROUTING, CANCEL_WORK_ORDER, ACKNOWLEDGE_SECONDARY_ALERT, RESOLVE_SECONDARY_ALERT, CREATE_RULE_SET, PUBLISH_RULE_SET, MANAGE_USER_ROLES]
+        enabled: { type: boolean }
+        disabledReasonCode:
+          type: [string, 'null']
+          enum: [MISSING_PERMISSION, INVALID_RESOURCE_STATE, MISSING_REVIEW, MISSING_ROUTING, OPEN_WORK_ORDERS, VERSION_STALE, OUT_OF_SCOPE, null]
+        requiredInput: { type: array, items: { type: string } }
+    RiskLevelCode: { type: string, enum: [LOW, MEDIUM, HIGH, CRITICAL] }
+    RiskTrendCode: { type: string, enum: [DECLINING, STABLE, SLOWLY_RISING, RAPIDLY_RISING, SECONDARY_OUTBREAK] }
+    RelevanceCode: { type: string, enum: [RELEVANT, IRRELEVANT, UNCERTAIN] }
+    AnalysisStatusCode: { type: string, enum: [NOT_ANALYZED, PROCESSING, SUCCESS, FAILED] }
+    OpinionAnalysisStatusCode: { type: string, enum: [NOT_ANALYZED, PROCESSING, SUCCESS, FAILED] }
+    EventStatusCode: { type: string, enum: [NEW, ANALYZED, REVIEW, ROUTED, PROCESSING, OBSERVING, CLOSED, REOPENED] }
+    EventPlatformCode: { type: string, enum: [WEIBO, XIAOHONGSHU, DOUYIN, KUAISHOU, BAIDU_TIEBA, ZHIHU, DAXIANG_NEWS, HEIMAO, NATION_12315, FINANCE_OBSERVER] }
+    SortDirection: { type: string, default: DESC, enum: [ASC, DESC] }
+    EventQuerySortField: { type: string, default: lastPublishedAt, enum: [lastPublishedAt, firstPublishedAt, updatedAt, currentRiskLevel, potentialRiskLevel, contentCount] }
+    EventContentSortField: { type: string, default: publishedAt, enum: [publishedAt, currentRiskLevel, potentialRiskLevel] }
+    EventSentimentCode: { type: string, enum: [NEGATIVE, POSITIVE], description: '事件处置分类：POSITIVE 表示非负向、非处置事件；成员原始情感仍见 latestAnalysis。' }
+    EventSentimentScope: { type: string, default: NEGATIVE, enum: [NEGATIVE, POSITIVE, ALL] }
+    WorkOrderStatusCode: { type: string, enum: [DRAFT, ASSIGNED, ACCEPTED, IN_PROGRESS, COMPLETED, REJECTED, REROUTED, CANCELLED] }
+    SlaStatusCode: { type: string, enum: [ON_TIME, DUE_SOON, OVERDUE, ESCALATED] }
+    SecondaryAlertStatusCode: { type: string, enum: [NEW, ACKNOWLEDGED, RESOLVED, EXPIRED] }
+    ReviewDecisionCode: { type: string, enum: [CONFIRM_MACHINE_ASSESSMENT, ADJUST_ASSESSMENT, RETURN_FOR_REANALYSIS, NOT_A_RISK_EVENT] }
+    RuleSetStatusCode: { type: string, enum: [DRAFT, PUBLISHED, EXPIRED] }
+    PlatformCode: { type: string, enum: [WEIBO, XIAOHONGSHU, DOUYIN, NEWS, COMPLAINT_PLATFORM, OTHER] }
+    ContentTypeCode: { type: string, enum: [USER_POST, NEWS_REPORT, COMPLAINT_RECORD, QUESTION_ANSWER, GENERAL_DISCUSSION, MARKETING_PROMOTION, OFFICIAL_RESPONSE] }
+    Department:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 64, example: OU-CARD-PRODUCT }
+        name: { type: string, maxLength: 128, example: 卡产品运营部 }
+    RiskScore:
+      type: object
+      required: [score, levelCode]
+      properties:
+        score: { type: number, minimum: 0, maximum: 100, multipleOf: 0.01 }
+        levelCode: { $ref: '#/components/schemas/RiskLevelCode' }
+    MachineAssessment:
+      type: object
+      required: [assessmentId, version, currentRisk, potentialRisk, trendCode, predictionConfidence, reasons, analyzedAt, provenance]
+      properties:
+        assessmentId: { $ref: '#/components/schemas/Identifier' }
+        version: { type: integer, minimum: 1 }
+        currentRisk: { $ref: '#/components/schemas/RiskScore' }
+        potentialRisk: { $ref: '#/components/schemas/RiskScore' }
+        trendCode: { $ref: '#/components/schemas/RiskTrendCode' }
+        escalationProbability: { type: number, minimum: 0, maximum: 1 }
+        predictionConfidence: { type: number, minimum: 0, maximum: 1 }
+        reasons: { type: array, minItems: 1, items: { $ref: '#/components/schemas/RiskReason' } }
+        manualReviewSuggested: { type: boolean }
+        analyzedAt: { $ref: '#/components/schemas/Timestamp' }
+        provenance: { $ref: '#/components/schemas/AnalysisProvenance' }
+    HumanAssessment:
+      type: object
+      required: [reviewId, reviewer, decisionCode, currentRisk, potentialRisk, reason, reviewedAt]
+      properties:
+        reviewId: { $ref: '#/components/schemas/Identifier' }
+        reviewer: { $ref: '#/components/schemas/UserRef' }
+        decisionCode: { $ref: '#/components/schemas/ReviewDecisionCode' }
+        currentRisk: { $ref: '#/components/schemas/RiskScore' }
+        potentialRisk: { $ref: '#/components/schemas/RiskScore' }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        reviewedAt: { $ref: '#/components/schemas/Timestamp' }
+    FinalAssessment:
+      type: object
+      description: 最终业务裁决，仅在复核确认/调整后生成；它不是 Ground Truth。
+      required: [finalAssessmentId, sourceReviewId, currentRisk, potentialRisk, determinedAt]
+      properties:
+        finalAssessmentId: { $ref: '#/components/schemas/Identifier' }
+        sourceReviewId: { $ref: '#/components/schemas/Identifier' }
+        currentRisk: { $ref: '#/components/schemas/RiskScore' }
+        potentialRisk: { $ref: '#/components/schemas/RiskScore' }
+        determinedAt: { $ref: '#/components/schemas/Timestamp' }
+    RiskAssessmentBundle:
+      type: object
+      required: [machineAssessment, humanAssessment, finalAssessment]
+      properties:
+        machineAssessment: { anyOf: [{ $ref: '#/components/schemas/MachineAssessment' }, { type: 'null' }] }
+        humanAssessment: { anyOf: [{ $ref: '#/components/schemas/HumanAssessment' }, { type: 'null' }] }
+        finalAssessment: { anyOf: [{ $ref: '#/components/schemas/FinalAssessment' }, { type: 'null' }] }
+    RiskReason:
+      type: object
+      required: [code, description, evidenceRefs]
+      properties:
+        code: { type: string, enum: [RAPID_GROWTH, SECONDARY_OUTBREAK, CROSS_PLATFORM_SPREAD, MEDIA_INVOLVED, REGULATORY_INVOLVED, LEGAL_RISK, CONSUMER_RIGHTS_RISK, DATA_SECURITY_RISK, HIGH_NEGATIVE_SENTIMENT, HISTORICAL_SIMILARITY] }
+        description: { type: string, maxLength: 500 }
+        evidenceRefs: { type: array, items: { type: string, maxLength: 128 } }
+    AnalysisProvenance:
+      type: object
+      required: [analysisSourceCode, analysisVersion]
+      properties:
+        analysisSourceCode: { type: string, enum: [RULE_ENGINE, MODEL_ASSISTED, FALLBACK] }
+        analysisVersion: { type: string }
+        modelName: { type: [string, 'null'] }
+        modelVersion: { type: [string, 'null'] }
+        promptVersion: { type: [string, 'null'] }
+        ruleSetCode: { type: [string, 'null'] }
+        ruleSetVersion: { type: [integer, 'null'] }
+    UserRef:
+      type: object
+      required: [userId, displayName]
+      properties:
+        userId: { $ref: '#/components/schemas/Identifier' }
+        displayName: { type: string, maxLength: 128 }
+    OpinionSummary:
+      type: object
+      description: 正式舆情列表 DTO。风险字段来自最新有效 content_analysis；事件字段来自已有关系，尚未关联时为 null。
+      required: [contentId, summary, platformCode, platformName, platformNatureCode, publishedAt, analysisStatus, eventId, eventStatus, primaryDepartmentCode, primaryDepartmentName]
+      properties:
+        contentId: { $ref: '#/components/schemas/Identifier' }
+        title: { type: [string, 'null'], maxLength: 512 }
+        summary: { type: string, maxLength: 512 }
+        platformCode: { $ref: '#/components/schemas/PlatformCode' }
+        platformName: { type: string, maxLength: 128 }
+        platformNatureCode: { type: string, maxLength: 64 }
+        publisherName: { type: [string, 'null'], maxLength: 256 }
+        publisherType: { type: [string, 'null'], enum: [INDIVIDUAL, KOL, MEDIA, ORGANIZATION, OFFICIAL, UNKNOWN, null] }
+        publisherVerified: { type: [boolean, 'null'] }
+        followerCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        publishedAt: { $ref: '#/components/schemas/Timestamp' }
+        likeCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        favoriteCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        commentCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        shareCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        isRelevant: { type: [boolean, 'null'], description: '仅由最新有效 content_analysis.relevanceCode 映射；未知为 null。' }
+        businessCategoryCode: { type: [string, 'null'], maxLength: 64 }
+        businessCategoryName: { type: [string, 'null'], maxLength: 128 }
+        currentRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        potentialRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        analysisStatus: { $ref: '#/components/schemas/OpinionAnalysisStatusCode' }
+        eventId: { anyOf: [{ $ref: '#/components/schemas/Identifier' }, { type: 'null' }] }
+        eventStatus: { anyOf: [{ $ref: '#/components/schemas/EventStatusCode' }, { type: 'null' }] }
+        primaryDepartmentCode: { type: [string, 'null'], maxLength: 64, description: 'M4 真实路由前固定为空。' }
+        primaryDepartmentName: { type: [string, 'null'], maxLength: 128, description: 'M4 真实路由前固定为空。' }
+    OpinionDetail:
+      allOf:
+        - $ref: '#/components/schemas/OpinionSummary'
+        - type: object
+          required: [contentText, sourceUrl, publisher, platform, comments, latestMetric, machineAnalysis, humanReview, event, dataSource]
+          properties:
+            contentText: { type: string, description: '按数据权限脱敏后的正文全文。' }
+            sourceUrl: { type: [string, 'null'], format: uri }
+            publisher: { anyOf: [{ $ref: '#/components/schemas/OpinionPublisher' }, { type: 'null' }] }
+            platform: { $ref: '#/components/schemas/OpinionPlatform' }
+            comments: { type: array, items: { $ref: '#/components/schemas/OpinionComment' } }
+            latestMetric: { anyOf: [{ $ref: '#/components/schemas/MetricSnapshot' }, { type: 'null' }] }
+            machineAnalysis: { anyOf: [{ $ref: '#/components/schemas/OpinionMachineAnalysis' }, { type: 'null' }] }
+            humanReview: { anyOf: [{ $ref: '#/components/schemas/OpinionHumanReview' }, { type: 'null' }], description: '预留 M4 人工复核数据源；当前可为 null。' }
+            event: { anyOf: [{ $ref: '#/components/schemas/OpinionEventSummary' }, { type: 'null' }] }
+            dataSource: { $ref: '#/components/schemas/OpinionDataSource' }
+    OpinionPublisher:
+      type: object
+      required: [publisherId, sourceAccountId, displayName, publisherType, verified, followerCount, profileUrl]
+      properties:
+        publisherId: { anyOf: [{ $ref: '#/components/schemas/Identifier' }, { type: 'null' }] }
+        sourceAccountId: { type: [string, 'null'], maxLength: 128 }
+        displayName: { type: [string, 'null'], maxLength: 256 }
+        publisherType: { type: [string, 'null'], enum: [INDIVIDUAL, KOL, MEDIA, ORGANIZATION, OFFICIAL, UNKNOWN, null] }
+        verified: { type: [boolean, 'null'] }
+        followerCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        profileUrl: { type: [string, 'null'], format: uri }
+    OpinionPlatform:
+      type: object
+      required: [platformCode, platformName, platformNatureCode]
+      properties:
+        platformCode: { $ref: '#/components/schemas/PlatformCode' }
+        platformName: { type: string, maxLength: 128 }
+        platformNatureCode: { type: string, maxLength: 64 }
+    OpinionComment:
+      type: object
+      required: [commentId, parentCommentId, rootCommentId, level, sourceCommentId, content, publishedAt, publisherName, publisherType]
+      properties:
+        commentId: { $ref: '#/components/schemas/Identifier' }
+        parentCommentId: { anyOf: [{ $ref: '#/components/schemas/Identifier' }, { type: 'null' }] }
+        rootCommentId: { anyOf: [{ $ref: '#/components/schemas/Identifier' }, { type: 'null' }] }
+        level: { type: integer, enum: [1, 2] }
+        sourceCommentId: { type: string, maxLength: 128 }
+        content: { type: string }
+        publishedAt: { $ref: '#/components/schemas/Timestamp' }
+        publisherName: { type: [string, 'null'], maxLength: 256 }
+        publisherType: { type: [string, 'null'], enum: [INDIVIDUAL, KOL, MEDIA, ORGANIZATION, OFFICIAL, UNKNOWN, null] }
+    MetricSnapshot:
+      type: object
+      required: [snapshotAt, likeCount, favoriteCount, commentCount, repostCount, shareCount, viewCount]
+      properties:
+        snapshotAt: { $ref: '#/components/schemas/Timestamp' }
+        likeCount: { type: integer, format: int64, minimum: 0 }
+        favoriteCount: { type: integer, format: int64, minimum: 0 }
+        commentCount: { type: integer, format: int64, minimum: 0 }
+        repostCount: { type: integer, format: int64, minimum: 0 }
+        shareCount: { type: integer, format: int64, minimum: 0 }
+        viewCount: { type: integer, format: int64, minimum: 0 }
+    OpinionMachineAnalysis:
+      type: object
+      required: [analysisId, analysisKey, analysisVersion, analysisStatus, relevanceCode, sentimentCode, businessCategoryCode, issueCode, currentRiskLevel, potentialRiskLevel, currentRiskScore, potentialRiskScore, confidence, manualReviewSuggested, analysisSourceCode, modelName, modelVersion, promptVersion, analyzedAt]
+      properties:
+        analysisId: { $ref: '#/components/schemas/Identifier' }
+        analysisKey: { type: string, maxLength: 64 }
+        analysisVersion: { type: integer, minimum: 1 }
+        analysisStatus: { const: SUCCESS }
+        relevanceCode: { $ref: '#/components/schemas/RelevanceCode' }
+        sentimentCode: { type: string, enum: [POSITIVE, NEUTRAL, NEGATIVE, MIXED, UNKNOWN] }
+        businessCategoryCode: { type: [string, 'null'], maxLength: 64 }
+        issueCode: { type: [string, 'null'], maxLength: 64 }
+        currentRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        potentialRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        currentRiskScore: { type: [number, 'null'], minimum: 0, maximum: 100, multipleOf: 0.01 }
+        potentialRiskScore: { type: [number, 'null'], minimum: 0, maximum: 100, multipleOf: 0.01 }
+        confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        manualReviewSuggested: { type: [boolean, 'null'] }
+        analysisSourceCode: { type: [string, 'null'], enum: [RULE_ENGINE, MODEL_ASSISTED, FALLBACK, null] }
+        modelName: { type: [string, 'null'] }
+        modelVersion: { type: [string, 'null'] }
+        promptVersion: { type: [string, 'null'] }
+        analyzedAt: { $ref: '#/components/schemas/Timestamp' }
+    OpinionHumanReview:
+      type: object
+      required: [reviewId, decisionCode, reviewerId, reviewerName, currentRiskLevel, potentialRiskLevel, reason, reviewedAt]
+      properties:
+        reviewId: { $ref: '#/components/schemas/Identifier' }
+        decisionCode: { $ref: '#/components/schemas/ReviewDecisionCode' }
+        reviewerId: { $ref: '#/components/schemas/Identifier' }
+        reviewerName: { type: string, maxLength: 128 }
+        currentRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        potentialRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        reason: { type: string, maxLength: 2000 }
+        reviewedAt: { $ref: '#/components/schemas/Timestamp' }
+    OpinionEventSummary:
+      type: object
+      required: [eventId, eventCode, title, status, currentRiskLevel, potentialRiskLevel]
+      properties:
+        eventId: { $ref: '#/components/schemas/Identifier' }
+        eventCode: { type: string, maxLength: 128 }
+        title: { type: string, maxLength: 512 }
+        status: { anyOf: [{ $ref: '#/components/schemas/EventStatusCode' }, { type: 'null' }] }
+        currentRiskLevel: { type: string, maxLength: 32 }
+        potentialRiskLevel: { type: string, maxLength: 32 }
+    OpinionDataSource:
+      type: object
+      required: [isSimulated, dataVersion]
+      properties:
+        isSimulated: { type: boolean }
+        dataVersion: { type: string, maxLength: 32 }
+    EventSummary:
+      type: object
+      required: [eventId, title, statusCode, riskAssessments, version, createdAt, updatedAt, allowedActions]
+      properties:
+        eventId: { $ref: '#/components/schemas/Identifier' }
+        title: { type: string, maxLength: 512 }
+        statusCode: { $ref: '#/components/schemas/EventStatusCode' }
+        riskAssessments: { $ref: '#/components/schemas/RiskAssessmentBundle' }
+        primaryDepartment: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
+        issueCode: { type: [string, 'null'], maxLength: 64 }
+        version: { type: integer, minimum: 0 }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    EventDetail:
+      allOf:
+        - $ref: '#/components/schemas/EventSummary'
+        - type: object
+          required: [summary, contentCount, routing, workOrderSummary]
+          properties:
+            summary: { type: string, maxLength: 4000 }
+            contentCount: { type: integer, minimum: 0 }
+            routing: { anyOf: [{ $ref: '#/components/schemas/RoutingDecision' }, { type: 'null' }] }
+            workOrderSummary: { $ref: '#/components/schemas/WorkOrderSummary' }
+            secondaryAlertSummary: { $ref: '#/components/schemas/SecondaryAlertSummary' }
+    EventQuerySummary:
+      type: object
+      description: M3-B1 冻结的正式事件列表项；不包含 Ground Truth、稳定 fingerprint 或内部聚合审计字段。
+      required: [eventId, eventCode, title, summary, status, businessCategoryCode, currentRiskLevel, potentialRiskLevel, riskAssessmentSource, eventSentiment, priorityLevel, contentCount, platforms, firstPublishedAt, lastPublishedAt, representativeContentId, primaryDepartment, updatedAt, version]
+      properties:
+        eventId: { $ref: '#/components/schemas/Identifier', description: '事件公共编号（EVT-...），不返回数据库 Snowflake 数值。' }
+        eventCode: { $ref: '#/components/schemas/Identifier', description: '与 eventId 一致的公共事件编号。' }
+        title: { type: string, maxLength: 512 }
+        summary: { type: string, maxLength: 512, description: 列表摘要；详情中的 `fullSummary` 为完整摘要。 }
+        status: { $ref: '#/components/schemas/EventStatusCode' }
+        businessCategoryCode: { type: string, maxLength: 64 }
+        businessCategoryName: { type: [string, 'null'], maxLength: 128 }
+        issueCode: { type: [string, 'null'], maxLength: 64 }
+        currentRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        potentialRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        riskAssessmentSource: { type: string, enum: [FORMAL_M4, AGGREGATION_SUMMARY] }
+        eventSentiment: { $ref: '#/components/schemas/EventSentimentCode', description: '事件处置分类。POSITIVE 表示非负向、非处置事件，不进入风险处置展示。' }
+        priorityLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        contentCount: { type: integer, minimum: 1 }
+        platforms: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/EventPlatformCode' }, description: 去重后按平台 code 升序。 }
+        firstPublishedAt: { $ref: '#/components/schemas/Timestamp' }
+        lastPublishedAt: { $ref: '#/components/schemas/Timestamp' }
+        representativeContentId: { $ref: '#/components/schemas/Identifier', description: '代表舆情公共编号（OPN-{PLATFORM}-...）。' }
+        primaryDepartment: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }], description: '`null` 表示待路由，不得填入模拟部门。' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+        version: { type: integer, minimum: 0 }
+    EventMemberContentStats:
+      type: object
+      required: [totalCount, primaryContentCount, platformCount, allRelatedContentCount, allRelatedPlatformCount, allRelatedPublisherCount]
+      properties:
+        totalCount: { type: integer, minimum: 1, description: '兼容字段，表示核心舆情数量；等同于 primaryContentCount。' }
+        primaryContentCount: { type: integer, minimum: 1, description: '核心舆情数量。' }
+        platformCount: { type: integer, minimum: 1, description: '核心舆情涉及的平台数量。' }
+        allRelatedContentCount: { type: integer, minimum: 1, description: '事件全部关联内容数量，包含核心舆情、转发传播和衍生讨论。' }
+        allRelatedPlatformCount: { type: integer, minimum: 1, description: '事件全部关联内容涉及的平台数量。' }
+        allRelatedPublisherCount: { type: integer, minimum: 0, description: '事件全部关联内容涉及的发布者账号数量；无法关联发布者时不计入。' }
+    EventMachineAnalysisSummary:
+      type: object
+      description: 对成员最新有效 `llm-analysis-v1 SUCCESS` 结果的可展示摘要，不是人工最终结论。
+      required: [analysisKey, successfulContentCount, currentRiskLevel, potentialRiskLevel, confidence]
+      properties:
+        analysisKey: { type: string, const: llm-analysis-v1 }
+        successfulContentCount: { type: integer, minimum: 0 }
+        currentRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        potentialRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        confidence: { type: [number, 'null'], minimum: 0, maximum: 1, description: 代表内容的分析置信度；不可用时为 `null`。 }
+    EventRepresentativeContent:
+      type: object
+      required: [contentId, title, textSummary, platformCode, publishedAt]
+      properties:
+        contentId: { $ref: '#/components/schemas/Identifier', description: '舆情公共编号（OPN-{PLATFORM}-...）。' }
+        title: { type: [string, 'null'], maxLength: 512 }
+        textSummary: { type: string, maxLength: 512 }
+        platformCode: { $ref: '#/components/schemas/EventPlatformCode' }
+        publishedAt: { $ref: '#/components/schemas/Timestamp' }
+    EventQueryDetail:
+      allOf:
+        - $ref: '#/components/schemas/EventQuerySummary'
+        - type: object
+          required: [fullSummary, representativeContent, memberContentStats, machineAnalysisSummary, aggregationRuleVersion, humanReview, primaryDepartment, createdAt, updatedAt]
+          properties:
+            fullSummary: { type: string, maxLength: 4000 }
+            representativeContent: { $ref: '#/components/schemas/EventRepresentativeContent' }
+            memberContentStats: { $ref: '#/components/schemas/EventMemberContentStats' }
+            machineAnalysisSummary: { $ref: '#/components/schemas/EventMachineAnalysisSummary' }
+            aggregationRuleVersion: { type: string, const: rule-event-cluster-v1, description: 业务展示的聚合版本；稳定 fingerprint 仅限内部审计，不在正式 API 返回。 }
+            humanReview: { type: ['null'], description: 当前未实现人工复核数据源，固定为 `null`。 }
+            primaryDepartment: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }], description: 当前未路由时为 `null`。 }
+            createdAt: { $ref: '#/components/schemas/Timestamp' }
+    EventContentPublisher:
+      type: object
+      required: [name, type, verified, followerCount]
+      properties:
+        name: { type: [string, 'null'], maxLength: 256 }
+        type: { type: [string, 'null'], maxLength: 64 }
+        verified: { type: [boolean, 'null'] }
+        followerCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+    EventContentAnalysisSummary:
+      type: object
+      required: [analysisKey, analysisStatus, relevanceCode, sentimentCode, businessCategoryCode, issueCode, currentRiskLevel, potentialRiskLevel, confidence]
+      properties:
+        analysisKey: { type: string, const: llm-analysis-v1 }
+        analysisStatus: { const: SUCCESS }
+        relevanceCode: { $ref: '#/components/schemas/RelevanceCode' }
+        sentimentCode: { type: string, enum: [POSITIVE, NEUTRAL, NEGATIVE, MIXED, UNKNOWN] }
+        businessCategoryCode: { type: [string, 'null'], maxLength: 64 }
+        issueCode: { type: [string, 'null'], maxLength: 64 }
+        currentRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        potentialRiskLevel: { $ref: '#/components/schemas/RiskLevelCode' }
+        confidence: { type: [number, 'null'], minimum: 0, maximum: 1 }
+    EventContent:
+      type: object
+      description: M3-A 成员内容展示字段；仅描述 `PRIMARY_CONTENT` 关系，不包含离线标签或内部原始审计 JSON。
+      required: [contentId, title, textSummary, platformCode, platformNatureCode, publisher, publishedAt, likeCount, favoriteCount, commentCount, repostCount, latestAnalysis, currentRiskLevel, potentialRiskLevel, issueCode, businessCategoryCode, relationType, aggregationScore, aggregationReasons, representative]
+      properties:
+        contentId: { $ref: '#/components/schemas/Identifier', description: '舆情公共编号（OPN-{PLATFORM}-...）。' }
+        title: { type: [string, 'null'], maxLength: 512 }
+        textSummary: { type: string, maxLength: 512 }
+        platformCode: { $ref: '#/components/schemas/EventPlatformCode' }
+        platformNatureCode: { type: string, maxLength: 64 }
+        publisher: { $ref: '#/components/schemas/EventContentPublisher' }
+        publishedAt: { $ref: '#/components/schemas/Timestamp' }
+        likeCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        favoriteCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        commentCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        repostCount: { type: [integer, 'null'], format: int64, minimum: 0 }
+        latestAnalysis: { anyOf: [{ $ref: '#/components/schemas/EventContentAnalysisSummary' }, { type: 'null' }], description: 无最新有效 `llm-analysis-v1 SUCCESS` 时为 `null`。 }
+        currentRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        potentialRiskLevel: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        issueCode: { type: [string, 'null'], maxLength: 64 }
+        businessCategoryCode: { type: [string, 'null'], maxLength: 64 }
+        relationType: { const: PRIMARY_CONTENT }
+        aggregationScore: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        aggregationReasons: { type: array, items: { type: string, maxLength: 64 }, description: 可展示的规则原因 code；审计原文不对外暴露。 }
+        representative: { type: boolean }
+    RiskAssessmentStatusCode: { type: string, enum: [SUCCESS, PARTIAL, FAILED] }
+    TrendDirectionCode: { type: string, enum: [DECLINING, STABLE, SLOWLY_RISING, RAPIDLY_RISING, SECONDARY_OUTBREAK, INSUFFICIENT_DATA] }
+    RiskAssessmentAnalysisSourceCode: { type: string, enum: [LLM_SUCCESS, RULE_FALLBACK, MIXED, UNAVAILABLE] }
+    RiskFactorDimensionCode: { type: string, enum: [CURRENT, POTENTIAL] }
+    RiskEvidenceTypeCode: { type: string, enum: [CONTENT_ANALYSIS, METRIC_SNAPSHOT, PUBLISHER_ACCOUNT, PROPAGATION_RELATION, EVENT_MEMBER] }
+    CurrentRiskAssessment:
+      type: object
+      required: [score, levelCode, availableWeight]
+      properties:
+        score: { type: [number, 'null'], minimum: 0, maximum: 100, multipleOf: 0.01 }
+        levelCode: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        availableWeight: { type: number, minimum: 0, maximum: 1 }
+    PotentialRiskAssessment:
+      type: object
+      required: [score, levelCode, escalationProbability, availableWeight]
+      properties:
+        score: { type: [number, 'null'], minimum: 0, maximum: 100, multipleOf: 0.01 }
+        levelCode: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        escalationProbability: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        availableWeight: { type: number, minimum: 0, maximum: 1 }
+    TrendAssessment:
+      type: object
+      required: [direction, timePointCount, observationWindowHours]
+      properties:
+        direction: { $ref: '#/components/schemas/TrendDirectionCode' }
+        timePointCount: { type: integer, minimum: 0 }
+        observationWindowHours: { type: [number, 'null'], minimum: 0 }
+    RiskDataCompleteness:
+      type: object
+      required: [overall, contentAnalysis, metrics, publisherInfluence, propagation, historicalSimilarity]
+      properties:
+        overall: { type: number, minimum: 0, maximum: 1 }
+        contentAnalysis: { type: number, minimum: 0, maximum: 1 }
+        metrics: { type: number, minimum: 0, maximum: 1 }
+        publisherInfluence: { type: number, minimum: 0, maximum: 1 }
+        propagation: { type: number, minimum: 0, maximum: 1 }
+        historicalSimilarity: { type: number, minimum: 0, maximum: 1 }
+    RiskFactorContribution:
+      type: object
+      required: [factorCode, dimension, configuredWeight, available, normalizedWeight, rawScore, weightedScore, source]
+      properties:
+        factorCode: { type: string, enum: [CONTENT_SENSITIVITY, CURRENT_HEAT, IMPACT_SCOPE, PUBLISHER_INFLUENCE, EVIDENCE_RELIABILITY, ENGAGEMENT_GROWTH, CROSS_PLATFORM_SPREAD, MEDIA_KOL_INVOLVEMENT, HISTORICAL_SIMILARITY, SENTIMENT_ESCALATION] }
+        dimension: { $ref: '#/components/schemas/RiskFactorDimensionCode' }
+        configuredWeight: { type: number, minimum: 0, maximum: 1 }
+        available: { type: boolean }
+        normalizedWeight: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        rawScore: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        weightedScore: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        source: { type: string, maxLength: 128 }
+        reason: { type: [string, 'null'], maxLength: 1000 }
+    RiskEvidence:
+      type: object
+      required: [evidenceType, referenceType, referenceId, observedAt, factorCodes, description]
+      properties:
+        evidenceType: { $ref: '#/components/schemas/RiskEvidenceTypeCode' }
+        referenceType: { type: string, maxLength: 64 }
+        referenceId: { type: string, maxLength: 128 }
+        observedAt: { $ref: '#/components/schemas/Timestamp' }
+        factorCodes: { type: array, items: { type: string, maxLength: 64 } }
+        description: { type: string, maxLength: 1000 }
+    RiskAssessmentSummary:
+      type: object
+      required: [assessmentId, eventId, assessmentKey, assessmentVersion, ruleVersion, assessmentTime, status, currentRisk, potentialRisk, trend, confidence, dataCompleteness]
+      properties:
+        assessmentId: { $ref: '#/components/schemas/Identifier', description: '风险评估公共编号（ERA-...），不返回数据库 Snowflake 数值。' }
+        eventId: { $ref: '#/components/schemas/Identifier', description: '事件公共编号（EVT-...）。' }
+        assessmentKey: { type: string, const: event-risk-baseline-v1 }
+        assessmentVersion: { type: integer, minimum: 1 }
+        ruleVersion: { type: string, const: event-risk-rule-v1 }
+        assessmentTime: { $ref: '#/components/schemas/Timestamp' }
+        status: { $ref: '#/components/schemas/RiskAssessmentStatusCode' }
+        currentRisk: { $ref: '#/components/schemas/CurrentRiskAssessment' }
+        potentialRisk: { $ref: '#/components/schemas/PotentialRiskAssessment' }
+        trend: { $ref: '#/components/schemas/TrendAssessment' }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        dataCompleteness: { $ref: '#/components/schemas/RiskDataCompleteness' }
+    EventRiskAssessment:
+      allOf:
+        - $ref: '#/components/schemas/RiskAssessmentSummary'
+        - type: object
+          required: [inputFingerprint, analysisSource, factorContributions, evidence]
+          properties:
+            inputFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+            analysisSource: { $ref: '#/components/schemas/RiskAssessmentAnalysisSourceCode' }
+            factorContributions: { type: array, items: { $ref: '#/components/schemas/RiskFactorContribution' } }
+            evidence: { type: array, items: { $ref: '#/components/schemas/RiskEvidence' } }
+    CreateAnalysisJobRequest:
+      type: object
+      required: [expectedVersion, reasonCode]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        reasonCode: { type: string, enum: [INITIAL_ANALYSIS, MANUAL_REQUEST, DATA_CORRECTION] }
+    AnalysisJob:
+      type: object
+      required: [jobId, statusCode, submittedAt, allowedActions]
+      properties:
+        jobId: { $ref: '#/components/schemas/Identifier' }
+        statusCode: { type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED] }
+        submittedAt: { $ref: '#/components/schemas/Timestamp' }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    CreateReviewRequest:
+      type: object
+      required: [expectedVersion, decisionCode, currentRisk, potentialRisk, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        decisionCode: { $ref: '#/components/schemas/ReviewDecisionCode' }
+        currentRisk: { $ref: '#/components/schemas/RiskScore' }
+        potentialRisk: { $ref: '#/components/schemas/RiskScore' }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        evidenceOpinionIds: { type: array, items: { $ref: '#/components/schemas/Identifier' }, maxItems: 100 }
+    ReviewRecord:
+      allOf:
+        - $ref: '#/components/schemas/HumanAssessment'
+        - type: object
+          required: [eventId, finalAssessment, allowedActions]
+          properties:
+            eventId: { $ref: '#/components/schemas/Identifier' }
+            finalAssessment: { anyOf: [{ $ref: '#/components/schemas/FinalAssessment' }, { type: 'null' }] }
+            allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    RoutingCandidate:
+      type: object
+      required: [department, relationTypeCode, matchedRuleRefs]
+      properties:
+        department: { $ref: '#/components/schemas/Department' }
+        relationTypeCode: { type: string, enum: [PRIMARY, ASSIST, CONDITIONAL, CC] }
+        matchedRuleRefs: { type: array, items: { type: string } }
+    RoutingCandidates:
+      type: object
+      required: [eventId, candidates, manualReviewRequired, allowedActions]
+      properties:
+        eventId: { $ref: '#/components/schemas/Identifier' }
+        candidates: { type: array, items: { $ref: '#/components/schemas/RoutingCandidate' } }
+        manualReviewRequired: { type: boolean }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    CreateRoutingDecisionRequest:
+      type: object
+      required: [expectedVersion, primaryDepartmentCode, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        primaryDepartmentCode: { type: string, maxLength: 64 }
+        assistDepartmentCodes: { type: array, uniqueItems: true, items: { type: string, maxLength: 64 } }
+        ccDepartmentCodes: { type: array, uniqueItems: true, items: { type: string, maxLength: 64 } }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    RoutingDecision:
+      type: object
+      required: [routingId, primaryDepartment, assistDepartments, ccDepartments, reason, decidedAt, allowedActions]
+      properties:
+        routingId: { $ref: '#/components/schemas/Identifier' }
+        primaryDepartment: { $ref: '#/components/schemas/Department' }
+        assistDepartments: { type: array, items: { $ref: '#/components/schemas/Department' } }
+        ccDepartments: { type: array, items: { $ref: '#/components/schemas/Department' } }
+        reason: { type: string }
+        decidedAt: { $ref: '#/components/schemas/Timestamp' }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    CreateWorkOrdersRequest:
+      type: object
+      required: [expectedVersion, workOrders]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        workOrders:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [assigneeDepartmentCode, title, dueAt]
+            properties:
+              assigneeDepartmentCode: { type: string, maxLength: 64 }
+              title: { type: string, minLength: 1, maxLength: 512 }
+              description: { type: string, maxLength: 4000 }
+              dueAt: { $ref: '#/components/schemas/Timestamp' }
+    WorkOrderActionRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        comment: { type: string, maxLength: 2000 }
+    SubmitWorkOrderFeedbackRequest:
+      type: object
+      required: [expectedVersion, verificationResult, handlingMeasures, completedAt]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        verificationResult: { type: string, minLength: 1, maxLength: 4000 }
+        handlingMeasures: { type: string, minLength: 1, maxLength: 4000 }
+        customerCommunication: { type: string, maxLength: 4000 }
+        completedAt: { $ref: '#/components/schemas/Timestamp' }
+        attachmentRefs: { type: array, items: { type: string, maxLength: 256 } }
+    RejectWorkOrderRequest:
+      type: object
+      required: [expectedVersion, reasonCode, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        reasonCode: { type: string, enum: [WRONG_DEPARTMENT, DUPLICATE, INSUFFICIENT_INFORMATION, OUT_OF_SCOPE, OTHER] }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    CreateWorkOrderReroutingRequest:
+      type: object
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        proposedDepartmentCode: { type: [string, 'null'], maxLength: 64 }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    DecideWorkOrderReroutingRequest:
+      oneOf:
+        - type: object
+          required: [expectedVersion, decisionCode, targetDepartmentCode, reason]
+          properties:
+            expectedVersion: { type: integer, minimum: 0 }
+            decisionCode: { type: string, const: APPROVE }
+            targetDepartmentCode: { type: string, maxLength: 64 }
+            reason: { type: string, minLength: 1, maxLength: 2000 }
+        - type: object
+          required: [expectedVersion, decisionCode, reason]
+          properties:
+            expectedVersion: { type: integer, minimum: 0 }
+            decisionCode: { type: string, const: REJECT }
+            reason: { type: string, minLength: 1, maxLength: 2000 }
+    CancelWorkOrderRequest:
+      type: object
+      required: [expectedVersion, reasonCode, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        reasonCode: { type: string, enum: [DUPLICATE, FALSE_POSITIVE, EVENT_MERGED, CREATED_BY_MISTAKE] }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    WorkOrder:
+      type: object
+      required: [workOrderId, eventId, title, assigneeDepartment, statusCode, slaStatusCode, version, createdAt, allowedActions]
+      properties:
+        workOrderId: { $ref: '#/components/schemas/Identifier' }
+        eventId: { $ref: '#/components/schemas/Identifier' }
+        title: { type: string }
+        assigneeDepartment: { $ref: '#/components/schemas/Department' }
+        statusCode: { $ref: '#/components/schemas/WorkOrderStatusCode' }
+        dueAt: { anyOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }] }
+        slaStatusCode: { $ref: '#/components/schemas/SlaStatusCode' }
+        version: { type: integer, minimum: 0 }
+        rejection: { anyOf: [{ $ref: '#/components/schemas/Rejection' }, { type: 'null' }] }
+        rerouting: { anyOf: [{ $ref: '#/components/schemas/WorkOrderRerouting' }, { type: 'null' }] }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    Rejection:
+      type: object
+      required: [reasonCode, reason, rejectedAt]
+      properties:
+        reasonCode: { type: string }
+        reason: { type: string }
+        rejectedAt: { $ref: '#/components/schemas/Timestamp' }
+    WorkOrderRerouting:
+      type: object
+      required: [requestId, statusCode, requestedAt]
+      properties:
+        requestId: { $ref: '#/components/schemas/Identifier' }
+        statusCode: { type: string, enum: [PENDING, APPROVED, REJECTED] }
+        proposedDepartment: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
+        requestedAt: { $ref: '#/components/schemas/Timestamp' }
+        decidedAt: { anyOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }] }
+    WorkOrderReroutingDecision:
+      type: object
+      required: [request, sourceWorkOrder, allowedActions]
+      properties:
+        request: { $ref: '#/components/schemas/WorkOrderRerouting' }
+        sourceWorkOrder: { $ref: '#/components/schemas/WorkOrder' }
+        successorWorkOrder: { anyOf: [{ $ref: '#/components/schemas/WorkOrder' }, { type: 'null' }] }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    WorkOrderSummary:
+      type: object
+      required: [totalCount, openCount, completedCount, rejectedCount]
+      properties:
+        totalCount: { type: integer, minimum: 0 }
+        openCount: { type: integer, minimum: 0 }
+        completedCount: { type: integer, minimum: 0 }
+        rejectedCount: { type: integer, minimum: 0 }
+    CreateReassessmentRequest:
+      type: object
+      required: [expectedVersion, triggerCode]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        triggerCode: { type: string, enum: [NEW_METRIC_SNAPSHOT, SECONDARY_OUTBREAK_SIGNAL, MANUAL_REQUEST, WORK_ORDER_FEEDBACK] }
+    CreateSecondaryAlertRequest:
+      type: object
+      required: [expectedVersion, triggerCode, evidenceRefs]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        triggerCode: { type: string, enum: [SECONDARY_OUTBREAK, RAPID_GROWTH, CROSS_PLATFORM_SPREAD, MEDIA_INVOLVED, REGULATORY_INVOLVED] }
+        evidenceRefs: { type: array, minItems: 1, items: { type: string, maxLength: 128 } }
+        description: { type: string, maxLength: 2000 }
+    SecondaryAlertActionRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        comment: { type: string, maxLength: 2000 }
+    ResolveSecondaryAlertRequest:
+      type: object
+      required: [expectedVersion, resolutionCode, reason]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        resolutionCode: { type: string, enum: [RISK_HANDLED, FALSE_POSITIVE, DUPLICATE] }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+    SecondaryAlert:
+      type: object
+      required: [secondaryAlertId, eventId, triggerCode, statusCode, createdAt, allowedActions]
+      properties:
+        secondaryAlertId: { $ref: '#/components/schemas/Identifier' }
+        eventId: { $ref: '#/components/schemas/Identifier' }
+        triggerCode: { type: string }
+        statusCode: { $ref: '#/components/schemas/SecondaryAlertStatusCode' }
+        evidenceRefs: { type: array, items: { type: string } }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    SecondaryAlertSummary:
+      type: object
+      required: [openCount]
+      properties:
+        openCount: { type: integer, minimum: 0 }
+        latestAlertId: { anyOf: [{ $ref: '#/components/schemas/Identifier' }, { type: 'null' }] }
+    CreateCloseDecisionRequest:
+      type: object
+      required: [expectedVersion, reason, closingEvidenceRefs]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        closingEvidenceRefs: { type: array, minItems: 1, items: { type: string, maxLength: 128 } }
+    RiskLevelThreshold:
+      type: object
+      required: [riskLevelCode, minScore, maxScore, observationHours, manualReviewRequired]
+      properties:
+        riskLevelCode: { $ref: '#/components/schemas/RiskLevelCode' }
+        minScore: { type: number, minimum: 0, maximum: 100 }
+        maxScore: { type: number, minimum: 0, maximum: 100 }
+        observationHours: { type: integer, minimum: 1 }
+        manualReviewRequired: { type: boolean }
+    CreateRiskRuleSetRequest:
+      type: object
+      required: [ruleSetCode, changeReason, thresholds]
+      properties:
+        ruleSetCode: { type: string, pattern: '^[A-Z][A-Z0-9_]{2,63}$' }
+        changeReason: { type: string, minLength: 1, maxLength: 1024 }
+        thresholds: { type: array, minItems: 4, maxItems: 4, items: { $ref: '#/components/schemas/RiskLevelThreshold' } }
+        triggers:
+          type: array
+          items: { $ref: '#/components/schemas/RiskTrigger' }
+    PublishRuleSetRequest:
+      type: object
+      required: [expectedVersion, effectiveFrom, approvalComment]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        effectiveFrom: { $ref: '#/components/schemas/Timestamp' }
+        approvalComment: { type: string, minLength: 1, maxLength: 1024 }
+    RiskTrigger:
+      type: object
+      required: [triggerCode, manualReviewRequired]
+      properties:
+        triggerCode: { type: string, enum: [MEDIA_INVOLVED, REGULATORY_INVOLVED, LEGAL_RISK, CONSUMER_RIGHTS_RISK, CROSS_PLATFORM_SPREAD, RAPID_GROWTH, SECONDARY_OUTBREAK] }
+        scoreDelta: { type: number, minimum: -100, maximum: 100 }
+        forcedMinLevelCode: { anyOf: [{ $ref: '#/components/schemas/RiskLevelCode' }, { type: 'null' }] }
+        manualReviewRequired: { type: boolean }
+    RiskRuleSet:
+      type: object
+      required: [ruleSetId, ruleSetCode, version, statusCode, sourceCode, changeReason, thresholds, versionLock, allowedActions]
+      properties:
+        ruleSetId: { $ref: '#/components/schemas/Identifier' }
+        ruleSetCode: { type: string }
+        version: { type: integer, minimum: 1 }
+        statusCode: { $ref: '#/components/schemas/RuleSetStatusCode' }
+        sourceCode: { type: string, enum: [DEMO_BASELINE, BUSINESS_CONFIRMED] }
+        changeReason: { type: string }
+        effectiveFrom: { anyOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }] }
+        thresholds: { type: array, items: { $ref: '#/components/schemas/RiskLevelThreshold' } }
+        triggers: { type: array, items: { $ref: '#/components/schemas/RiskTrigger' } }
+        versionLock: { type: integer, minimum: 0 }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    Role:
+      type: object
+      required: [roleCode, name, permissionCodes]
+      properties:
+        roleCode: { type: string, enum: [OPINION_ANALYST, RISK_REVIEWER, CONSUMER_PROTECTION, BRAND_PR, BUSINESS_HANDLER, LEGAL_COMPLIANCE, MANAGER, SYSTEM_ADMIN, TECHNICAL_READONLY] }
+        name: { type: string }
+        permissionCodes: { type: array, items: { type: string } }
+    User:
+      type: object
+      required: [userId, loginName, displayName, enabled, roles, allowedActions]
+      properties:
+        userId: { $ref: '#/components/schemas/Identifier' }
+        loginName: { type: string, maxLength: 128 }
+        displayName: { type: string, maxLength: 128 }
+        department: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
+        enabled: { type: boolean }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    ReplaceRoleBindingsRequest:
+      type: object
+      required: [expectedVersion, roleCodes]
+      properties:
+        expectedVersion: { type: integer, minimum: 0 }
+        roleCodes: { type: array, minItems: 1, uniqueItems: true, items: { type: string } }
+    CurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [dataScope]
+          properties:
+            dataScope:
+              type: object
+              required: [scopeCode, departmentCodes]
+              properties:
+                scopeCode: { type: string, enum: [GLOBAL, DEPARTMENT_RELATED, OWN_DEPARTMENT, READ_ONLY] }
+                departmentCodes: { type: array, items: { type: string } }
+    LoginRequest:
+      type: object
+      required: [loginName, password]
+      properties:
+        loginName: { type: string, minLength: 1, maxLength: 128 }
+        password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+    LoginResult:
+      type: object
+      required: [accessToken, tokenType, expiresAt, user]
+      properties:
+        accessToken: { type: string, minLength: 1 }
+        tokenType: { type: string, enum: [Bearer] }
+        expiresAt: { $ref: '#/components/schemas/Timestamp' }
+        user: { $ref: '#/components/schemas/CurrentUser' }
+    DemoAccount:
+      type: object
+      required: [loginName, displayName, department, roleNames]
+      properties:
+        loginName: { type: string }
+        displayName: { type: string }
+        department: { anyOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
+        roleNames: { type: array, items: { type: string } }
+    DashboardOverview:
+      type: object
+      required: [asOfAt, currentRiskCounts, potentialRiskCounts, eventStatusCounts, workOrderStatusCounts, allowedActions]
+      properties:
+        asOfAt: { $ref: '#/components/schemas/Timestamp' }
+        currentRiskCounts: { $ref: '#/components/schemas/RiskLevelCounts' }
+        potentialRiskCounts: { $ref: '#/components/schemas/RiskLevelCounts' }
+        eventStatusCounts: { type: array, items: { $ref: '#/components/schemas/CodeCount' } }
+        workOrderStatusCounts: { type: array, items: { $ref: '#/components/schemas/CodeCount' } }
+        openSecondaryAlertCount: { type: integer, minimum: 0 }
+        allowedActions: { type: array, items: { $ref: '#/components/schemas/AllowedAction' } }
+    RiskLevelCounts:
+      type: object
+      required: [LOW, MEDIUM, HIGH, CRITICAL]
+      properties:
+        LOW: { type: integer, minimum: 0 }
+        MEDIUM: { type: integer, minimum: 0 }
+        HIGH: { type: integer, minimum: 0 }
+        CRITICAL: { type: integer, minimum: 0 }
+    CodeCount:
+      type: object
+      required: [code, count]
+      properties:
+        code: { type: string }
+        count: { type: integer, minimum: 0 }
+    DashboardOverviewEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/DashboardOverview' } } }] }
+    OpinionPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/OpinionPage' } } }] }
+    OpinionDetailEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/OpinionDetail' } } }] }
+    CommentPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/CommentPage' } } }] }
+    MetricSnapshotsEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/MetricSnapshot' } } } }] }
+    EventPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventPage' } } }] }
+    EventDetailEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventDetail' } } }] }
+    EventQueryPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventQueryPage' } } }] }
+    EventQueryDetailEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventQueryDetail' } } }] }
+    EventContentPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventContentPage' } } }] }
+    EventRiskAssessmentEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventRiskAssessment' } } }] }
+    EventRiskAssessmentPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/EventRiskAssessmentPage' } } }] }
+    AnalysisJobEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/AnalysisJob' } } }] }
+    ReviewEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/ReviewRecord' } } }] }
+    ReviewPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/ReviewPage' } } }] }
+    RoutingCandidatesEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/RoutingCandidates' } } }] }
+    RoutingDecisionEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/RoutingDecision' } } }] }
+    WorkOrderEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/WorkOrder' } } }] }
+    WorkOrderReroutingDecisionEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/WorkOrderReroutingDecision' } } }] }
+    WorkOrdersEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/WorkOrder' } } } }] }
+    WorkOrderPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/WorkOrderPage' } } }] }
+    SecondaryAlertEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/SecondaryAlert' } } }] }
+    SecondaryAlertPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/SecondaryAlertPage' } } }] }
+    RiskRuleSetEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/RiskRuleSet' } } }] }
+    RiskRuleSetPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/RiskRuleSetPage' } } }] }
+    UserEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/User' } } }] }
+    UserPageEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/UserPage' } } }] }
+    RoleListEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/Role' } } } }] }
+    CurrentUserEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/CurrentUser' } } }] }
+    LoginEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { $ref: '#/components/schemas/LoginResult' } } }] }
+    DemoAccountListEnvelope: { allOf: [{ $ref: '#/components/schemas/SuccessMeta' }, { type: object, required: [data], properties: { data: { type: array, items: { $ref: '#/components/schemas/DemoAccount' } } } }] }
+    OpinionPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/OpinionSummary' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    CommentPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/Comment' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    EventPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/EventSummary' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    EventQueryPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/EventQuerySummary' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    EventContentPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/EventContent' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    EventRiskAssessmentPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/RiskAssessmentSummary' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    ReviewPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/ReviewRecord' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    WorkOrderPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/WorkOrder' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    SecondaryAlertPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/SecondaryAlert' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    RiskRuleSetPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/RiskRuleSet' } }, page: { $ref: '#/components/schemas/PageInfo' } } }
+    UserPage: { type: object, required: [items, page], properties: { items: { type: array, items: { $ref: '#/components/schemas/User' } }, page: { $ref: '#/components/schemas/PageInfo' } } }

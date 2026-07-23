@@ -1,0 +1,67 @@
+-- M7-C append-only handling recommendation records. They never create or advance work orders.
+CREATE TABLE event_handling_recommendation (
+    id BIGINT NOT NULL,
+    public_id VARCHAR(64) NOT NULL,
+    event_id BIGINT NOT NULL,
+    routing_record_id BIGINT NULL,
+    risk_assessment_public_id VARCHAR(64) NULL,
+    manual_review_public_id VARCHAR(64) NULL,
+    agent_key VARCHAR(96) NOT NULL,
+    model_name VARCHAR(160) NULL,
+    prompt_version VARCHAR(96) NOT NULL,
+    schema_version VARCHAR(96) NOT NULL,
+    generation_mode VARCHAR(32) NOT NULL,
+    retrieval_mode VARCHAR(64) NULL,
+    recommendation_json JSON NOT NULL,
+    source_references_json JSON NOT NULL,
+    input_fingerprint CHAR(64) NOT NULL,
+    confidence DECIMAL(5,4) NULL,
+    provisional TINYINT(1) NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    failure_reason VARCHAR(1024) NULL,
+    created_by VARCHAR(128) NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_handling_recommendation_public (public_id),
+    UNIQUE KEY uk_handling_recommendation_input (event_id, agent_key, input_fingerprint),
+    KEY idx_handling_recommendation_latest (event_id, created_at DESC, id DESC),
+    CONSTRAINT chk_handling_recommendation_mode CHECK (generation_mode IN ('MODEL','FALLBACK_TEMPLATE','RULE_ONLY')),
+    CONSTRAINT chk_handling_recommendation_status CHECK (status IN ('GENERATED','ADOPTED','REJECTED','SUPERSEDED')),
+    CONSTRAINT chk_handling_recommendation_provisional CHECK (provisional IN (0,1)),
+    CONSTRAINT fk_handling_recommendation_event FOREIGN KEY (event_id) REFERENCES public_opinion_event(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_handling_recommendation_routing FOREIGN KEY (routing_record_id) REFERENCES routing_record(id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE handling_recommendation_adoption_record (
+    id BIGINT NOT NULL,
+    public_id VARCHAR(64) NOT NULL,
+    recommendation_id BIGINT NOT NULL,
+    adoption_type VARCHAR(40) NOT NULL,
+    adopted_action_orders_json JSON NOT NULL,
+    operator VARCHAR(128) NOT NULL,
+    comment TEXT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id), UNIQUE KEY uk_handling_adoption_public (public_id),
+    KEY idx_handling_adoption_recommendation (recommendation_id, created_at DESC, id DESC),
+    CONSTRAINT chk_handling_adoption_type CHECK (adoption_type IN ('COPY_TO_WORK_ORDER_DRAFT','COPY_TO_HANDLING_PLAN_DRAFT','REFERENCE_ONLY')),
+    CONSTRAINT fk_handling_adoption_recommendation FOREIGN KEY (recommendation_id) REFERENCES event_handling_recommendation(id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE handling_plan_draft (
+    id BIGINT NOT NULL,
+    public_id VARCHAR(64) NOT NULL,
+    event_id BIGINT NOT NULL,
+    source_recommendation_id BIGINT NOT NULL,
+    title VARCHAR(512) NOT NULL,
+    plan_steps_json JSON NOT NULL,
+    primary_department_code VARCHAR(64) NULL,
+    assist_departments_json JSON NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    created_by VARCHAR(128) NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id), UNIQUE KEY uk_handling_plan_public (public_id), KEY idx_handling_plan_event (event_id, created_at DESC, id DESC),
+    CONSTRAINT chk_handling_plan_status CHECK (status IN ('DRAFT','CONVERTED','CANCELLED')),
+    CONSTRAINT fk_handling_plan_event FOREIGN KEY (event_id) REFERENCES public_opinion_event(id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_handling_plan_recommendation FOREIGN KEY (source_recommendation_id) REFERENCES event_handling_recommendation(id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -1,0 +1,49 @@
+spring:
+  config:
+    # Local secrets and provider selection live outside backend/. Import them when present so
+    # `cd backend && ./mvnw spring-boot:run` has the same configuration as the documented shell flow.
+    import: optional:file:../.env.local[.properties]
+  application:
+    name: reputation-risk-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:no-db}
+    default: no-db
+  ai:
+    # M2 keeps using its explicit HTTP gateway. Spring AI is opt-in for M7 RAG only.
+    model:
+      chat: none
+      embedding: none
+  autoconfigure:
+    # The OpenAI starter contains chat/audio/image/moderation modules too. M7-B
+    # deliberately exposes only EmbeddingModel; these modules must never demand
+    # a key during the normal no-db/local startup.
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+
+# 招小喵默认走真实只读工具的模板回答；仅在现有 ModelGateway 已显式配置且此开关开启时使用模型措辞。
+assistant:
+  enabled: ${ASSISTANT_ENABLED:true}
+  model-enabled: ${ASSISTANT_MODEL_ENABLED:false}
+  knowledge-enabled: ${ASSISTANT_KNOWLEDGE_ENABLED:true}
+
+# Model gateway settings are available in every runtime profile, but the gateway itself is
+# created only when MODEL_ENABLED=true. This lets local .env.local configuration enable the
+# assistant model without requiring a second Spring profile at launch time.
+analysis:
+  agent:
+    http:
+      enabled: ${MODEL_ENABLED:${ANALYSIS_AGENT_HTTP_ENABLED:false}}
+      base-url: ${MODEL_BASE_URL:${ANALYSIS_AGENT_HTTP_BASE_URL:}}
+      path: ${MODEL_PATH:${ANALYSIS_AGENT_HTTP_PATH:/chat/completions}}
+      model: ${MODEL_NAME:${ANALYSIS_AGENT_HTTP_MODEL:}}
+      connect-timeout: ${ANALYSIS_AGENT_HTTP_CONNECT_TIMEOUT:2s}
+      read-timeout: ${ANALYSIS_AGENT_HTTP_READ_TIMEOUT:90s}
+      http-version: ${ANALYSIS_AGENT_HTTP_HTTP_VERSION:HTTP_1_1}
+      thinking-enabled: ${ANALYSIS_AGENT_HTTP_THINKING_ENABLED:false}
+      max-attempts: ${ANALYSIS_AGENT_HTTP_MAX_ATTEMPTS:2}
+      max-response-bytes: ${ANALYSIS_AGENT_HTTP_MAX_RESPONSE_BYTES:1048576}
+      api-key-env: ${ANALYSIS_AGENT_HTTP_API_KEY_ENV:MODEL_API_KEY}

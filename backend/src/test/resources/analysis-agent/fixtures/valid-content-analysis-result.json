@@ -1,0 +1,43 @@
+{
+  "relevant": true,
+  "contentType": "USER_POST",
+  "sentiment": "NEGATIVE",
+  "coreAppeal": "希望说明年费规则并核验扣费原因",
+  "businessCategoryCandidate": "INTEREST_FEE",
+  "issueCodeCandidates": ["ISSUE_01", "FEE_NOTICE_DISPUTE"],
+  "semanticRiskSignals": {
+    "consumerRightsRisk": true,
+    "legalRisk": false,
+    "regulatoryRisk": false,
+    "dataSecurityRisk": false,
+    "fundSecurityRisk": false,
+    "suspectedFraudRisk": false,
+    "misleadingMarketingRisk": false,
+    "collectionComplianceRisk": false,
+    "evidenceReliability": 0.82
+  },
+  "mediaInvolved": false,
+  "regulatoryInvolved": false,
+  "officialResponse": false,
+  "manualReviewSuggested": true,
+  "confidence": 0.81,
+  "evidence": [
+    {
+      "evidenceType": "TEXT_QUOTE",
+      "sourceType": "CONTENT",
+      "quote": "年费规则与办卡时理解存在差异",
+      "reason": "正文直接表达收费规则理解差异。"
+    },
+    {
+      "evidenceType": "COMMENT_SUMMARY_QUOTE",
+      "sourceType": "COMMENT_SUMMARY",
+      "quote": "希望解释收费依据",
+      "reason": "评论摘要出现相同诉求。"
+    }
+  ],
+  "modelName": "fixture-agent",
+  "modelVersion": "fixture-v1",
+  "promptVersion": "content-analysis-agent-v1",
+  "analysisVersion": "llm-analysis-v1",
+  "fallbackReason": null
+}

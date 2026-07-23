@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">招商银行信用卡中心</title>
+  <rect width="128" height="128" rx="24" fill="#fff"/>
+  <circle cx="64" cy="64" r="54" fill="#d50035"/>
+  <path fill="#fff" d="M19 102 48 18l15 39 15-40 28 85H86L73 68 59 102 43 62l-14 40z"/>
+  <path fill="#d50035" d="m35 99 17-49 15 39 11-29 16 42z"/>
+  <path fill="#fff" d="M93 51h24v4H95zm2 7h22v4H97zm3 7h19v4h-17zm3 7h16v4h-14zm4 7h12v4h-10zm4 7h8v4h-6z"/>
+</svg>

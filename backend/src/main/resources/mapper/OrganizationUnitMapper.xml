@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunflower.reputationrisk.infrastructure.persistence.mapper.OrganizationUnitMapper">
+    <resultMap id="OrganizationUnitMap" type="com.sunflower.reputationrisk.infrastructure.persistence.entity.OrganizationUnit">
+        <id property="id" column="id"/>
+        <result property="unitCode" column="unit_code"/><result property="unitName" column="unit_name"/>
+        <result property="unitType" column="unit_type"/><result property="parentId" column="parent_id"/>
+        <result property="enabled" column="enabled"/><result property="displayOrder" column="display_order"/>
+        <result property="createdAt" column="created_at"/><result property="updatedAt" column="updated_at"/>
+    </resultMap>
+    <sql id="Columns">id, unit_code, unit_name, unit_type, parent_id, enabled, display_order, created_at, updated_at</sql>
+    <select id="findByUnitCode" resultMap="OrganizationUnitMap">
+        SELECT <include refid="Columns"/> FROM organization_unit WHERE unit_code = #{unitCode}
+    </select>
+    <select id="findEnabled" resultMap="OrganizationUnitMap">
+        SELECT <include refid="Columns"/> FROM organization_unit WHERE enabled = 1 ORDER BY display_order, id
+    </select>
+</mapper>

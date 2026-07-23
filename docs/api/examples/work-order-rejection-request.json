@@ -1,0 +1,5 @@
+{
+  "expectedVersion": 3,
+  "reasonCode": "WRONG_DEPARTMENT",
+  "reason": "经核验，该工单涉及卡产品年费告知规则，不属于数字渠道部处理范围；请重新确认主责部门。"
+}

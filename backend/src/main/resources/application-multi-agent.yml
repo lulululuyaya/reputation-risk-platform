@@ -1,0 +1,18 @@
+spring:
+  config:
+    activate:
+      on-profile: multi-agent
+multi-agent:
+  model-enabled: ${MULTI_AGENT_MODEL_ENABLED:${MODEL_ENABLED:false}}
+  model-name: ${MULTI_AGENT_MODEL_NAME:${MODEL_NAME:}}
+  model-base-url: ${MULTI_AGENT_MODEL_BASE_URL:${MODEL_BASE_URL:}}
+  model-path: ${MULTI_AGENT_MODEL_PATH:/chat/completions}
+  model-api-key-env: ${MULTI_AGENT_MODEL_API_KEY_ENV:MULTI_AGENT_MODEL_API_KEY}
+  model-timeout: ${MULTI_AGENT_MODEL_TIMEOUT:90s}
+  model-max-retries: ${MULTI_AGENT_MODEL_MAX_RETRIES:2}
+  model-temperature: ${MULTI_AGENT_MODEL_TEMPERATURE:0.1}
+  model-max-output-tokens: ${MULTI_AGENT_MODEL_MAX_OUTPUT_TOKENS:1400}
+  emotion-agent-model-enabled: ${EMOTION_AGENT_MODEL_ENABLED:}
+  appeal-agent-model-enabled: ${APPEAL_AGENT_MODEL_ENABLED:}
+  risk-agent-model-enabled: ${RISK_AGENT_MODEL_ENABLED:}
+  handling-agent-model-enabled: ${HANDLING_AGENT_MODEL_ENABLED:}

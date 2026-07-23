@@ -1,0 +1,5 @@
+{
+  "expectedVersion": 2,
+  "reasonCode": "EVENT_MERGED",
+  "reason": "该工单所属事件已合并至 EVT-20260721-001，后续处理以合并后事件中的工单为准。"
+}
