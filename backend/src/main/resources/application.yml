@@ -65,3 +65,18 @@ analysis:
       max-attempts: ${ANALYSIS_AGENT_HTTP_MAX_ATTEMPTS:2}
       max-response-bytes: ${ANALYSIS_AGENT_HTTP_MAX_RESPONSE_BYTES:1048576}
       api-key-env: ${ANALYSIS_AGENT_HTTP_API_KEY_ENV:MODEL_API_KEY}
+
+app:
+  report:
+    daily:
+      enabled: ${DAILY_REPORT_ENABLED:false}
+      cron: "${DAILY_REPORT_CRON:0 30 7 * * *}"
+      zone: ${DAILY_REPORT_ZONE:Asia/Shanghai}
+      model-enabled: ${DAILY_REPORT_MODEL_ENABLED:true}
+      key-event-limit: ${DAILY_REPORT_KEY_EVENT_LIMIT:10}
+      recommendation-limit: ${DAILY_REPORT_RECOMMENDATION_LIMIT:5}
+      earliest-report-date: ${DAILY_REPORT_EARLIEST_DATE:2020-01-01}
+      pdf:
+        enabled: ${DAILY_REPORT_PDF_ENABLED:true}
+        storage-directory: ${DAILY_REPORT_PDF_DIRECTORY:./data/reports/daily}
+        font-path: ${DAILY_REPORT_PDF_FONT_PATH:}

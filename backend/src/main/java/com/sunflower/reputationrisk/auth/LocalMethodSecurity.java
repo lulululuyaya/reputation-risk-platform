@@ -33,6 +33,18 @@ public final class LocalMethodSecurity {
         return canReadWorkOrder(authentication, workOrderId) && hasRole(authentication, allowedRoles);
     }
 
+    public boolean canReadGlobalReport(Authentication authentication) {
+        if (access.getIfAvailable() == null) return true;
+        LocalUser user = user(authentication);
+        return user != null && user.globalScope() && (user.hasRole("OPINION_ANALYST") || user.hasRole("RISK_REVIEWER") || user.hasRole("MANAGER") || user.hasRole("SYSTEM_ADMIN"));
+    }
+
+    public boolean canManageGlobalReport(Authentication authentication) {
+        if (access.getIfAvailable() == null) return true;
+        LocalUser user = user(authentication);
+        return user != null && user.globalScope() && (user.hasRole("MANAGER") || user.hasRole("SYSTEM_ADMIN"));
+    }
+
     private boolean hasRole(Authentication authentication, String allowedRoles) {
         if (access.getIfAvailable() == null) return true;
         LocalUser user = user(authentication);

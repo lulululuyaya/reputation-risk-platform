@@ -36,6 +36,7 @@ export const navigationGroups: NavigationGroup[] = [
     { id: 'dashboard', label: '态势总览', icon: '◔', to: '/dashboard' },
     { id: 'events', label: '舆情事件', icon: '▱', to: '/events' },
     { id: 'review', label: '人工复核', icon: '♡', to: '/events?status=REVIEW' },
+    { id: 'daily-reports', label: '风险日报', icon: '▥', to: '/reports/daily' },
   ] },
   { id: 'handling', label: '协同处置', icon: '♙', items: [
     { id: 'work-orders', label: '工单中心', icon: '▤', to: '/work-orders' },
@@ -80,6 +81,7 @@ export function saveExpandedNavigationGroups(groups: ExpandedNavigationGroups, s
 }
 
 export function navigationGroupForLocation({ pathname, search }: NavigationLocation): NavigationGroupId {
+  if (pathname.startsWith('/reports/daily')) return 'monitoring';
   if (pathname.startsWith('/work-orders') || pathname.startsWith('/handling-plan-drafts')) return 'handling';
   if (pathname.startsWith('/knowledge') || pathname.startsWith('/cases') || pathname.startsWith('/sops')) return 'knowledge';
   if (pathname.startsWith('/opinions')) return 'monitoring';
@@ -88,6 +90,7 @@ export function navigationGroupForLocation({ pathname, search }: NavigationLocat
 }
 
 export function selectedNavigationItem({ pathname, search }: NavigationLocation) {
+  if (pathname.startsWith('/reports/daily')) return 'daily-reports';
   const status = new URLSearchParams(search).get('status');
   if (pathname === '/dashboard') return 'dashboard';
   if (pathname === '/events') return status === 'REVIEW' ? 'review' : status === 'OBSERVING' ? 'observing' : 'events';
@@ -107,6 +110,7 @@ export function ensureCurrentNavigationGroupExpanded(groups: ExpandedNavigationG
 }
 
 export function pageMetaForLocation({ pathname, search }: NavigationLocation) {
+  if (pathname.startsWith('/reports/daily')) return { section: '管理驾驶舱', title: '舆情风险日报' };
   const status = new URLSearchParams(search).get('status');
   if (pathname.startsWith('/handling-plan-drafts')) return { section: '协同处置', title: '工单处理草稿' };
   if (pathname.startsWith('/work-orders')) return { section: '协同处置', title: pathname === '/work-orders' ? '工单处理队列' : '工单详情' };

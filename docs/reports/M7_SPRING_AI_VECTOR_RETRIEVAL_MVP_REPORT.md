@@ -5,7 +5,7 @@
 - Spring Boot `3.4.5`、Java `21`，通过 Spring AI BOM `1.0.9` 接入；不升级 Spring Boot。
 - Spring AI 仅用于 `EmbeddingModel` 与 `VectorStore`。M2 的 `HttpModelGateway` 和聊天/assistant 模块未改动。
 - MySQL 中已审核、已发布的 CASE/SOP 仍是唯一业务事实源；向量索引只是可重建的检索派生物。
-- `SimpleVectorStore` 返回 `DEMO_SIMPLE_VECTOR_STORE`，明确为非生产实现。
+- 默认使用独立 Chroma `1.0.0` 保存可重建向量索引；`SimpleVectorStore` 仅保留为本地回滚选项，两者均明确为非生产实现。
 
 ## 配置与启动
 
@@ -14,16 +14,20 @@
 ```bash
 SPRING_PROFILES_ACTIVE=local,rag \
 RAG_ENABLED=true \
+RAG_VECTOR_STORE_TYPE=chroma \
+CHROMA_BASE_URL=http://localhost:8000 \
+CHROMA_COLLECTION_NAME=reputation_risk_knowledge_v1 \
 SPRING_AI_MODEL_EMBEDDING=openai \
 EMBEDDING_BASE_URL='https://provider.example/compatible-mode' \
 EMBEDDING_API_KEY='***' \
 EMBEDDING_MODEL='your-embedding-model' \
 EMBEDDING_DIMENSIONS=1536 \
-RAG_VECTOR_STORE_TYPE=simple \
 ./mvnw spring-boot:run
 ```
 
-`RAG_STORE_DIRECTORY`（默认 `./runtime/rag`）保存本地 JSON 索引；它不应提交到仓库。缺失 embedding 配置、模型故障或 Store 不可用时，服务仍启动，`POST /api/v1/knowledge/search` 自动返回原有 `MYSQL_FILTER_KEYWORD / RULE_BASED` 结果并标记 `fallbackUsed=true`。
+先执行 `docker compose -f docker-compose.chroma.yml up -d` 并用 `curl http://localhost:8000/api/v2/heartbeat` 检查 Chroma。Chroma 模式由服务端数据卷持久化，不读写 Simple JSON。`RAG_STORE_DIRECTORY` 仅供 `RAG_VECTOR_STORE_TYPE=simple` 回滚模式使用。缺失 embedding 配置、模型故障或 Chroma 不可用时，服务仍启动，`POST /api/v1/knowledge/search` 自动返回原有 `MYSQL_FILTER_KEYWORD / RULE_BASED` 结果并标记 `fallbackUsed=true`。
+
+当前集合按 `EMBEDDING_MODEL` 和 `EMBEDDING_DIMENSIONS` 对应的向量维度建立。更换模型、维度、chunk 或 metadata 结构时必须切换新版本集合名，例如 `reputation_risk_knowledge_v2`，不得在同一集合混写不同维度。
 
 ## 文档、元数据与审计
 
@@ -52,6 +56,6 @@ RAG_VECTOR_STORE_TYPE=simple \
 
 ## 已知限制与下一步
 
-- 本轮只实现 SimpleVectorStore；Chroma 可通过替换 `VectorStore` Bean 接入，业务检索层无需重写。
+- 默认存储已迁移到 Chroma，SimpleVectorStore 仅用于显式回滚；两者继续通过同一 `VectorStore` 抽象接入业务检索层。
 - 真实 Provider 的向量维度、限流与费用需在部署环境实测；仓库不保存 API Key 或运行时索引文件。
 - 发布后的增量索引目前采用受控重建入口；下一步可在发布事务提交后触发按 CASE/SOP 的增量同步。

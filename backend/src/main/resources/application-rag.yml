@@ -17,9 +17,21 @@ spring:
 
 rag:
   enabled: ${RAG_ENABLED:false}
-  vector-store-type: ${RAG_VECTOR_STORE_TYPE:simple}
+  vector-store-type: ${RAG_VECTOR_STORE_TYPE:chroma}
   store-directory: ${RAG_STORE_DIRECTORY:./runtime/rag}
-  top-k: ${RAG_TOP_K:8}
+  chroma:
+    base-url: ${CHROMA_BASE_URL:http://localhost:8000}
+    tenant-name: ${CHROMA_TENANT_NAME:SpringAiTenant}
+    database-name: ${CHROMA_DATABASE_NAME:SpringAiDatabase}
+    collection-name: ${CHROMA_COLLECTION_NAME:reputation_risk_knowledge_v1}
+    initialize-schema: ${CHROMA_INITIALIZE_SCHEMA:true}
+    embedding-dimensions: ${EMBEDDING_DIMENSIONS:1536}
+    connect-timeout-millis: ${CHROMA_CONNECT_TIMEOUT_MILLIS:2000}
+    read-timeout-millis: ${CHROMA_READ_TIMEOUT_MILLIS:5000}
+  # RAG_TOP_K is retained only as an environment-variable migration fallback.
+  final-top-k: ${RAG_FINAL_TOP_K:${RAG_TOP_K:8}}
+  candidate-multiplier: ${RAG_CANDIDATE_MULTIPLIER:3}
+  minimum-candidate-top-k: ${RAG_MINIMUM_CANDIDATE_TOP_K:12}
   similarity-threshold: ${RAG_SIMILARITY_THRESHOLD:0.35}
   vector-weight: ${RAG_VECTOR_WEIGHT:0.65}
   rule-weight: ${RAG_RULE_WEIGHT:0.35}

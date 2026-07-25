@@ -1,0 +1,2 @@
+import { describe,expect,it } from 'vitest';import { navigationGroups,pageMetaForLocation,selectedNavigationItem } from '../ui/navigation';
+describe('daily report navigation contract',()=>{it('exposes the daily report route in monitoring',()=>{expect(navigationGroups.find(g=>g.id==='monitoring')?.items.some(i=>i.to==='/reports/daily')).toBe(true);expect(selectedNavigationItem({pathname:'/reports/daily',search:''})).toBe('daily-reports');expect(pageMetaForLocation({pathname:'/reports/daily',search:''}).title).toBe('舆情风险日报')})});

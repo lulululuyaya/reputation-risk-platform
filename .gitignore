@@ -26,6 +26,8 @@ backend/.mvn/wrapper/maven-wrapper.jar
 # Rebuildable, non-production M7 SimpleVectorStore index files.
 runtime/rag/
 backend/runtime/rag/
+runtime/chroma/
+backend/runtime/chroma/
 
 # Node.js / pnpm
 node_modules/

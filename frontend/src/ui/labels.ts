@@ -30,7 +30,7 @@ const workOrderStatusLabels: Record<WorkOrderStatusCode, string> = {
 };
 
 const slaStatusLabels: Record<SlaStatusCode, string> = {
-  ON_TIME: '正常',
+  ON_TIME: '时效正常',
   DUE_SOON: '即将超时',
   OVERDUE: '已超时',
   ESCALATED: '已升级',

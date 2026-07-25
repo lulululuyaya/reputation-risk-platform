@@ -28,6 +28,7 @@ import { SopsPage } from './pages/SopsPage';
 import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage';
 import { WorkOrdersPage } from './pages/WorkOrdersPage';
 import { AdminConfigurationPage } from './pages/AdminConfigurationPage';
+import { DailyReportsPage } from './pages/DailyReportsPage';
 import { ensureCurrentNavigationGroupExpanded, loadExpandedNavigationGroups, navigationGroups, saveExpandedNavigationGroups, selectedNavigationItem, type NavigationGroup, type NavigationGroupId } from './ui/navigation';
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'sunflower.navigation.sidebarCollapsed.v1';
@@ -119,6 +120,7 @@ function canSeeNavigationItem(user: CurrentUser | undefined, itemId: string) {
   if (itemId === 'review') return hasRole(user, ['OPINION_ANALYST', 'RISK_REVIEWER']);
   if (itemId === 'work-orders') return hasRole(user, ['OPINION_ANALYST', 'BUSINESS_HANDLER', 'CONSUMER_PROTECTION', 'BRAND_PR', 'LEGAL_COMPLIANCE', 'MANAGER']);
   if (itemId === 'observing') return hasRole(user, ['OPINION_ANALYST', 'MANAGER']);
+  if (itemId === 'daily-reports') return user.dataScope.scopeCode === 'GLOBAL' && hasRole(user, ['OPINION_ANALYST','RISK_REVIEWER','MANAGER','SYSTEM_ADMIN']);
   if (['knowledge-candidates', 'cases', 'sops', 'knowledge-search'].includes(itemId)) return hasRole(user, ['OPINION_ANALYST', 'BUSINESS_HANDLER', 'CONSUMER_PROTECTION', 'BRAND_PR', 'LEGAL_COMPLIANCE', 'MANAGER']);
   return hasRole(user, ['MANAGER']);
 }
@@ -157,6 +159,7 @@ function PlatformRoutes({ guarded = false }: { guarded?: boolean }) {
     <Route path="/admin/rules" element={page(<AdminConfigurationPage page="rules" />)} />
     <Route path="/admin/audit-logs" element={page(<AdminConfigurationPage page="audit" />)} />
     <Route path="/notifications" element={page(<NotificationsPage />)} />
+    <Route path="/reports/daily" element={page(<DailyReportsPage />)} />
     <Route path="*" element={<Navigate to="/dashboard" replace />} />
   </Routes>;
 }
@@ -165,6 +168,8 @@ function PageGuard({ children }: { children: React.ReactNode }) {
   const { user } = useIdentity();
   const location = useLocation();
   const adminPage = location.pathname.startsWith('/admin/');
+  const reportPage = location.pathname.startsWith('/reports/daily');
   const adminReadable = hasRole(user, ['SYSTEM_ADMIN', 'RISK_REVIEWER', 'MANAGER', 'OPINION_ANALYST', 'TECHNICAL_READONLY']);
-  return (adminPage ? adminReadable : canAccessBusinessPages(user)) ? <>{children}</> : <main><ForbiddenState message="当前身份没有访问该页面的权限。" /></main>;
+  const reportReadable = user?.dataScope.scopeCode === 'GLOBAL' && hasRole(user, ['SYSTEM_ADMIN', 'RISK_REVIEWER', 'MANAGER', 'OPINION_ANALYST']);
+  return (reportPage ? reportReadable : adminPage ? adminReadable : canAccessBusinessPages(user)) ? <>{children}</> : <main><ForbiddenState message="当前身份没有访问该页面的权限。" /></main>;
 }
