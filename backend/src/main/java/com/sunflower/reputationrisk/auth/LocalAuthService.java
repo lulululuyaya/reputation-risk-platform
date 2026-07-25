@@ -1,6 +1,8 @@
 package com.sunflower.reputationrisk.auth;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
@@ -14,23 +16,21 @@ import java.util.Map;
 public class LocalAuthService {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSXXX");
     private final LocalAuthRepository users;
-    private final LocalPasswordHasher passwords = new LocalPasswordHasher();
+    private final AuthenticationManager authenticationManager;
     private final LocalJwtService tokens;
 
-    public LocalAuthService(LocalAuthRepository users, LocalJwtService tokens) { this.users = users; this.tokens = tokens; }
-
-    public LoginResult login(String loginName, String password) {
-        LocalUser user = users.findByLoginName(loginName == null ? "" : loginName.trim());
-        if (user == null || !user.enabled() || !passwords.matches(password == null ? "" : password, user)) throw new AuthenticationException();
-        LocalJwtService.IssuedToken issued = tokens.issue(user);
-        return new LoginResult(issued.accessToken(), TIME.format(issued.expiresAt().atOffset(ZoneOffset.ofHours(8))), currentUser(user));
+    public LocalAuthService(LocalAuthRepository users, AuthenticationManager authenticationManager, LocalJwtService tokens) {
+        this.users = users; this.authenticationManager = authenticationManager; this.tokens = tokens;
     }
 
-    public LocalUser authenticate(String token) {
-        String userId = tokens.verifyAndGetUserId(token);
-        LocalUser user = users.findByUserId(userId);
-        if (user == null || !user.enabled()) throw new AuthenticationException();
-        return user;
+    public LoginResult login(String loginName, String password) {
+        LocalUser user;
+        try {
+            user = (LocalUser) authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
+                    loginName == null ? "" : loginName.trim(), password == null ? "" : password)).getPrincipal();
+        } catch (org.springframework.security.core.AuthenticationException exception) { throw new AuthenticationException(); }
+        LocalJwtService.IssuedToken issued = tokens.issue(user);
+        return new LoginResult(issued.accessToken(), TIME.format(issued.expiresAt().atOffset(ZoneOffset.ofHours(8))), currentUser(user));
     }
 
     public CurrentUserResponse currentUser(LocalUser user) {

@@ -5,10 +5,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import java.util.List;
 
 @RestControllerAdvice(assignableTypes = DemoWorkflowController.class)
 public class DemoWorkflowExceptionHandler {
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ApiErrorResponse> denied(AccessDeniedException error) { return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiErrorResponse.of("ACCESS_DENIED","当前账户无权访问该资源。",List.of())); }
+    @ExceptionHandler(AuthorizationDeniedException.class)
+    ResponseEntity<ApiErrorResponse> authorizationDenied(AuthorizationDeniedException error) { return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiErrorResponse.of("ACCESS_DENIED","当前账户无权访问该资源。",List.of())); }
     @ExceptionHandler(DemoWorkflowNotFoundException.class)
     ResponseEntity<ApiErrorResponse> notFound(DemoWorkflowNotFoundException error) { return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiErrorResponse.of("RESOURCE_NOT_FOUND",error.getMessage(),List.of())); }
     @ExceptionHandler({IllegalArgumentException.class,IllegalStateException.class})

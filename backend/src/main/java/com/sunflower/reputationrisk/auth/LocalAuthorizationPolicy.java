@@ -50,5 +50,11 @@ public class LocalAuthorizationPolicy {
         forbidden();
     }
     public void forbidden() { throw new ResponseStatusException(HttpStatus.FORBIDDEN, "当前账户无权访问该资源。"); }
-    private long count(String sql, Object... args) { Long value = jdbc.queryForObject(sql, Long.class, args); return value == null ? 0 : value; }
+    /** Database errors must never widen department or resource visibility. */
+    private long count(String sql, Object... args) {
+        try {
+            Long value = jdbc.queryForObject(sql, Long.class, args);
+            return value == null ? 0 : value;
+        } catch (RuntimeException exception) { return 0; }
+    }
 }

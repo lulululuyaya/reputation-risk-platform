@@ -24,7 +24,7 @@ class AssistantChatServiceTest {
         when(tools.getEventWorkOrders(EVENT_ID)).thenReturn(workOrders(List.of()));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.notAttempted());
 
-        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "下一步应该做什么？"), null);
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "下一步应该做什么？"), null);
 
         assertThat(response.answerMode()).isEqualTo(AssistantAnswerMode.TEMPLATE_FALLBACK);
         assertThat(response.usedTools()).containsExactly(AssistantTool.GET_EVENT_CONTEXT, AssistantTool.GET_LATEST_RISK,
@@ -48,7 +48,7 @@ class AssistantChatServiceTest {
         when(tools.getEventWorkOrders(EVENT_ID)).thenReturn(workOrders(List.of()));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.success("模型依据工具结果生成的回答。"));
 
-        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "事件状态"), null);
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "事件状态"), null);
 
         assertThat(response.answerMode()).isEqualTo(AssistantAnswerMode.MODEL);
         assertThat(response.answer()).isEqualTo("模型依据工具结果生成的回答。");
@@ -70,7 +70,7 @@ class AssistantChatServiceTest {
                 new AssistantToolData.Department("CREDIT_RISK", "信用风险管理部"), null, null, null, null, null, false, List.of()))));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.success("主责部门尚未确定。"));
 
-        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "这个事件目前是什么状态？"), null);
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "这个事件目前是什么状态？"), null);
 
         assertThat(response.answerMode()).isEqualTo(AssistantAnswerMode.TEMPLATE_FALLBACK);
         assertThat(response.usedTools()).containsExactly(AssistantTool.GET_EVENT_CONTEXT, AssistantTool.GET_LATEST_RISK,
@@ -86,7 +86,7 @@ class AssistantChatServiceTest {
         when(tools.getLatestRisk(EVENT_ID)).thenReturn(risk(true, false));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.failed("MODEL_UNAVAILABLE"));
 
-        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "为什么是这个风险等级？"), null);
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "为什么是这个风险等级？"), null);
 
         assertThat(response.answerMode()).isEqualTo(AssistantAnswerMode.TEMPLATE_FALLBACK);
         assertThat(response.answer()).contains("当前风险为中风险", "潜在风险为高风险", "风险原因：负面情绪上升")
@@ -105,7 +105,7 @@ class AssistantChatServiceTest {
         when(tools.getEventWorkOrders(EVENT_ID)).thenReturn(workOrders(List.of()));
         when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.notAttempted());
 
-        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "事件状态"), null);
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "事件状态"), null);
 
         assertThat(response.answer()).contains("当前状态为已分析", "业务分类为年费", "覆盖微博")
                 .doesNotContain("ANALYZED", "WEIBO", "ANNUAL_FEE_DISPUTE", "issueCode");
@@ -114,15 +114,17 @@ class AssistantChatServiceTest {
     @Test
     void rejectsInvalidIdAndDeniedContextBeforeCallingAnyTool() {
         AssistantBusinessTools tools = mock(AssistantBusinessTools.class);
-        AssistantChatService service = service(tools, mock(AssistantAnswerGenerator.class));
-        assertThatThrownBy(() -> service.chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, "invalid", "状态"), null))
+        AssistantChatService service = new AssistantChatService(new AssistantProperties(), (type, id, user) -> {
+            if (!EVENT_ID.equals(id)) throw new IllegalArgumentException("invalid event public id");
+        }, tools, mock(AssistantAnswerGenerator.class));
+        assertThatThrownBy(() -> service.chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, "invalid", "invalid", null, "状态"), null))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(tools);
 
         AssistantChatService denied = new AssistantChatService(new AssistantProperties(), (type, id, user) -> {
             throw new AssistantAccessDeniedException("out of scope");
         }, tools, mock(AssistantAnswerGenerator.class));
-        assertThatThrownBy(() -> denied.chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, "状态"), null))
+        assertThatThrownBy(() -> denied.chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, EVENT_ID, EVENT_ID, null, "状态"), null))
                 .isInstanceOf(AssistantAccessDeniedException.class);
         verifyNoMoreInteractions(tools);
     }
