@@ -37,7 +37,16 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(authenticationExpiredEvent, expire);
   }, []);
   const selectPersona = apiMode === 'mock' ? async (personaId: PersonaId) => { const { setActiveMockPersona } = await import('../mocks/identity'); setActiveMockPersona(personaId); await refresh(); } : undefined;
-  const login = apiMode === 'real' ? async (loginName: string, password: string) => { const result = await localAuth.login(loginName, password); localAuth.setToken(result.accessToken); setUser(result.user); setError(undefined); } : undefined;
+  const login = apiMode === 'real' ? async (loginName: string, password: string) => {
+    // A real-account switch must not retain the previous identity while the
+    // new token and /me response are being loaded.
+    localAuth.clearToken();
+    setUser(undefined);
+    setError(undefined);
+    const result = await localAuth.login(loginName, password);
+    localAuth.setToken(result.accessToken);
+    await refresh();
+  } : undefined;
   const logout = useCallback(() => { if (apiMode === 'real') localAuth.clearToken(); setUser(undefined); setError(undefined); }, []);
   const value = useMemo(() => ({ user, loading, error, refresh, selectPersona, login, logout }), [user, loading, error, refresh, selectPersona, login, logout]);
   return <IdentityContext.Provider value={value}>{children}</IdentityContext.Provider>;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { eventsApi, type EventTrendPrediction, type EventTrendTimeline } from '../api/events';
+import { isNotFound } from '../api/client';
 import { EChart } from './EChart';
 
 export const trendDirectionLabel: Record<EventTrendPrediction['trendDirection'], string> = {
@@ -16,13 +17,30 @@ export function EventTrendPredictionPanel({ eventCode }: { eventCode: string }) 
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
-      const [nextTimeline, nextPrediction] = await Promise.all([eventsApi.trendTimeline(eventCode), eventsApi.latestPrediction(eventCode)]);
+      const nextTimeline = await eventsApi.trendTimeline(eventCode);
+      let nextPrediction: EventTrendPrediction | undefined;
+      try {
+        nextPrediction = await eventsApi.latestPrediction(eventCode);
+      } catch (reason) {
+        if (!isNotFound(reason)) throw reason;
+      }
       setTimeline(nextTimeline); setPrediction(nextPrediction); setError(undefined);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '趋势数据加载失败');
     }
   }, [eventCode]);
   useEffect(() => { void load(); }, [load]);
+  const recalculate = useCallback(async () => {
+    setBusy(true);
+    try {
+      await eventsApi.recalculatePrediction(eventCode);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '重新计算失败');
+    } finally {
+      setBusy(false);
+    }
+  }, [eventCode, load]);
 
   const option = useMemo(() => ({
     animation: false,
@@ -40,10 +58,15 @@ export function EventTrendPredictionPanel({ eventCode }: { eventCode: string }) 
   }), [timeline]);
 
   if (error) return <section className="panel" aria-label="传播趋势与烈度预测"><h2>传播趋势与烈度预测</h2><p className="form-message">{error}</p><button className="secondary-button" onClick={() => void load()}>重试</button></section>;
-  if (!timeline || !prediction) return <section className="panel" aria-label="传播趋势与烈度预测"><h2>传播趋势与烈度预测</h2><p className="muted">正在加载时间序列…</p></section>;
+  if (!timeline) return <section className="panel" aria-label="传播趋势与烈度预测"><h2>传播趋势与烈度预测</h2><p className="muted">正在加载时间序列…</p></section>;
+  if (!prediction) return <section className="panel trend-prediction-panel" aria-label="传播趋势与烈度预测">
+    <div className="section-heading"><div><p className="eyebrow">时间序列</p><h2>传播趋势与烈度预测</h2><p className="muted">数据更新于：{formatTime(timeline.lastUpdatedAt)}</p></div><button className="secondary-button" disabled={busy} onClick={() => void recalculate()}>{busy ? '正在计算…' : '重新计算'}</button></div>
+    {timeline.points.length > 0 ? <div role="img" aria-label="点赞、评论、转发和浏览量时间序列"><EChart option={option} /></div> : <p className="muted">暂无可展示的互动指标时间点。</p>}
+    <p className="ai-assessment-notice">当前尚未生成烈度预测。可点击“重新计算”，系统将基于已有互动指标生成结果。</p>
+  </section>;
   const insufficient = prediction.trendDirection === 'INSUFFICIENT_DATA';
   return <section className="panel trend-prediction-panel" aria-label="传播趋势与烈度预测">
-    <div className="section-heading"><div><p className="eyebrow">时间序列</p><h2>传播趋势与烈度预测</h2><p className="muted">数据更新于：{formatTime(timeline.lastUpdatedAt)}</p></div><button className="secondary-button" disabled={busy} onClick={async () => { setBusy(true); try { await eventsApi.recalculatePrediction(eventCode); await load(); } catch (reason) { setError(reason instanceof Error ? reason.message : '重新计算失败'); } finally { setBusy(false); } }}>{busy ? '正在计算…' : '重新计算'}</button></div>
+    <div className="section-heading"><div><p className="eyebrow">时间序列</p><h2>传播趋势与烈度预测</h2><p className="muted">数据更新于：{formatTime(timeline.lastUpdatedAt)}</p></div><button className="secondary-button" disabled={busy} onClick={() => void recalculate()}>{busy ? '正在计算…' : '重新计算'}</button></div>
     {timeline.points.length > 0 ? <div role="img" aria-label="点赞、评论、转发和浏览量时间序列"><EChart option={option} /></div> : <p className="muted">暂无可展示的互动指标时间点。</p>}
     <div className="trend-prediction-summary">
       <article><small>当前趋势</small><strong>{trendDirectionLabel[prediction.trendDirection]}</strong></article>

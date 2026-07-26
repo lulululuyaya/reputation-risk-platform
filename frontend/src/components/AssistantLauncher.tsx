@@ -5,8 +5,9 @@ import { isAccessDenied, isAssistantUnavailable, isAuthenticationRequired, isNot
 import { fastTrackApi, type KnowledgeRecord, type HandlingRecommendation } from '../api/fast-track';
 import { useIdentity } from '../auth/IdentityProvider';
 import type { EventStatusCode, RiskLevelCode, WorkOrderStatusCode, EventSentimentCode } from '../api/contract';
-import { codeLabel, departmentLabel, riskLabel, eventStatusLabel, workOrderStatusLabel } from '../ui/labels';
+import { assistantAnswerModeLabel, codeLabel, departmentLabel, riskLabel, eventStatusLabel, workOrderStatusLabel } from '../ui/labels';
 import zhaoxiaomiao from '../assets/zhaoxiaomiao.png';
+import { getPriorityLabel, getMatchReasonLabel } from '../utils/businessTextDisplay';
 
 // ── Event data for the assistant ──
 
@@ -639,7 +640,7 @@ function StructuredResultCard({ result, eventData, eventCode, onNavigate }: { re
             {cases.map((item, index) => (
               <li key={item.caseId ?? index}>
                 <strong>{item.title ?? '未命名案例'}</strong>
-                <p className="muted">{(item.matchReasons ?? []).join('、') || '暂无匹配原因'}</p>
+              <p className="muted">{(item.matchReasons ?? []).map(getMatchReasonLabel).join('、') || '暂无匹配原因'}</p>
               </li>
             ))}
           </ul>
@@ -667,7 +668,7 @@ function StructuredResultCard({ result, eventData, eventCode, onNavigate }: { re
           <>
             <div className="detail-meta" style={{ marginBottom: 8 }}>
               <span>建议编号：{draft.recommendationId}</span>
-              <span>紧急程度：{codeLabel(draft.urgency)}</span>
+              <span>紧急程度：{getPriorityLabel(draft.urgency)}</span>
               {draft.provisional && <span className="tag risk-medium">规则辅助生成</span>}
             </div>
             {draft.summary && <p className="structured-card-text">{draft.summary}</p>}
@@ -843,7 +844,7 @@ function AssistantInput({ question, onChange, onSubmit, busy, ready }: { questio
 function AssistantResponse({ response, onQuickQuestion, onSuggestedAction }: { response: AssistantChatResponse; onQuickQuestion: (question: string) => void; onSuggestedAction: (action: AssistantSuggestedAction) => void }) {
   const fallback = response.warnings.find((item) => item.code === 'TEMPLATE_FALLBACK');
   return <div className="assistant-response" aria-live="polite">
-    <section><div className="assistant-section-heading"><h3>回答</h3><span className={`assistant-mode ${response.answerMode.toLowerCase()}`}>{response.answerMode === 'TEMPLATE_FALLBACK' ? '规则辅助结果' : 'AI 辅助结果'}</span></div><p className="assistant-answer">{response.answer}</p>{fallback && <div className="assistant-generation-status template_fallback"><strong>当前结果由规则辅助生成，需要人工重点核验。</strong></div>}</section>
+    <section><div className="assistant-section-heading"><h3>回答</h3><span className={`assistant-mode ${response.answerMode.toLowerCase()}`}>{assistantAnswerModeLabel(response.answerMode)}</span></div><p className="assistant-answer">{response.answer}</p>{fallback && <div className="assistant-generation-status template_fallback"><strong>当前结果由规则辅助生成，需要人工重点核验。</strong></div>}</section>
     <section><h3>快捷问题</h3><div className="assistant-quick-questions">{response.quickQuestions.map((item) => <button type="button" key={item} onClick={() => onQuickQuestion(item)}>{item}</button>)}</div></section>
     <section><h3>提示与限制</h3>{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').length ? <ul className="assistant-warnings">{response.warnings.filter((item) => item.code !== 'TEMPLATE_FALLBACK').map((item) => <li key={`${item.code}-${item.message}`}>{businessWarning(item.code, item.message)}</li>)}</ul> : <p className="muted">回答基于当前可见的事件数据，仅供研判参考。</p>}</section>
     <section><h3>建议操作</h3><ul className="assistant-list assistant-actions">{response.suggestedActions.map((item) => <SuggestedAction key={item.actionCode} action={item} onClick={() => onSuggestedAction(item)} />)}</ul></section>

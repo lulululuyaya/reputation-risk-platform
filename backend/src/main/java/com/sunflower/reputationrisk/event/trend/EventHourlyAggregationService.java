@@ -40,8 +40,8 @@ public class EventHourlyAggregationService {
                 contentCount++;platforms.add(latest.platformId());likes+=n(latest.likeCount());comments+=n(latest.commentCount());shares+=n(latest.shareCount());views+=n(latest.viewCount());
                 if(latest.publishedAt()!=null&&!latest.publishedAt().isBefore(bucket)&&latest.publishedAt().isBefore(bucket.plusHours(1)))newContent++;
                 if("NEGATIVE".equals(latest.sentiment()))negative++;
-                if(latest.mediaReport()||List.of("MEDIA_ORGANIZATION","JOURNALIST").contains(latest.publisherType()))media++;
-                if(List.of("INDUSTRY_EXPERT","SELF_MEDIA_AUTHOR").contains(latest.publisherType())||latest.followerCount()>=100_000)kol++;
+                if(latest.mediaReport()||isMediaPublisher(latest.publisherType()))media++;
+                if(isKeyOpinionPublisher(latest.publisherType())||latest.followerCount()>=100_000)kol++;
                 simulated|=latest.opinionSimulated()||latest.snapshotSimulated();if(latest.snapshotVersion()!=null)version=latest.snapshotVersion();
             }
             int eligible=(int)byContent.values().stream().map(List::getFirst).filter(row->row.publishedAt()==null||!row.publishedAt().isAfter(bucketEnd)).count();
@@ -53,4 +53,6 @@ public class EventHourlyAggregationService {
     }
     private TrendPredictionRepository.EventRef requireEvent(String code){TrendPredictionRepository.EventRef event=repository.event(code);if(event==null)throw new IllegalArgumentException("事件不存在："+code);return event;}
     private long n(Long value){return value==null?0:value;}
+    private boolean isMediaPublisher(String publisherType){return "MEDIA_ORGANIZATION".equals(publisherType)||"JOURNALIST".equals(publisherType);}
+    private boolean isKeyOpinionPublisher(String publisherType){return "INDUSTRY_EXPERT".equals(publisherType)||"SELF_MEDIA_AUTHOR".equals(publisherType);}
 }

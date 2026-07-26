@@ -108,7 +108,10 @@ function Sidebar({ user }: { user?: CurrentUser }) {
   useEffect(() => { saveExpandedNavigationGroups(expandedGroups); }, [expandedGroups]);
   useEffect(() => { window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed)); }, [collapsed]);
   const toggleGroup = (groupId: NavigationGroupId) => setExpandedGroups((groups) => ({ ...groups, [groupId]: !groups[groupId] }));
-  const groups = navigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => !item.planned && canSeeNavigationItem(user, item.id)) })).filter((group) => group.items.length > 0);
+  // Temporary demo-only visibility filter: keep system routes and permissions intact,
+  // but remove the complete top-level system-management group from the sidebar.
+  const visibleNavigationGroups = navigationGroups.filter((group) => group.id !== 'system');
+  const groups = visibleNavigationGroups.map((group) => ({ ...group, items: group.items.filter((item) => !item.planned && canSeeNavigationItem(user, item.id)) })).filter((group) => group.items.length > 0);
   return <aside className={`platform-sidebar${collapsed ? ' collapsed' : ''}`} aria-label="主导航"><p className="sidebar-title">业务导航</p><div className="sidebar-nav">{groups.map((group) => <NavigationGroupMenu key={group.id} group={group} expanded={expandedGroups[group.id]} selected={selected} collapsed={collapsed} onToggle={() => toggleGroup(group.id)} />)}</div><button className="sidebar-collapse-button" type="button" onClick={() => setCollapsed((value) => !value)} aria-pressed={collapsed} aria-label={collapsed ? '展开菜单' : '收起菜单'}><span aria-hidden="true">{collapsed ? '›' : '‹'}</span><b>{collapsed ? '展开菜单' : '收起菜单'}</b></button></aside>;
 }
 

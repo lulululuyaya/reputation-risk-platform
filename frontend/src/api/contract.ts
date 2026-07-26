@@ -64,8 +64,8 @@ export interface EventContent {
   contentId: string; title: string | null; textSummary: string; platformCode: EventPlatformCode; platformNatureCode: string;
   publisher: EventContentPublisher; publishedAt: string; likeCount: number | null; favoriteCount: number | null;
   commentCount: number | null; repostCount: number | null; latestAnalysis: EventContentAnalysisSummary | null;
-  currentRiskLevel: RiskLevelCode | null; potentialRiskLevel: RiskLevelCode | null; issueCode: string | null;
-  businessCategoryCode: string | null; relationType: 'PRIMARY_CONTENT'; aggregationScore: number | null;
+  currentRiskLevel: RiskLevelCode | null; potentialRiskLevel: RiskLevelCode | null; issueCode: string | null; issueName?: string | null;
+  businessCategoryCode: string | null; businessCategoryName?: string | null; relationType: 'PRIMARY_CONTENT'; aggregationScore: number | null;
   aggregationReasons: string[]; representative: boolean;
 }
 export type EventQueryPage = Page<EventQuerySummary>;

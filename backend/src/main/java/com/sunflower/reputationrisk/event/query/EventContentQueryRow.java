@@ -8,6 +8,6 @@ public record EventContentQueryRow(
         String publisherName, String publisherType, Boolean publisherVerified, Long followerCount,
         LocalDateTime publishedAt, Long likeCount, Long favoriteCount, Long commentCount, Long repostCount,
         Long analysisId, String analysisKey, String relevanceCode, String sentimentCode, String businessCategoryCode,
-        String issueCode, String currentRiskLevel, String potentialRiskLevel, BigDecimal analysisConfidence,
+        String businessCategoryName, String issueCode, String issueName, String currentRiskLevel, String potentialRiskLevel, BigDecimal analysisConfidence,
         String relationType, BigDecimal aggregationScore, String aggregationBasis, Boolean representative
 ) { }

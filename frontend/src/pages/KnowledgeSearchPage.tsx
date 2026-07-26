@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fastTrackApi, type KnowledgeRecord, type KnowledgeSearchResult } from '../api/fast-track';
 import { issueDisplayLabel, issueOptions } from '../ui/labels';
+import { getMatchReasonLabel, normalizeBusinessTitle } from '../utils/businessTextDisplay';
 
 const empty: KnowledgeSearchResult = { retrievalMode: 'MYSQL_FILTER_KEYWORD', scoreType: 'RULE_BASED', embeddingModel: null, vectorStoreType: null, fallbackUsed: false, cases: [], sops: [] };
 
@@ -15,5 +16,5 @@ export function KnowledgeSearchPage() {
 }
 
 function KnowledgeGroup({ title, records }: { title: string; records: KnowledgeRecord[] }) {
-  return <article className="panel"><h2>{title}</h2>{records.length ? records.map((record) => { const id = record.caseId ?? record.sopId ?? ''; const label = record.title ?? record.sopName ?? id; return <p key={id}><Link to={record.caseId ? `/cases/${id}` : `/sops/${id}`}>{label}</Link><small>事件分类：{issueDisplayLabel(record.issueCode)}<br />匹配依据：{(record.matchReasons ?? []).join('、') || '暂无匹配原因'}</small></p>; }) : <p className="muted">暂无匹配知识</p>}</article>;
+  return <article className="panel"><h2>{title}</h2>{records.length ? records.map((record) => { const id = record.caseId ?? record.sopId ?? ''; const label = normalizeBusinessTitle(record.title ?? record.sopName ?? id); return <p key={id}><Link to={record.caseId ? `/cases/${id}` : `/sops/${id}`}>{label}</Link><small>事件分类：{issueDisplayLabel(record.issueCode)}<br />匹配依据：{(record.matchReasons ?? []).map(getMatchReasonLabel).join('、') || '暂无匹配原因'}</small></p>; }) : <p className="muted">暂无匹配知识</p>}</article>;
 }

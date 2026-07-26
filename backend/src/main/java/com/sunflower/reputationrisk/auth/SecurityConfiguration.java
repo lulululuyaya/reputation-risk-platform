@@ -58,7 +58,7 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    @Profile("mock-local")
+    @Profile("mock-local & !local")
     SecurityFilterChain mockSecurityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(form -> form.disable()).httpBasic(basic -> basic.disable())

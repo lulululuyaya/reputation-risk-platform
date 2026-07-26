@@ -125,7 +125,7 @@ class EventQueryServiceTest {
     private EventContentQueryRow content(String id, boolean representative) {
         return new EventContentQueryRow(id, "成员内容", "成员完整正文", "FINANCE_OBSERVER", "NEWS", "发布者", "MEDIA", true,
                 100L, time(), 1L, 2L, 3L, 4L, 1160L, "llm-analysis-v1", "RELEVANT", "NEGATIVE",
-                null, null, "MEDIUM", "HIGH", new BigDecimal("0.82"), "PRIMARY_CONTENT",
+                null, null, null, null, "MEDIUM", "HIGH", new BigDecimal("0.82"), "PRIMARY_CONTENT",
                 new BigDecimal("0.90"), "{\"reasons\":[\"ISSUE_CODE_MATCH\",\"WITHIN_TIME_WINDOW\"]}", representative);
     }
 

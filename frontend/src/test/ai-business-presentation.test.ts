@@ -19,6 +19,8 @@ describe('AI 业务展示合同', () => {
     expect(dashboard).toContain('潜在重大风险');
     expect(dashboard).toContain('待办与异常流程');
     expect(dashboard).toContain('工单督办情况');
+    expect(dashboard).toContain('dataScopeLabel(data.scope.scopeCode)');
+    expect(dashboard).toContain("codeLabel(String(event.workflowStatus ?? ''))");
   });
 
   it('事件详情使用联合研判的四个业务维度，不渲染运行字段', () => {
@@ -48,6 +50,18 @@ describe('AI 业务展示合同', () => {
 
   it('导航中不存在 Agent 技术监控入口', () => {
     expect(navigationGroups.flatMap((group) => group.items).some((item) => /agent|智能体运行|运行中心/i.test(item.label))).toBe(false);
+  });
+
+  it('业务页面不再直接向用户展示常见技术代码', () => {
+    const notifications = source('src/pages/NotificationsPage.tsx');
+    const candidates = source('src/pages/KnowledgeCandidatesPage.tsx');
+    const opinion = source('src/pages/OpinionDetailPage.tsx');
+    const assistant = source('src/components/AssistantLauncher.tsx');
+    expect(notifications).toContain("notificationTypeLabel('WORK_ORDER_ASSIGNED')");
+    expect(notifications).toContain("notificationReadStatusLabel('UNREAD')");
+    expect(candidates).toContain('businessCategoryDisplayLabel(item.businessCategoryCode)');
+    expect(opinion).toContain('businessCategoryDisplayLabel(detail.businessCategoryCode)');
+    expect(assistant).toContain('assistantAnswerModeLabel(response.answerMode)');
   });
 
   it('AiJointAssessment 由错误边界保护，不会因数据异常白屏', () => {

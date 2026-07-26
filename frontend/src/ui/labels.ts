@@ -157,10 +157,15 @@ const legacyIssueLabels: Record<string, string> = {
 };
 
 const commonCodeLabels: Record<string, string> = {
+  HIGH_VALUE_PINNED: '高价值事件固定路由',
+  INSTALLMENT_PRODUCT: '分期产品',
   PENDING: '待处理',
   SUCCESS: '成功',
   FAILED: '失败',
   RUNNING: '运行中',
+  GLOBAL: '全局',
+  OWN_DEPARTMENT: '本部门',
+  DEPARTMENT_RELATED: '本部门相关',
   AUTO: '自动选择',
   MODEL: '模型调用',
   MODEL_PREFERRED: '优先调用模型',
@@ -173,13 +178,16 @@ const commonCodeLabels: Record<string, string> = {
   SOP: '标准操作流程',
   CASE_AND_SOP: '案例与标准操作流程',
   GENERATED: '已生成',
+  GENERATING: '生成中',
   CONFIRMED: '已确认模型结果',
   MODIFIED: '已人工调整',
   RETURNED: '已退回',
   REVIEW_PENDING: '待审核',
+  PENDING_REVIEW: '待人工复核',
   APPROVED: '审核通过',
   PUBLISHED: '已发布',
   ARCHIVED: '已归档',
+  DRAFT: '草稿',
   RELEVANT: '相关',
   IRRELEVANT: '不相关',
   POSITIVE: '正向',
@@ -192,6 +200,11 @@ const commonCodeLabels: Record<string, string> = {
   COMPLAINT: '投诉',
   ANGER: '愤怒',
   CALM: '平稳',
+  URGENT: '紧急',
+  NORMAL: '常规',
+  ROUTING_PENDING: '待确认部门路由',
+  PINNED_DEMO_CHAIN: '重点演示闭环',
+  INSUFFICIENT_DATA: '数据不足',
   RISING: '升温',
   STABLE: '平稳',
   FALLING: '回落',
@@ -212,6 +225,12 @@ const commonCodeLabels: Record<string, string> = {
   WORK_ORDER: '工单',
   FALLBACK_TEMPLATE: '安全模板调用',
   RULE_ONLY: '仅规则处理',
+  TEMPLATE_RESULT: '模板结果',
+  AI_RESULT: 'AI 辅助结果',
+  READ: '已读',
+  UNREAD: '未读',
+  WORK_ORDER_ASSIGNED: '首次派发',
+  WORK_ORDER_REASSIGNED: '重新派发',
 };
 
 const agentOutputFieldLabels: Record<string, string> = {
@@ -244,6 +263,10 @@ export const issueDisplayLabel = (code: string | null | undefined) => code ? iss
 export const commonCodeLabel = (code: string | null | undefined) => code ? commonCodeLabels[code] ?? code : '暂无';
 export const agentOutputFieldLabel = (field: string) => agentOutputFieldLabels[field] ?? field;
 export const yesNoLabel = (value: unknown) => value === true || value === 'true' ? '是' : value === false || value === 'false' ? '否' : String(value ?? '暂无');
+export const dataScopeLabel = (code: string | null | undefined) => commonCodeLabel(code);
+export const notificationTypeLabel = (code: string | null | undefined) => commonCodeLabel(code);
+export const notificationReadStatusLabel = (code: string | null | undefined) => commonCodeLabel(code);
+export const assistantAnswerModeLabel = (code: string | null | undefined) => code === 'TEMPLATE_FALLBACK' ? '规则辅助结果' : code === 'MODEL' ? 'AI 辅助结果' : commonCodeLabel(code);
 
 export function codeLabel(code: string) {
   return riskLabels[code as RiskLevelCode]

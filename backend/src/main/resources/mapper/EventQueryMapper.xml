@@ -41,7 +41,7 @@
             <arg column="comment_count" javaType="java.lang.Long"/><arg column="repost_count" javaType="java.lang.Long"/>
             <arg column="analysis_id" javaType="java.lang.Long"/><arg column="analysis_key" javaType="java.lang.String"/>
             <arg column="relevance_code" javaType="java.lang.String"/><arg column="sentiment_code" javaType="java.lang.String"/>
-            <arg column="business_category_code" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/>
+            <arg column="business_category_code" javaType="java.lang.String"/><arg column="business_category_name" javaType="java.lang.String"/><arg column="issue_code" javaType="java.lang.String"/><arg column="issue_name" javaType="java.lang.String"/>
             <arg column="current_risk_level" javaType="java.lang.String"/><arg column="potential_risk_level" javaType="java.lang.String"/>
             <arg column="analysis_confidence" javaType="java.math.BigDecimal"/><arg column="relation_type" javaType="java.lang.String"/>
             <arg column="aggregation_score" javaType="java.math.BigDecimal"/><arg column="aggregation_basis" javaType="java.lang.String"/>
@@ -59,7 +59,7 @@
             <if test="status != null">AND e.status_code = #{status}</if>
             <if test="currentRiskLevel != null">AND COALESCE(risk.current_risk_level, e.current_risk_level) = #{currentRiskLevel}</if>
             <if test="potentialRiskLevel != null">AND COALESCE(risk.potential_risk_level, e.potential_risk_level) = #{potentialRiskLevel}</if>
-            <if test="businessCategoryCode != null and businessCategoryCode != ''">AND e.business_topic_code = #{businessCategoryCode}</if>
+            <if test="businessCategoryCode != null and businessCategoryCode != ''">AND COALESCE(issue_category.category_code, topic_category.category_code, e.business_topic_code) = #{businessCategoryCode}</if>
             <if test="platformCode != null">AND EXISTS (SELECT 1 FROM event_content_relation platform_relation
                 JOIN raw_public_opinion platform_content ON platform_content.id = platform_relation.content_id
                 JOIN source_platform platform ON platform.id = platform_content.platform_id
@@ -105,7 +105,8 @@
 
     <sql id="EventColumns">
         e.id AS internal_event_id, e.event_code AS event_id, e.event_code, e.event_title AS title, e.event_summary AS summary, e.status_code AS status,
-        e.business_topic_code AS business_category_code, category.category_name AS business_category_name, e.issue_code,
+        COALESCE(issue_category.category_code, topic_category.category_code, e.business_topic_code) AS business_category_code,
+        COALESCE(issue_category.category_name, topic_category.category_name) AS business_category_name, e.issue_code,
         COALESCE(risk.current_risk_level, e.current_risk_level) AS current_risk_level,
         COALESCE(risk.potential_risk_level, e.potential_risk_level) AS potential_risk_level,
         CASE WHEN risk.id IS NULL THEN 'AGGREGATION_SUMMARY' ELSE 'FORMAL_M4' END AS risk_assessment_source,
@@ -174,13 +175,19 @@
     </sql>
 
     <select id="countEvents" resultType="long">
-        SELECT COUNT(*) FROM public_opinion_event e <include refid="LatestFormalRiskJoin"/><include refid="EventSentimentJoin"/>
+        SELECT COUNT(*) FROM public_opinion_event e
+        LEFT JOIN issue_definition event_issue ON event_issue.issue_code = e.issue_code
+        LEFT JOIN business_category issue_category ON issue_category.id = event_issue.business_category_id
+        LEFT JOIN business_category topic_category ON topic_category.category_code = e.business_topic_code
+        <include refid="LatestFormalRiskJoin"/><include refid="EventSentimentJoin"/>
         <include refid="EventFilters"/>
     </select>
 
     <select id="findEvents" resultMap="EventRow">
         SELECT <include refid="EventColumns"/> FROM public_opinion_event e
-        LEFT JOIN business_category category ON category.category_code = e.business_topic_code
+        LEFT JOIN issue_definition event_issue ON event_issue.issue_code = e.issue_code
+        LEFT JOIN business_category issue_category ON issue_category.id = event_issue.business_category_id
+        LEFT JOIN business_category topic_category ON topic_category.category_code = e.business_topic_code
         <include refid="LatestFormalRiskJoin"/>
         <include refid="EventSentimentJoin"/>
         <include refid="EventFilters"/>
@@ -197,7 +204,9 @@
 
     <select id="findEventByEventCode" resultMap="EventRow">
         SELECT <include refid="EventColumns"/> FROM public_opinion_event e
-        LEFT JOIN business_category category ON category.category_code = e.business_topic_code
+        LEFT JOIN issue_definition event_issue ON event_issue.issue_code = e.issue_code
+        LEFT JOIN business_category issue_category ON issue_category.id = event_issue.business_category_id
+        LEFT JOIN business_category topic_category ON topic_category.category_code = e.business_topic_code
         <include refid="LatestFormalRiskJoin"/>
         <include refid="EventSentimentJoin"/>
         WHERE e.event_code = #{eventCode}
@@ -267,13 +276,17 @@
                publisher.verified AS publisher_verified, publisher.follower_count, content.published_at,
                metric.like_count, metric.favorite_count, metric.comment_count, metric.repost_count,
                analysis.id AS analysis_id, analysis.analysis_key, analysis.relevance_code, analysis.sentiment_code,
-               COALESCE(analysis.business_category_code, evt.business_topic_code) AS business_category_code,
-               COALESCE(analysis.issue_code, evt.issue_code) AS issue_code, analysis.risk_level_code AS current_risk_level,
+               COALESCE(content_category.category_code, analysis.business_category_code, event_category.category_code, evt.business_topic_code) AS business_category_code,
+               COALESCE(content_category.category_name, event_category.category_name) AS business_category_name,
+               COALESCE(analysis.issue_code, evt.issue_code) AS issue_code, content_issue.issue_name AS issue_name,
+               analysis.risk_level_code AS current_risk_level,
                analysis.potential_risk_level_code AS potential_risk_level, analysis.confidence AS analysis_confidence,
                CASE WHEN <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include> THEN 'PRIMARY_CONTENT' ELSE relation.relation_type_code END AS relation_type, relation.relation_confidence AS aggregation_score,
                relation.aggregation_basis, (content.id = evt.representative_content_id) AS representative
         FROM event_content_relation relation
         JOIN public_opinion_event evt ON evt.id = relation.event_id
+        LEFT JOIN issue_definition event_issue ON event_issue.issue_code = evt.issue_code
+        LEFT JOIN business_category event_category ON event_category.id = event_issue.business_category_id
         JOIN raw_public_opinion content ON content.id = relation.content_id
         JOIN source_platform platform ON platform.id = content.platform_id
         LEFT JOIN publisher_account publisher ON publisher.id = content.publisher_id
@@ -287,6 +300,8 @@
               AND latest_analysis.analysis_status = 'SUCCESS'
             ORDER BY latest_analysis.analyzed_at DESC, latest_analysis.id DESC LIMIT 1
         )
+        LEFT JOIN issue_definition content_issue ON content_issue.issue_code = COALESCE(analysis.issue_code, evt.issue_code)
+        LEFT JOIN business_category content_category ON content_category.id = content_issue.business_category_id
         WHERE relation.event_id = #{eventId} AND <include refid="PrimaryRelationPredicate"><property name="alias" value="relation"/></include>
         <choose>
             <when test="sortBy == 'currentRiskLevel'">ORDER BY FIELD(analysis.risk_level_code, 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') <choose><when test="sortDirection == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>, content.id ASC</when>

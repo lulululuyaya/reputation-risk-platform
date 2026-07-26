@@ -4,6 +4,7 @@ import { fastTrackApi, type HandlingPlanDraft } from '../api/fast-track';
 import { LoadError, Loading } from '../components/AsyncState';
 import { useAssistantEventContext } from '../components/AssistantLauncher';
 import { codeLabel, departmentLabel } from '../ui/labels';
+import { normalizeBusinessDisplayText, normalizeBusinessTitle } from '../utils/businessTextDisplay';
 
 export function HandlingPlanDraftDetailPage() {
   const { planDraftId = '' } = useParams();
@@ -52,7 +53,7 @@ export function HandlingPlanDraftDetailPage() {
 
     <section className="panel draft-summary-panel">
       <div>
-        <h2>{businessText(loadedDraft.title)}</h2>
+        <h2>{normalizeBusinessTitle(loadedDraft.title)}</h2>
         <p className="muted">这是人工可采纳的处理草稿，不会自动创建正式工单、联系客户或对外发布。</p>
       </div>
       <div className="detail-meta">
@@ -108,13 +109,9 @@ function draftStepsText(draft: HandlingPlanDraft) {
   ].join('\n\n');
 }
 
-function businessText(value: string | null | undefined) {
-  return (value ?? '暂无标题').replace(/^【草稿】/, '');
-}
-
 function translateDraftText(value: string) {
-  return value
-    .replace(/\bPRIMARY_CONTENT\b/g, '核心舆情内容')
+  return normalizeBusinessDisplayText(value)
+    .replace(/\bPRIMARY_CONTENT\b/g, '主要舆情内容')
     .replace(/\bHIGH\b/g, '高风险')
     .replace(/\bCRITICAL\b/g, '重大风险')
     .replace(/\bMEDIUM\b/g, '中风险')

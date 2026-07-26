@@ -163,7 +163,7 @@ public class EventQueryService {
         return new EventContentResponse(row.contentId(), row.title(), summarize(row.contentText()), row.platformCode(), row.platformNatureCode(),
                 new EventContentPublisherResponse(row.publisherName(), row.publisherType(), row.publisherVerified(), row.followerCount()),
                 time(row.publishedAt()), row.likeCount(), row.favoriteCount(), row.commentCount(), row.repostCount(), analysis,
-                row.currentRiskLevel(), row.potentialRiskLevel(), issueCode, businessCategoryCode, row.relationType(),
+                row.currentRiskLevel(), row.potentialRiskLevel(), issueCode, row.issueName(), businessCategoryCode, row.businessCategoryName(), row.relationType(),
                 decimal(row.aggregationScore()), aggregationReasons(row.aggregationBasis()), Boolean.TRUE.equals(row.representative()));
     }
 
