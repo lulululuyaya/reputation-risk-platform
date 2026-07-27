@@ -1,0 +1,315 @@
+{"kind":"deck","id":"pr/62wwea","name":"Deck"}
+{"kind":"layout","layoutId":"/ppt/slideMasters/slideMaster1.xml","name":"","type":"master"}
+{"kind":"layout","layoutId":"/ppt/slideLayouts/slideLayout1.xml","name":"DEFAULT"}
+{"kind":"slide","id":"sl/gpxot8","slide":1,"title":"高烈度舆情智能巡航引擎","textShapes":10}
+{"kind":"shape","id":"sh/wbmpojep","slide":1,"name":"Unified circular arc 4","bbox":[719,334.83,105.83,105.83]}
+{"kind":"shape","id":"sh/76dorex8","slide":1,"name":"Unified circular arc 1","bbox":[790.34,338.39,105.93,105.83]}
+{"kind":"textbox","id":"sh/ry1wrmls","slide":1,"name":"Text 0","text":"高烈度舆情智能巡航引擎","textPreview":"高烈度舆情智能巡航引擎","textChars":11,"textLines":1,"bbox":[78,143,610,62]}
+{"kind":"textbox","id":"sh/sjad0rmd","slide":1,"name":"Text 1","text":"从海量舆情中识别潜在高烈度事件，推动风险研判、协同处置与复盘沉淀全流程闭环","textPreview":"从海量舆情中识别潜在高烈度事件，推动风险研判、协同处置与复盘沉淀全流程闭环","textChars":37,"textLines":1,"bbox":[80,238,620,28]}
+{"kind":"textbox","id":"sh/dkjetw3i","slide":1,"name":"Text 2","text":"汇报人：安怡璐","textPreview":"汇报人：安怡璐","textChars":7,"textLines":1,"bbox":[131,311,255,26]}
+{"kind":"textbox","id":"sh/atcfa1kb","slide":1,"name":"Text 3","text":"项目导师：倪清荣","textPreview":"项目导师：倪清荣","textChars":8,"textLines":1,"bbox":[131,347,255,26]}
+{"kind":"textbox","id":"sh/bulw36lw","slide":1,"name":"Text 4","text":"时间：2026年7月26日","textPreview":"时间：2026年7月26日","textChars":13,"textLines":1,"bbox":[131,383,255,26]}
+{"kind":"textbox","id":"sh/7yxsvy18","slide":1,"name":"Text 5","text":"科室：应用开发三室","textPreview":"科室：应用开发三室","textChars":9,"textLines":1,"bbox":[131,419,255,26]}
+{"kind":"textbox","id":"sh/mxob2tkn","slide":1,"name":"Text 6","text":"舆情","textPreview":"舆情","textChars":2,"textLines":1,"bbox":[778,273.31,68,28]}
+{"kind":"textbox","id":"sh/90fax8je","slide":1,"name":"Text 7","text":"风险研判","textPreview":"风险研判","textChars":4,"textLines":1,"bbox":[858.31,357.31,68,28]}
+{"kind":"textbox","id":"sh/8z6t432t","slide":1,"name":"Text 8","text":"协同处置","textPreview":"协同处置","textChars":4,"textLines":1,"bbox":[777.31,442.31,68,28]}
+{"kind":"textbox","id":"sh/v2xszi1k","slide":1,"name":"Text 9","text":"知识沉淀","textPreview":"知识沉淀","textChars":4,"textLines":1,"bbox":[693.31,357.31,68,28]}
+{"kind":"shape","id":"sh/u1ob6dkz","slide":1,"name":"Info bullet 1","bbox":[104.5,320.5,8,8]}
+{"kind":"shape","id":"sh/h4fu1sja","slide":1,"name":"Info bullet 2","bbox":[104.5,356.5,8,8]}
+{"kind":"shape","id":"sh/w36t8n25","slide":1,"name":"Info bullet 3","bbox":[104.5,392.5,8,8]}
+{"kind":"shape","id":"sh/jqhc3i1g","slide":1,"name":"Info bullet 4","bbox":[104.5,428.5,8,8]}
+{"kind":"shape","id":"sh/2lg3mlcj","slide":1,"name":"Clockwise arc knowledge to sentiment","bbox":[720.23,268.1,105.93,105.83]}
+{"kind":"shape","id":"sh/nm94fqd4","slide":1,"name":"Clockwise arc sentiment to risk","bbox":[794.03,266.87,105.83,105.83]}
+{"kind":"image","id":"im/v2l0nalo","slide":1,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/u1sze543","slide":1,"name":"Image 1","bbox":[44,30,270,58]}
+{"kind":"image","id":"im/5s3itk3q","slide":1,"name":"Image 3","bbox":[700,500,224,22]}
+{"kind":"image","id":"im/4ru1kfm5","slide":1,"name":"Image 9","bbox":[777.31,242.31,66,58]}
+{"kind":"image","id":"im/jql0ralk","slide":1,"name":"Image 10","bbox":[859.31,327.31,66,58]}
+{"kind":"image","id":"im/ipcji54z","slide":1,"name":"Image 11","bbox":[777.31,412.31,66,58]}
+{"kind":"image","id":"im/twnixk3m","slide":1,"name":"Image 12","bbox":[693.31,327.31,66,58]}
+{"kind":"notes","id":"nt/gpxot8","slide":1,"text":""}
+{"kind":"slide","id":"sl/ywdtr9","slide":2,"title":"个人介绍","textShapes":15}
+{"kind":"textbox","id":"sh/sf6lkfah","slide":2,"name":"Text 0","text":"个人介绍","textPreview":"个人介绍","textChars":4,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/7exkbatw","slide":2,"name":"Text 1","text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/6do3ipsb","slide":2,"name":"Text 2","text":"安怡璐  |  厦门大学计算机科学与技术硕士","textPreview":"安怡璐  |  厦门大学计算机科学与技术硕士","textChars":22,"textLines":1,"bbox":[50,98,650,44]}
+{"kind":"textbox","id":"sh/dcjmpor6","slide":2,"name":"Text 3","text":"算法与研究能力","textPreview":"算法与研究能力","textChars":7,"textLines":1,"bbox":[132,174,300,38]}
+{"kind":"textbox","id":"sh/cbalwjal","slide":2,"name":"Text 4","text":"AI应用与工程能力","textPreview":"AI应用与工程能力","textChars":9,"textLines":1,"bbox":[580,174,300,38]}
+{"kind":"textbox","id":"sh/wr2x8rm9","slide":2,"name":"Text 5","text":"多模态大模型","textPreview":"多模态大模型","textChars":6,"textLines":1,"bbox":[62,243,188,30]}
+{"kind":"textbox","id":"sh/xsbehw3u","slide":2,"name":"Text 6","text":"对比学习","textPreview":"对比学习","textChars":4,"textLines":1,"bbox":[264,243,186,30]}
+{"kind":"textbox","id":"sh/ap0f6h43","slide":2,"name":"Text 7","text":"强化学习","textPreview":"强化学习","textChars":4,"textLines":1,"bbox":[62,302,188,30]}
+{"kind":"textbox","id":"sh/vqtwfmlo","slide":2,"name":"Text 8","text":"大模型微调与优化","textPreview":"大模型微调与优化","textChars":8,"textLines":1,"bbox":[264,302,186,30]}
+{"kind":"textbox","id":"sh/onix47mx","slide":2,"name":"Text 9","text":"Agent/RAG","textPreview":"Agent/RAG","textChars":9,"textLines":1,"bbox":[505,243,185,30]}
+{"kind":"textbox","id":"sh/9oredc3i","slide":2,"name":"Text 10","text":"Java后端开发","textPreview":"Java后端开发","textChars":8,"textLines":1,"bbox":[706,243,193,30]}
+{"kind":"textbox","id":"sh/m10f2x47","slide":2,"name":"Text 11","text":"系统设计与工程实现","textPreview":"系统设计与工程实现","textChars":9,"textLines":1,"bbox":[505,302,185,30]}
+{"kind":"textbox","id":"sh/n29wb2lc","slide":2,"name":"Text 12","text":"数据处理与流程构建","textPreview":"数据处理与流程构建","textChars":9,"textLines":1,"bbox":[706,302,193,30]}
+{"kind":"textbox","id":"sh/0zid07m1","slide":2,"name":"Text 13","text":"CVPR 2026 Highlight论文共同第一作者","textPreview":"CVPR 2026 Highlight论文共同第一作者","textChars":27,"textLines":1,"bbox":[167,381,410,32]}
+{"kind":"textbox","id":"sh/10re9c3m","slide":2,"name":"Text 14","text":"•  承担模型设计与优化、实验方案设计、核心代码实现及数据预处理","textPreview":"•  承担模型设计与优化、实验方案设计、核心代码实现及数据预处理","textChars":32,"textLines":1,"bbox":[163,429,680,31]}
+{"kind":"image","id":"im/gn6xkzat","slide":2,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/1ofyt4ry","slide":2,"name":"Image 2","bbox":[48,161,420,196]}
+{"kind":"image","id":"im/el4fi9sn","slide":2,"name":"Image 3","bbox":[491,161,420,196]}
+{"kind":"image","id":"im/fmxwre98","slide":2,"name":"Image 4","bbox":[62,235,188,47]}
+{"kind":"image","id":"im/sjmxgzah","slide":2,"name":"Image 5","bbox":[264,235,186,47]}
+{"kind":"image","id":"im/tkvep4r2","slide":2,"name":"Image 6","bbox":[62,294,188,47]}
+{"kind":"image","id":"im/6h4fepsb","slide":2,"name":"Image 7","bbox":[264,294,186,47]}
+{"kind":"image","id":"im/ridwnu9w","slide":2,"name":"Image 8","bbox":[505,235,185,47]}
+{"kind":"image","id":"im/4fmxcfal","slide":2,"name":"Image 9","bbox":[706,235,193,47]}
+{"kind":"image","id":"im/5gvelkr6","slide":2,"name":"Image 10","bbox":[505,294,185,47]}
+{"kind":"image","id":"im/9krutg7y","slide":2,"name":"Image 11","bbox":[706,294,193,47]}
+{"kind":"image","id":"im/8zidkvqd","slide":2,"name":"Image 12","bbox":[45,370,862,99]}
+{"kind":"notes","id":"nt/ywdtr9","slide":2,"text":""}
+{"kind":"slide","id":"sl/hpaob8","slide":3,"title":"一条投诉多久会变成风险？","textShapes":16}
+{"kind":"textbox","id":"sh/lw32p0z2","slide":3,"name":"Text 0","text":"一条投诉多久会变成风险？","textPreview":"一条投诉多久会变成风险？","textChars":12,"textLines":1,"bbox":[28,20,520,40]}
+{"kind":"textbox","id":"sh/kvu1gvyh","slide":3,"name":"Text 1","text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[38,124,285,49]}
+{"kind":"textbox","id":"sh/e50fa5g3","slide":3,"name":"Text 2","text":"人工研判负荷居高不下","textPreview":"人工研判负荷居高不下","textChars":10,"textLines":1,"bbox":[61,202,239,32]}
+{"kind":"textbox","id":"sh/z69g3ax8","slide":3,"name":"Text 3","text":"日均需处理舆情约25条。\n单条研判约15分钟。\n每日仅初步分析就需要约6.25小时。","textPreview":"日均需处理舆情约25条。 | 单条研判约15分钟。 | 每日仅初步分析就需要约6.25小时。","textChars":42,"textLines":3,"bbox":[65,246,231,72]}
+{"kind":"textbox","id":"sh/07ixcvyt","slide":3,"name":"Text 4","text":"耗时久","textPreview":"耗时久","textChars":3,"textLines":1,"bbox":[54,356,253,28]}
+{"kind":"textbox","id":"sh/18ry50fe","slide":3,"name":"Text 5","text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[343,124,271,49]}
+{"kind":"textbox","id":"sh/m90fe5gz","slide":3,"name":"Text 6","text":"跨部门协同链路冗长复杂","textPreview":"跨部门协同链路冗长复杂","textChars":11,"textLines":1,"bbox":[361,202,235,32]}
+{"kind":"textbox","id":"sh/natg7axk","slide":3,"name":"Text 7","text":"涉及19个职能部门、38个分中心\n责任边界模糊，响应容易滞后。","textPreview":"涉及19个职能部门、38个分中心 | 责任边界模糊，响应容易滞后。","textChars":31,"textLines":2,"bbox":[369,247,221,57]}
+{"kind":"textbox","id":"sh/ob2xgfy5","slide":3,"name":"Text 8","text":"19个职能部门 · 38个分中心","textPreview":"19个职能部门 · 38个分中心","textChars":16,"textLines":1,"bbox":[359,356,239,28]}
+{"kind":"textbox","id":"sh/9cby9kfq","slide":3,"name":"Text 9","text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[633,124,273,49]}
+{"kind":"textbox","id":"sh/2dgf2lgv","slide":3,"name":"Text 10","text":"被动处置与经验难以沉淀","textPreview":"被动处置与经验难以沉淀","textChars":11,"textLines":1,"bbox":[650,202,239,32]}
+{"kind":"textbox","id":"sh/3epwvqxg","slide":3,"name":"Text 11","text":"依赖个人经验补救，历史案例和\n处置SOP没有结构化复用。","textPreview":"依赖个人经验补救，历史案例和 | 处置SOP没有结构化复用。","textChars":28,"textLines":2,"bbox":[662,247,219,57]}
+{"kind":"textbox","id":"sh/7ilc3md8","slide":3,"name":"Text 12","text":"经验依赖高 · 知识难复用","textPreview":"经验依赖高 · 知识难复用","textChars":13,"textLines":1,"bbox":[650,356,239,28]}
+{"kind":"textbox","id":"sh/6hcvahwn","slide":3,"name":"Text 13","text":"?","textPreview":"?","textChars":1,"textLines":1,"bbox":[52,426,42,44]}
+{"kind":"textbox","id":"sh/tknu5cvy","slide":3,"name":"Text 14","text":"如果一条普通投诉当前热度并不高，但今晚可能快速扩散，我们如何尽早识别它的升级风险、找到责任部门并启动处置？","textPreview":"如果一条普通投诉当前热度并不高，但今晚可能快速扩散，我们如何尽早识别它的升级风险、找到责任部门并启动处置？","textChars":53,"textLines":1,"bbox":[105,430,779,38]}
+{"kind":"textbox","id":"sh/sjudcred","slide":3,"name":"Text 15","text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[904,507,24,20]}
+{"kind":"image","id":"im/4je5gvat","slide":3,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/5knmp0ry","slide":3,"name":"Image 1","bbox":[726.32,17.22,223.92,44.76]}
+{"kind":"image","id":"im/ihcnelsn","slide":3,"name":"Image 2","bbox":[38,104,285,295]}
+{"kind":"image","id":"im/ji54nq98","slide":3,"name":"Image 3","bbox":[343,104,271,295]}
+{"kind":"image","id":"im/knal4ba9","slide":3,"name":"Image 4","bbox":[633,104,273,295]}
+{"kind":"image","id":"im/lojmdgru","slide":3,"name":"Image 5","bbox":[36,418,870,61]}
+{"kind":"notes","id":"nt/hpaob8","slide":3,"text":""}
+{"kind":"slide","id":"sl/nq83su","slide":4,"title":"需求理解","textShapes":16}
+{"kind":"textbox","id":"sh/cbqpc365","slide":4,"name":"Text 0","text":"需求理解","textPreview":"需求理解","textChars":4,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/xcz6587q","slide":4,"name":"Text 1","text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/ap87adoz","slide":4,"name":"Text 2","text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[163,100,38,36]}
+{"kind":"textbox","id":"sh/baho3ipk","slide":4,"name":"Text 3","text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[460,100,38,36]}
+{"kind":"textbox","id":"sh/w7ap8769","slide":4,"name":"Text 4","text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[760,100,38,36]}
+{"kind":"textbox","id":"sh/h83qhcnu","slide":4,"name":"Text 5","text":"看到了，能否识别风险？","textPreview":"看到了，能否识别风险？","textChars":11,"textLines":1,"bbox":[79,145,215,35]}
+{"kind":"textbox","id":"sh/54z61cfy","slide":4,"name":"Text 6","text":"识别了，能否快速协同？","textPreview":"识别了，能否快速协同？","textChars":11,"textLines":1,"bbox":[373,145,215,35]}
+{"kind":"textbox","id":"sh/43qps7yd","slide":4,"name":"Text 7","text":"处理了，能否沉淀复用？","textPreview":"处理了，能否沉淀复用？","textChars":11,"textLines":1,"bbox":[675,145,215,35]}
+{"kind":"textbox","id":"sh/32xoz2x8","slide":4,"name":"Text 8","text":"风险识别","textPreview":"风险识别","textChars":4,"textLines":1,"bbox":[55,267,255,30]}
+{"kind":"textbox","id":"sh/i1o7qxgn","slide":4,"name":"Text 9","text":"协同处置","textPreview":"协同处置","textChars":4,"textLines":1,"bbox":[352,267,255,30]}
+{"kind":"textbox","id":"sh/h0f6xsf2","slide":4,"name":"Text 10","text":"知识复用","textPreview":"知识复用","textChars":4,"textLines":1,"bbox":[652,267,255,30]}
+{"kind":"textbox","id":"sh/gz6ponyh","slide":4,"name":"Text 11","text":"系统目标不是增加一个监测大屏，而是补齐风险识别、协同处置和知识复用的治理链路。","textPreview":"系统目标不是增加一个监测大屏，而是补齐风险识别、协同处置和知识复用的治理链路。","textChars":39,"textLines":1,"bbox":[139,335,745,40]}
+{"kind":"textbox","id":"sh/vyxovixw","slide":4,"name":"Text 12","text":"谁来判断","textPreview":"谁来判断","textChars":4,"textLines":1,"bbox":[130,427,100,35]}
+{"kind":"textbox","id":"sh/uxo7mdgb","slide":4,"name":"Text 13","text":"谁来负责","textPreview":"谁来负责","textChars":4,"textLines":1,"bbox":[361,427,100,35]}
+{"kind":"textbox","id":"sh/twf6tsfq","slide":4,"name":"Text 14","text":"如何处置","textPreview":"如何处置","textChars":4,"textLines":1,"bbox":[587,427,100,35]}
+{"kind":"textbox","id":"sh/8v65knyl","slide":4,"name":"Text 15","text":"能否复盘","textPreview":"能否复盘","textChars":4,"textLines":1,"bbox":[811,427,100,35]}
+{"kind":"image","id":"im/tcj6hgj6","slide":4,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/sbapob2l","slide":4,"name":"Image 1","bbox":[690,10.67,240,52.5]}
+{"kind":"image","id":"im/7a1of610","slide":4,"name":"Image 2","bbox":[55,115,255,190]}
+{"kind":"image","id":"im/69s7m1kv","slide":4,"name":"Image 3","bbox":[317,179.5,35,35]}
+{"kind":"image","id":"im/hg36l0ji","slide":4,"name":"Image 4","bbox":[352,115,255,190]}
+{"kind":"image","id":"im/gfupsv2x","slide":4,"name":"Image 5","bbox":[616,179.5,35,35]}
+{"kind":"image","id":"im/felojq1c","slide":4,"name":"Image 6","bbox":[652,115,255,190]}
+{"kind":"image","id":"im/udc7qlkr","slide":4,"name":"Image 7","bbox":[42,322,875,70]}
+{"kind":"image","id":"im/xkz69w3y","slide":4,"name":"Image 8","bbox":[43,410,195,70]}
+{"kind":"image","id":"im/wjq5gr2d","slide":4,"name":"Image 9","bbox":[274,410,195,70]}
+{"kind":"image","id":"im/0zy9ozm1","slide":4,"name":"Image 10","bbox":[500,410,195,70]}
+{"kind":"image","id":"im/107ah43m","slide":4,"name":"Image 11","bbox":[724,410,195,70]}
+{"kind":"image","id":"im/edgrmp4v","slide":4,"name":"图片 29","bbox":[414.71,193.44,108.59,65.56]}
+{"kind":"image","id":"im/zypsfulg","slide":4,"name":"图片 30","bbox":[735.26,187,87.48,71.67]}
+{"kind":"notes","id":"nt/nq83su","slide":4,"text":""}
+{"kind":"slide","id":"sl/tp1lae","slide":5,"title":"总体方案：以舆情事件为中心，构建智能治理闭环","textShapes":21}
+{"kind":"shape","id":"sh/6hwnyl0f","slide":5,"name":"Feedback down from stage 7","bbox":[877.47,354.67,0,65.33]}
+{"kind":"shape","id":"sh/7i5orqh0","slide":5,"name":"Feedback into observation","bbox":[773,420,104.47,0]}
+{"kind":"shape","id":"sh/sjy50vil","slide":5,"name":"Observation to reassess","bbox":[587.26,419.52,31,0]}
+{"kind":"shape","id":"sh/tk76t0z6","slide":5,"name":"Reassess to reroute","bbox":[441.85,420,32,0]}
+{"kind":"shape","id":"sh/itwnul0j","slide":5,"name":"Reroute to rehandle","bbox":[294.84,420.58,30,0]}
+{"kind":"shape","id":"sh/je54n614","slide":5,"name":"Feedback return left","bbox":[80.53,420,99.47,0]}
+{"kind":"shape","id":"sh/kfe5wbip","slide":5,"name":"Feedback return up","bbox":[80.53,354.67,0,65.33]}
+{"kind":"textbox","id":"sh/14ved4r6","slide":5,"name":"Text 0","text":"总体方案：以舆情事件为中心，构建智能治理闭环","textPreview":"总体方案：以舆情事件为中心，构建智能治理闭环","textChars":22,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/254vm9sr","slide":5,"name":"Text 1","text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/36dwfu9c","slide":5,"name":"Text 2","text":"舆情事件","textPreview":"舆情事件","textChars":4,"textLines":1,"bbox":[409.5,169.54,140,28]}
+{"kind":"textbox","id":"sh/o7mdozax","slide":5,"name":"Text 3","text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[61.5,232,38,28]}
+{"kind":"textbox","id":"sh/p8feh4ri","slide":5,"name":"Text 4","text":"多源舆情接入","textPreview":"多源舆情接入","textChars":6,"textLines":1,"bbox":[35,306,91,44]}
+{"kind":"textbox","id":"sh/i9kva5sn","slide":5,"name":"Text 5","text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[194.5,232,38,28]}
+{"kind":"textbox","id":"sh/jatc3a98","slide":5,"name":"Text 6","text":"单帖内容理解","textPreview":"单帖内容理解","textChars":6,"textLines":1,"bbox":[168,306,91,44]}
+{"kind":"textbox","id":"sh/l4zyp8bq","slide":5,"name":"Text 7","text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[328.5,232,38,28]}
+{"kind":"textbox","id":"sh/03qhg3u5","slide":5,"name":"Text 8","text":"事件聚合","textPreview":"事件聚合","textChars":4,"textLines":1,"bbox":[302,306,91,44]}
+{"kind":"textbox","id":"sh/z2hgnytk","slide":5,"name":"Text 9","text":"04","textPreview":"04","textChars":2,"textLines":1,"bbox":[460.5,232,38,28]}
+{"kind":"textbox","id":"sh/y18zetcz","slide":5,"name":"Text 10","text":"事件级AI协同研判","textPreview":"事件级AI协同研判","textChars":9,"textLines":1,"bbox":[434,306,91,44]}
+{"kind":"textbox","id":"sh/9sjytsbm","slide":5,"name":"Text 11","text":"05","textPreview":"05","textChars":2,"textLines":1,"bbox":[592.5,232,38,28]}
+{"kind":"textbox","id":"sh/87ahknu1","slide":5,"name":"Text 12","text":"人工复核与部门路由","textPreview":"人工复核与部门路由","textChars":9,"textLines":1,"bbox":[566,306,91,44]}
+{"kind":"textbox","id":"sh/n6hgritw","slide":5,"name":"Text 13","text":"06","textPreview":"06","textChars":2,"textLines":1,"bbox":[725.5,232,38,28]}
+{"kind":"textbox","id":"sh/m58zidcb","slide":5,"name":"Text 14","text":"工单处置与观察跟踪","textPreview":"工单处置与观察跟踪","textChars":9,"textLines":1,"bbox":[699,306,91,44]}
+{"kind":"textbox","id":"sh/pwfyhobi","slide":5,"name":"Text 15","text":"07","textPreview":"07","textChars":2,"textLines":1,"bbox":[858.5,232,38,28]}
+{"kind":"textbox","id":"sh/ob6x8jux","slide":5,"name":"Text 16","text":"结案复盘与知识沉淀","textPreview":"结案复盘与知识沉淀","textChars":9,"textLines":1,"bbox":[832,306,91,44]}
+{"kind":"textbox","id":"sh/sre1grel","slide":5,"name":"Text 17","text":"再次处置","textPreview":"再次处置","textChars":4,"textLines":1,"bbox":[220,402,77,36]}
+{"kind":"textbox","id":"sh/tsn2pwv6","slide":5,"name":"Text 18","text":"调整路由","textPreview":"调整路由","textChars":4,"textLines":1,"bbox":[371,402,73,36]}
+{"kind":"textbox","id":"sh/6pcjehwf","slide":5,"name":"Text 19","text":"重新评估","textPreview":"重新评估","textChars":4,"textLines":1,"bbox":[520,402,73,36]}
+{"kind":"textbox","id":"sh/7q5knmd0","slide":5,"name":"Text 20","text":"观察期出现\n新风险","textPreview":"观察期出现 | 新风险","textChars":9,"textLines":2,"bbox":[668,402,101,36]}
+{"kind":"image","id":"im/qxg7utcv","slide":5,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/xwbq1sbq","slide":5,"name":"Image 1","bbox":[690,10.67,240,52.5]}
+{"kind":"image","id":"im/cv298nu5","slide":5,"name":"Image 2","bbox":[363.08,72.54,240,125]}
+{"kind":"image","id":"im/u1wnmpsn","slide":5,"name":"Image 3","bbox":[30,221.54,101,133]}
+{"kind":"image","id":"im/v254vu98","slide":5,"name":"Image 4","bbox":[135,276.5,25,28]}
+{"kind":"image","id":"im/g3e5ozad","slide":5,"name":"Image 5","bbox":[163,221.54,101,133]}
+{"kind":"image","id":"im/h4n6x4ry","slide":5,"name":"Image 6","bbox":[269,270,25,28]}
+{"kind":"image","id":"im/mdcnipsb","slide":5,"name":"Image 7","bbox":[297,221.54,101,133]}
+{"kind":"image","id":"im/7el4rutw","slide":5,"name":"Image 8","bbox":[402,270,25,28]}
+{"kind":"image","id":"im/8fu5kfah","slide":5,"name":"Image 9","bbox":[429,221.54,101,133]}
+{"kind":"image","id":"im/t0nmtkr2","slide":5,"name":"Image 10","bbox":[534,270,25,28]}
+{"kind":"image","id":"im/q9gnu9sv","slide":5,"name":"Image 11","bbox":[561,221.54,101,133]}
+{"kind":"image","id":"im/rapo3e90","slide":5,"name":"Image 12","bbox":[666,270,25,28]}
+{"kind":"image","id":"im/fe1wrax8","slide":5,"name":"Image 13","bbox":[694,221.54,101,133]}
+{"kind":"image","id":"im/edsvy5gn","slide":5,"name":"Image 14","bbox":[799,270,25,28]}
+{"kind":"image","id":"im/1g3etkfe","slide":5,"name":"Image 15","bbox":[827,221.54,101,133]}
+{"kind":"image","id":"im/0fad0fyt","slide":5,"name":"Image 16","bbox":[171.27,389.52,121,60]}
+{"kind":"image","id":"im/ra1wnaxw","slide":5,"name":"Image 17","bbox":[322.73,389.52,117,60]}
+{"kind":"image","id":"im/q9svu5gb","slide":5,"name":"Image 18","bbox":[469.77,389.52,117,60]}
+{"kind":"image","id":"im/dcjepkf2","slide":5,"name":"Image 19","bbox":[620.26,389.52,145,60]}
+{"kind":"image","id":"im/sbadwfyh","slide":5,"name":"图片 43","bbox":[317.31,258.71,61.33,54.67]}
+{"kind":"notes","id":"nt/tp1lae","slide":5,"text":""}
+{"kind":"slide","id":"sl/dam8jm","slide":6,"title":"AI技术路线：两级研判、多Agent协同与知识增强","textShapes":32}
+{"kind":"textbox","id":"sh/r6dwbupc","slide":6,"name":"Text 0","text":"AI技术路线：两级研判、多Agent协同与知识增强","textPreview":"AI技术路线：两级研判、多Agent协同与知识增强","textChars":25,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/s7mx4zqx","slide":6,"name":"Text 1","text":"06","textPreview":"06","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/d8ved47i","slide":6,"name":"Text 2","text":"01","textPreview":"01","textChars":2,"textLines":1,"bbox":[38,99,125,30]}
+{"kind":"textbox","id":"sh/e94f6p83","slide":6,"name":"Text 3","text":"第一层：\n内容级智能理解","textPreview":"第一层： | 内容级智能理解","textChars":12,"textLines":2,"bbox":[40,119,125,50]}
+{"kind":"textbox","id":"sh/fadwfupo","slide":6,"name":"Text 4","text":"02","textPreview":"02","textChars":2,"textLines":1,"bbox":[38,205,125,30]}
+{"kind":"textbox","id":"sh/p4zi58rq","slide":6,"name":"Text 5","text":"第二层：\n事件级多Agent协同","textPreview":"第二层： | 事件级多Agent协同","textChars":16,"textLines":2,"bbox":[40,225,125,50]}
+{"kind":"textbox","id":"sh/o36hw3a5","slide":6,"name":"Text 6","text":"03","textPreview":"03","textChars":2,"textLines":1,"bbox":[38,338,125,30]}
+{"kind":"textbox","id":"sh/n2x03y9k","slide":6,"name":"Text 7","text":"知识增强支撑","textPreview":"知识增强支撑","textChars":6,"textLines":1,"bbox":[40,363,125,30]}
+{"kind":"textbox","id":"sh/21ozutsf","slide":6,"name":"Text 8","text":"单条帖子","textPreview":"单条帖子","textChars":4,"textLines":1,"bbox":[236,137,82,22]}
+{"kind":"textbox","id":"sh/xszi98r2","slide":6,"name":"Text 9","text":"内容分析Agent","textPreview":"内容分析Agent","textChars":9,"textLines":1,"bbox":[375,137,120,22]}
+{"kind":"textbox","id":"sh/crqh03ah","slide":6,"name":"Text 10","text":"相关性","textPreview":"相关性","textChars":3,"textLines":1,"bbox":[555,103,79,22]}
+{"kind":"textbox","id":"sh/bqh07y9w","slide":6,"name":"Text 11","text":"情绪","textPreview":"情绪","textChars":2,"textLines":1,"bbox":[641,103,79,22]}
+{"kind":"textbox","id":"sh/ap8zytsb","slide":6,"name":"Text 12","text":"业务分类","textPreview":"业务分类","textChars":4,"textLines":1,"bbox":[727,103,79,22]}
+{"kind":"textbox","id":"sh/lwjidsry","slide":6,"name":"Text 13","text":"问题分类","textPreview":"问题分类","textChars":4,"textLines":1,"bbox":[813,103,79,22]}
+{"kind":"textbox","id":"sh/kvah4nad","slide":6,"name":"Text 14","text":"当前风险","textPreview":"当前风险","textChars":4,"textLines":1,"bbox":[555,143,79,22]}
+{"kind":"textbox","id":"sh/g3etsbyx","slide":6,"name":"Text 15","text":"潜在风险","textPreview":"潜在风险","textChars":4,"textLines":1,"bbox":[641,143,79,22]}
+{"kind":"textbox","id":"sh/h4nulgfi","slide":6,"name":"Text 16","text":"证据","textPreview":"证据","textChars":2,"textLines":1,"bbox":[727,143,79,22]}
+{"kind":"textbox","id":"sh/u1wbq1gr","slide":6,"name":"Text 17","text":"置信度","textPreview":"置信度","textChars":3,"textLines":1,"bbox":[813,143,79,22]}
+{"kind":"textbox","id":"sh/f25cj6xc","slide":6,"name":"Text 18","text":"聚合事件","textPreview":"聚合事件","textChars":4,"textLines":1,"bbox":[278,241,70,22]}
+{"kind":"textbox","id":"sh/szutobyl","slide":6,"name":"Text 19","text":"情绪感知Agent","textPreview":"情绪感知Agent","textChars":9,"textLines":1,"bbox":[475,202,118,26]}
+{"kind":"textbox","id":"sh/t0nuhwf6","slide":6,"name":"Text 20","text":"诉求识别Agent","textPreview":"诉求识别Agent","textChars":9,"textLines":1,"bbox":[475,238,118,26]}
+{"kind":"textbox","id":"sh/6xcbm1gv","slide":6,"name":"Text 21","text":"风险识别Agent","textPreview":"风险识别Agent","textChars":9,"textLines":1,"bbox":[475,274,118,26]}
+{"kind":"textbox","id":"sh/7ylsf6xg","slide":6,"name":"Text 22","text":"处置建议Agent","textPreview":"处置建议Agent","textChars":9,"textLines":1,"bbox":[764,241,105,22]}
+{"kind":"textbox","id":"sh/cvyt0ve5","slide":6,"name":"Text 23","text":"已发布案例\n+ 当前有效SOP","textPreview":"已发布案例 | + 当前有效SOP","textChars":15,"textLines":2,"bbox":[267,356,85,40]}
+{"kind":"textbox","id":"sh/dw7ut0fq","slide":6,"name":"Text 24","text":"MySQL结构化检索","textPreview":"MySQL结构化检索","textChars":10,"textLines":1,"bbox":[445,338,145,25]}
+{"kind":"textbox","id":"sh/nq9wzuhs","slide":6,"name":"Text 25","text":"Chroma向量语义检索","textPreview":"Chroma向量语义检索","textChars":12,"textLines":1,"bbox":[445,377,150,25]}
+{"kind":"textbox","id":"sh/mp0fqp07","slide":6,"name":"Text 26","text":"融合排序","textPreview":"融合排序","textChars":4,"textLines":1,"bbox":[666,367,68,22]}
+{"kind":"textbox","id":"sh/9sbe14zy","slide":6,"name":"Text 27","text":"处置建议Agent","textPreview":"处置建议Agent","textChars":9,"textLines":1,"bbox":[815,367,85,22]}
+{"kind":"textbox","id":"sh/or2xszid","slide":6,"name":"Text 28","text":"Prompt版本化","textPreview":"Prompt版本化","textChars":9,"textLines":1,"bbox":[110,452,145,25]}
+{"kind":"textbox","id":"sh/butw3eho","slide":6,"name":"Text 29","text":"JSON Schema约束","textPreview":"JSON Schema约束","textChars":13,"textLines":1,"bbox":[345,452,145,25]}
+{"kind":"textbox","id":"sh/atkfu9gj","slide":6,"name":"Text 30","text":"知识增强","textPreview":"知识增强","textChars":4,"textLines":1,"bbox":[594,452,145,25]}
+{"kind":"textbox","id":"sh/xgbe54zu","slide":6,"name":"Text 31","text":"安全降级","textPreview":"安全降级","textChars":4,"textLines":1,"bbox":[824,452,145,25]}
+{"kind":"image","id":"im/v69wn2hs","slide":6,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/8jidc7y1","slide":6,"name":"Image 1","bbox":[690,10.67,240,52.5]}
+{"kind":"image","id":"im/94relczm","slide":6,"name":"Image 2","bbox":[25,86,910,94]}
+{"kind":"image","id":"im/90ju9orq","slide":6,"name":"Image 3","bbox":[25,192,910,122]}
+{"kind":"image","id":"im/ozadgjq5","slide":6,"name":"Image 4","bbox":[25,325,910,101]}
+{"kind":"image","id":"im/ny1c7y9k","slide":6,"name":"Image 5","bbox":[225,97,103,68]}
+{"kind":"image","id":"im/mx8bet8z","slide":6,"name":"Image 6","bbox":[370,97,129,68]}
+{"kind":"image","id":"im/1czu5ore","slide":6,"name":"Image 7","bbox":[555,98,79,32]}
+{"kind":"image","id":"im/0bqtcjqt","slide":6,"name":"Image 8","bbox":[641,98,79,32]}
+{"kind":"image","id":"im/zahc3e9o","slide":6,"name":"Image 9","bbox":[727,98,79,32]}
+{"kind":"image","id":"im/e98ba983","slide":6,"name":"Image 10","bbox":[813,98,79,32]}
+{"kind":"image","id":"im/l83uh8ry","slide":6,"name":"Image 11","bbox":[555,138,79,32]}
+{"kind":"image","id":"im/k7udo3qd","slide":6,"name":"Image 12","bbox":[641,138,79,32]}
+{"kind":"image","id":"im/2d4ri5ov","slide":6,"name":"Image 13","bbox":[727,138,79,32]}
+{"kind":"image","id":"im/3edsbapg","slide":6,"name":"Image 14","bbox":[813,138,79,32]}
+{"kind":"image","id":"im/4f69kf6l","slide":6,"name":"Image 15","bbox":[225,225,128,56]}
+{"kind":"image","id":"im/pgfadk76","slide":6,"name":"Image 16","bbox":[424,198,180,112]}
+{"kind":"image","id":"im/u94re5oj","slide":6,"name":"Image 17","bbox":[710,225,160,56]}
+{"kind":"image","id":"im/fad87ap4","slide":6,"name":"Image 18","bbox":[217,351,140,54]}
+{"kind":"image","id":"im/gbm9gf6p","slide":6,"name":"Image 19","bbox":[400,333,200,84]}
+{"kind":"image","id":"im/hcva907a","slide":6,"name":"Image 20","bbox":[620,351,114,54]}
+{"kind":"image","id":"im/e5orqpo3","slide":6,"name":"Image 21","bbox":[772,351,130,54]}
+{"kind":"image","id":"im/z6hsjup8","slide":6,"name":"Image 22","bbox":[25,438,910,53]}
+{"kind":"notes","id":"nt/dam8jm","slide":6,"text":""}
+{"kind":"slide","id":"sl/ihww3j","slide":7,"title":"招小喵：面向业务人员的上下文智能助手","textShapes":21}
+{"kind":"textbox","id":"sh/w36twf2t","slide":7,"name":"Text 0","text":"招小喵：面向业务人员的上下文智能助手","textPreview":"招小喵：面向业务人员的上下文智能助手","textChars":18,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/j6hc7al4","slide":7,"name":"Text 1","text":"07","textPreview":"07","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/i58bypkz","slide":7,"name":"Text 2","text":"招小喵：让业务人员“边看、边问、边处置”","textPreview":"招小喵：让业务人员“边看、边问、边处置”","textChars":20,"textLines":1,"bbox":[68,74,350,28]}
+{"kind":"textbox","id":"sh/58zu9k3a","slide":7,"name":"Text 3","text":"从传统菜单操作，升级为页面上下文驱动的人机协同交互。\n多Agent面向系统研判，招小喵面向业务人员交互。","textPreview":"从传统菜单操作，升级为页面上下文驱动的人机协同交互。 | 多Agent面向系统研判，招小喵面向业务人员交互。","textChars":52,"textLines":2,"bbox":[42,108,450,48]}
+{"kind":"textbox","id":"sh/k7qt0f2p","slide":7,"name":"Text 4","text":"多Agent：","textPreview":"多Agent：","textChars":7,"textLines":1,"bbox":[94.5,194,120,24]}
+{"kind":"textbox","id":"sh/zadsvql0","slide":7,"name":"Text 5","text":"系统主动分析事件，\n形成结构化研判结果","textPreview":"系统主动分析事件， | 形成结构化研判结果","textChars":19,"textLines":2,"bbox":[66.63,226.08,145,46]}
+{"kind":"textbox","id":"sh/y94bmlkf","slide":7,"name":"Text 6","text":"招小喵：","textPreview":"招小喵：","textChars":4,"textLines":1,"bbox":[327.5,188,110,24]}
+{"kind":"textbox","id":"sh/of29wrid","slide":7,"name":"Text 7","text":"人员围绕当前事件提问，\n获得有依据的辅助回答","textPreview":"人员围绕当前事件提问， | 获得有依据的辅助回答","textChars":22,"textLines":2,"bbox":[288.13,226.08,189.5,46]}
+{"kind":"textbox","id":"sh/pgbq5wjy","slide":7,"name":"Text 8","text":"招小喵不是通用聊天机器人，而是能理解当前事件上下文的舆情处置助手。","textPreview":"招小喵不是通用聊天机器人，而是能理解当前事件上下文的舆情处置助手。","textChars":33,"textLines":1,"bbox":[72,321.27,420,28]}
+{"kind":"textbox","id":"sh/2d0ruh07","slide":7,"name":"Text 9","text":"您好！\n我是您的智能助手\n有什么可以帮您？","textPreview":"您好！ | 我是您的智能助手 | 有什么可以帮您？","textChars":21,"textLines":3,"bbox":[778,148,138,70]}
+{"kind":"textbox","id":"sh/3et83m1s","slide":7,"name":"Text 10","text":"招小喵助手","textPreview":"招小喵助手","textChars":5,"textLines":1,"bbox":[804,353,100,22]}
+{"kind":"textbox","id":"sh/gbips7ih","slide":7,"name":"Text 11","text":"招小喵交互流程","textPreview":"招小喵交互流程","textChars":7,"textLines":1,"bbox":[30,375,160,28]}
+{"kind":"textbox","id":"sh/1crq1cjm","slide":7,"name":"Text 12","text":"业务人员\n自然语言提问","textPreview":"业务人员 | 自然语言提问","textChars":11,"textLines":2,"bbox":[35,451,85,34]}
+{"kind":"textbox","id":"sh/ep07qh0b","slide":7,"name":"Text 13","text":"当前事件\n上下文","textPreview":"当前事件 | 上下文","textChars":8,"textLines":2,"bbox":[150,451,85,34]}
+{"kind":"textbox","id":"sh/fq98z21w","slide":7,"name":"Text 14","text":"风险｜复核｜路由\n工单｜案例｜SOP","textPreview":"风险｜复核｜路由 | 工单｜案例｜SOP","textChars":18,"textLines":2,"bbox":[252.92,453.85,107,34]}
+{"kind":"textbox","id":"sh/07m94bil","slide":7,"name":"Text 15","text":"工具查询 +\n大模型组织回答","textPreview":"工具查询 + | 大模型组织回答","textChars":14,"textLines":2,"bbox":[380,451,85,34]}
+{"kind":"textbox","id":"sh/l8vqdgj6","slide":7,"name":"Text 16","text":"结论｜依据｜引用\n下一步建议","textPreview":"结论｜依据｜引用 | 下一步建议","textChars":14,"textLines":2,"bbox":[495,451,85,34]}
+{"kind":"textbox","id":"sh/xsn6p8zi","slide":7,"name":"Text 17","text":"示例问题","textPreview":"示例问题","textChars":4,"textLines":1,"bbox":[648,371,120,27]}
+{"kind":"textbox","id":"sh/wre5w3yx","slide":7,"name":"Text 18","text":"为什么风险升高，风险依据是什么？","textPreview":"为什么风险升高，风险依据是什么？","textChars":16,"textLines":1,"bbox":[681,407,240,24]}
+{"kind":"textbox","id":"sh/vq5onyhc","slide":7,"name":"Text 19","text":"当前处置到了哪一步？","textPreview":"当前处置到了哪一步？","textChars":10,"textLines":1,"bbox":[681,445,240,24]}
+{"kind":"textbox","id":"sh/apwnutgr","slide":7,"name":"Text 20","text":"下一步应该由哪个角色执行什么动作？","textPreview":"下一步应该由哪个角色执行什么动作？","textChars":17,"textLines":1,"bbox":[681,483,240,24]}
+{"kind":"image","id":"im/mpgratgb","slide":7,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/7qp83yxw","slide":7,"name":"Image 1","bbox":[690,10.67,240,52.5]}
+{"kind":"image","id":"im/8ry9c3yh","slide":7,"name":"Image 2","bbox":[32,72,395,34]}
+{"kind":"image","id":"im/9srq58f2","slide":7,"name":"Image 3","bbox":[30,168,220,127.42]}
+{"kind":"image","id":"im/6lkr6xgf","slide":7,"name":"Image 4","bbox":[260,168,235,128.23]}
+{"kind":"image","id":"im/rmtsf2x0","slide":7,"name":"Image 5","bbox":[30,315,465,41.23]}
+{"kind":"image","id":"im/1sf2l03e","slide":7,"name":"Image 6","bbox":[585,98.15,163.37,258.35]}
+{"kind":"image","id":"im/0r6lsvmt","slide":7,"name":"Image 7","bbox":[772,245,158,120]}
+{"kind":"image","id":"im/fqxkzqlo","slide":7,"name":"Image 8","bbox":[760,135,175,100]}
+{"kind":"image","id":"im/epo3ql43","slide":7,"name":"Image 9","bbox":[30,413,95,78]}
+{"kind":"image","id":"im/dof2xg3i","slide":7,"name":"Image 10","bbox":[128,442,16,20]}
+{"kind":"image","id":"im/snmlobmx","slide":7,"name":"Image 11","bbox":[145,413,95,78]}
+{"kind":"image","id":"im/rmdkv6lc","slide":7,"name":"Image 12","bbox":[243,442,16,20]}
+{"kind":"image","id":"im/ql4jm14r","slide":7,"name":"Image 13","bbox":[260,413,95,78]}
+{"kind":"image","id":"im/xkz2tk3m","slide":7,"name":"Image 14","bbox":[358,442,16,20]}
+{"kind":"image","id":"im/cjql0fm1","slide":7,"name":"Image 15","bbox":[375,413,95,78]}
+{"kind":"image","id":"im/w3y5wjad","slide":7,"name":"Image 16","bbox":[473,442,16,20]}
+{"kind":"image","id":"im/ho7m5oby","slide":7,"name":"Image 17","bbox":[490,413,95,78]}
+{"kind":"image","id":"im/u1gnu9c7","slide":7,"name":"Image 18","bbox":[648,404,286,31]}
+{"kind":"image","id":"im/v2p43ets","slide":7,"name":"Image 19","bbox":[648,442,286,31]}
+{"kind":"image","id":"im/8ze5szuh","slide":7,"name":"Image 20","bbox":[648,480,286,31]}
+{"kind":"notes","id":"nt/ihww3j","slide":7,"text":""}
+{"kind":"slide","id":"sl/du2orw","slide":8,"title":"工程实现：可流转、可校验、可审计的业务系统","textShapes":31}
+{"kind":"textbox","id":"sh/cn6t8jeh","slide":8,"name":"Text 0","text":"工程实现：可流转、可校验、可审计的业务系统","textPreview":"工程实现：可流转、可校验、可审计的业务系统","textChars":21,"textLines":1,"bbox":[45,16,700,48]}
+{"kind":"textbox","id":"sh/3yxsbedk","slide":8,"name":"Text 1","text":"08","textPreview":"08","textChars":2,"textLines":1,"bbox":[920,500,26,22]}
+{"kind":"textbox","id":"sh/2x4b29wf","slide":8,"name":"Text 2","text":"业务可流转","textPreview":"业务可流转","textChars":5,"textLines":1,"bbox":[137,79,155,34]}
+{"kind":"textbox","id":"sh/6t4be9g7","slide":8,"name":"Text 3","text":"系统可控制","textPreview":"系统可控制","textChars":5,"textLines":1,"bbox":[440,79,155,34]}
+{"kind":"textbox","id":"sh/rudcnehs","slide":8,"name":"Text 4","text":"AI可治理","textPreview":"AI可治理","textChars":5,"textLines":1,"bbox":[742,79,155,34]}
+{"kind":"textbox","id":"sh/svmtgjyx","slide":8,"name":"Text 5","text":"态势总览","textPreview":"态势总览","textChars":4,"textLines":1,"bbox":[168,140,120,28]}
+{"kind":"textbox","id":"sh/twvupozi","slide":8,"name":"Text 6","text":"事件研判","textPreview":"事件研判","textChars":4,"textLines":1,"bbox":[168,190,120,28]}
+{"kind":"textbox","id":"sh/ex4bi9g3","slide":8,"name":"Text 7","text":"人工复核","textPreview":"人工复核","textChars":4,"textLines":1,"bbox":[168,239,120,28]}
+{"kind":"textbox","id":"sh/fyxcreho","slide":8,"name":"Text 8","text":"工单处置","textPreview":"工单处置","textChars":4,"textLines":1,"bbox":[168,290,120,28]}
+{"kind":"textbox","id":"sh/gz6dkjy9","slide":8,"name":"Text 9","text":"观察跟踪","textPreview":"观察跟踪","textChars":4,"textLines":1,"bbox":[168,338,120,28]}
+{"kind":"textbox","id":"sh/10futozu","slide":8,"name":"Text 10","text":"知识治理","textPreview":"知识治理","textChars":4,"textLines":1,"bbox":[168,388,120,28]}
+{"kind":"textbox","id":"sh/21ovmtgf","slide":8,"name":"Text 11","text":"状态机","textPreview":"状态机","textChars":3,"textLines":1,"bbox":[471,156,120,28]}
+{"kind":"textbox","id":"sh/3mxcvyhk","slide":8,"name":"Text 12","text":"角色权限","textPreview":"角色权限","textChars":4,"textLines":1,"bbox":[471,227,120,28]}
+{"kind":"textbox","id":"sh/xsj61cne","slide":8,"name":"Text 13","text":"部门数据范围","textPreview":"部门数据范围","textChars":6,"textLines":1,"bbox":[471,299,120,28]}
+{"kind":"textbox","id":"sh/cra58rmt","slide":8,"name":"Text 14","text":"操作审计","textPreview":"操作审计","textChars":4,"textLines":1,"bbox":[471,371,120,28]}
+{"kind":"textbox","id":"sh/b61ozm58","slide":8,"name":"Text 15","text":"结构化输出","textPreview":"结构化输出","textChars":5,"textLines":1,"bbox":[773,140,120,28]}
+{"kind":"textbox","id":"sh/a5sn6h4n","slide":8,"name":"Text 16","text":"Prompt版本","textPreview":"Prompt版本","textChars":8,"textLines":1,"bbox":[773,188,120,28]}
+{"kind":"textbox","id":"sh/lw365wna","slide":8,"name":"Text 17","text":"失败重试","textPreview":"失败重试","textChars":4,"textLines":1,"bbox":[773,234,120,28]}
+{"kind":"textbox","id":"sh/kvu5crmp","slide":8,"name":"Text 18","text":"规则降级","textPreview":"规则降级","textChars":4,"textLines":1,"bbox":[773,281,120,28]}
+{"kind":"textbox","id":"sh/zu1o3m54","slide":8,"name":"Text 19","text":"运行记录","textPreview":"运行记录","textChars":4,"textLines":1,"bbox":[773,327,120,28]}
+{"kind":"textbox","id":"sh/ytsnah4j","slide":8,"name":"Text 20","text":"知识引用","textPreview":"知识引用","textChars":4,"textLines":1,"bbox":[773,374,120,28]}
+{"kind":"textbox","id":"sh/90369gn6","slide":8,"name":"Text 21","text":"技术基础","textPreview":"技术基础","textChars":4,"textLines":1,"bbox":[98,456,74,28]}
+{"kind":"textbox","id":"sh/8zupgbm1","slide":8,"name":"Text 22","text":"Java 21","textPreview":"Java 21","textChars":7,"textLines":1,"bbox":[178,460,64,22]}
+{"kind":"textbox","id":"sh/4vy98f69","slide":8,"name":"Text 23","text":"Spring Boot","textPreview":"Spring Boot","textChars":11,"textLines":1,"bbox":[254,460,80,22]}
+{"kind":"textbox","id":"sh/5g7qh07e","slide":8,"name":"Text 24","text":"Spring Security","textPreview":"Spring Security","textChars":15,"textLines":1,"bbox":[346,460,110,22]}
+{"kind":"textbox","id":"sh/itwr65o3","slide":8,"name":"Text 25","text":"MyBatis","textPreview":"MyBatis","textChars":7,"textLines":1,"bbox":[468,460,68,22]}
+{"kind":"textbox","id":"sh/jup8fapo","slide":8,"name":"Text 26","text":"MySQL","textPreview":"MySQL","textChars":5,"textLines":1,"bbox":[548,460,65,22]}
+{"kind":"textbox","id":"sh/wre94v6x","slide":8,"name":"Text 27","text":"Flyway","textPreview":"Flyway","textChars":6,"textLines":1,"bbox":[625,460,60,22]}
+{"kind":"textbox","id":"sh/hsnqd07i","slide":8,"name":"Text 28","text":"Spring AI","textPreview":"Spring AI","textChars":9,"textLines":1,"bbox":[697,460,80,22]}
+{"kind":"textbox","id":"sh/upwr2lor","slide":8,"name":"Text 29","text":"Chroma","textPreview":"Chroma","textChars":6,"textLines":1,"bbox":[789,460,72,22]}
+{"kind":"textbox","id":"sh/vq58bqpc","slide":8,"name":"Text 30","text":"React","textPreview":"React","textChars":5,"textLines":1,"bbox":[873,460,58,22]}
+{"kind":"image","id":"im/36pofex4","slide":8,"name":"Image 0","bbox":[0,0,960,540]}
+{"kind":"image","id":"im/i5gnmtgj","slide":8,"name":"Image 1","bbox":[690,10.67,240,52.5]}
+{"kind":"image","id":"im/0vi5w3ux","slide":8,"name":"Image 2","bbox":[45,75,265,350]}
+{"kind":"image","id":"im/1wrm5ovi","slide":8,"name":"Image 3","bbox":[348,75,265,350]}
+{"kind":"image","id":"im/etgnutcr","slide":8,"name":"Image 4","bbox":[650,75,265,350]}
+{"kind":"image","id":"im/fu943ydc","slide":8,"name":"Image 5","bbox":[45,438,870,55]}
+{"kind":"image","id":"im/s7ylsjel","slide":8,"name":"Image 6","bbox":[178,452,64,28]}
+{"kind":"image","id":"im/d87m1ov6","slide":8,"name":"Image 7","bbox":[254,452,80,28]}
+{"kind":"image","id":"im/q5g3q9wv","slide":8,"name":"Image 8","bbox":[346,452,110,28]}
+{"kind":"image","id":"im/r6p4zedg","slide":8,"name":"Image 9","bbox":[468,452,68,28]}
+{"kind":"image","id":"im/43ylozep","slide":8,"name":"Image 10","bbox":[548,452,65,28]}
+{"kind":"image","id":"im/547mx4va","slide":8,"name":"Image 11","bbox":[625,452,60,28]}
+{"kind":"image","id":"im/50z210ny","slide":8,"name":"Image 12","bbox":[697,452,80,28]}
+{"kind":"image","id":"im/kzq1sv6d","slide":8,"name":"Image 13","bbox":[789,452,72,28]}
+{"kind":"image","id":"im/jyhkzq58","slide":8,"name":"Image 14","bbox":[873,452,58,28]}
+{"kind":"notes","id":"nt/du2orw","slide":8,"text":""}

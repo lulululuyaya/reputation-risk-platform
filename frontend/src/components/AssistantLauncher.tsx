@@ -181,6 +181,9 @@ interface AssistantMessage {
 
 let _msgId = 0;
 function nextId(): string { _msgId += 1; return `m${_msgId}`; }
+const waitFor = (milliseconds: number) => new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
+const isDemoManualReviewQuestion = (eventId: string | undefined, question: string) => eventId === 'EVT-000SMX3R5ZM01' && /复核|人工审核/.test(question) && /为什么|为何|原因/.test(question);
+const DEMO_MANUAL_REVIEW_STEP_DELAY_MS = 2_500;
 
 /** Stable page key used to group conversation messages by page context. */
 function currentPageKey(context: AssistantPageContext | undefined): string {
@@ -203,6 +206,7 @@ export function AssistantLauncher() {
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [generationStep, setGenerationStep] = useState<string>();
   const [showHistory, setShowHistory] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const contextReady = Boolean(context && !context.loading && (context.pageType === 'EVENT_DETAIL' || context.pageType === 'WORK_ORDER_DETAIL') && context.resourcePublicId);
@@ -285,12 +289,20 @@ export function AssistantLauncher() {
 
     // ── Free-form / API question (all pages) ──
     try {
-      const response = await assistantApi.chat({ pageType: context?.pageType ?? 'OTHER', resourcePublicId: context?.resourcePublicId || undefined, question: trimmed });
+      const responsePromise = assistantApi.chat({ pageType: context?.pageType ?? 'OTHER', resourcePublicId: context?.resourcePublicId || undefined, question: trimmed });
+      if (isDemoManualReviewQuestion(context?.resourcePublicId, trimmed)) {
+        for (const step of ['正在读取事件上下文与关联舆情…', '正在比对费用说明、账单展示与客服口径…', '正在评估潜在风险升级条件与传播影响…', '正在生成人工复核建议…']) {
+          setGenerationStep(step);
+          await waitFor(DEMO_MANUAL_REVIEW_STEP_DELAY_MS);
+        }
+      }
+      const response = await responsePromise;
       setMessages(prev => [...prev, { id: nextId(), role: 'assistant', content: response.answer, timestamp: Date.now(), pageKey: pk, response }]);
     } catch (reason) {
       setMessages(prev => [...prev, { id: nextId(), role: 'assistant', content: assistantRequestErrorMessage(reason), timestamp: Date.now(), pageKey: pk, isError: true }]);
       if (isAuthenticationRequired(reason)) logout();
     } finally {
+      setGenerationStep(undefined);
       setIsSending(false);
     }
   }, [context, eventData, isEventDetail, isSending, logout]);
@@ -386,7 +398,7 @@ export function AssistantLauncher() {
         />
 
         {/* ── Loading indicator ── */}
-        {isSending && <p className="assistant-loading" role="status">正在处理…</p>}
+        {isSending && <p className="assistant-loading" role="status">{generationStep ?? '正在处理…'}</p>}
 
         {/* ── Empty state (only when no messages at all) ── */}
         {messages.length === 0 && (

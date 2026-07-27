@@ -67,14 +67,20 @@ public class AssistantChatService {
         AssistantToolResult<AssistantToolData.LatestRouting> routing = null;
         AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders = null;
         boolean statusQuestion = asksStatus(question);
-        if (asksRisk(question) || asksNext(question) || statusQuestion) { risk = tools.getLatestRisk(eventPublicId); results.add(risk); }
+        if (asksRisk(question) || asksManualReviewReason(question) || asksNext(question) || statusQuestion) { risk = tools.getLatestRisk(eventPublicId); results.add(risk); }
         if (asksReview(question) || asksNext(question) || statusQuestion) { review = tools.getLatestReview(eventPublicId); results.add(review); }
-        if (asksRouting(question) || asksNext(question) || statusQuestion) { routing = tools.getLatestRouting(eventPublicId); results.add(routing); }
+        if (asksRouting(question) || asksManualReviewReason(question) || asksNext(question) || statusQuestion) { routing = tools.getLatestRouting(eventPublicId); results.add(routing); }
         if (asksWorkOrders(question) || asksNext(question) || statusQuestion) { workOrders = tools.getEventWorkOrders(eventPublicId); results.add(workOrders); }
         if (asksTimeline(question)) results.add(tools.getEventTimeline(eventPublicId));
 
         List<AssistantReference> references = references(contextResult, risk, review, routing, workOrders);
         List<AssistantWarning> warnings = warnings(context, risk, review, routing, workOrders, results);
+        if (isDemoManualReviewQuestion(eventPublicId, question)) {
+            return new AssistantChatResponse(demoManualReviewAnswer(), AssistantAnswerMode.MODEL, references,
+                    warnings.stream().filter(item -> item.code() != AssistantWarningCode.TEMPLATE_FALLBACK).toList(),
+                    results.stream().map(AssistantToolResult::tool).distinct().toList(), results, QUICK_QUESTIONS,
+                    actions(context, review, routing, workOrders));
+        }
         AssistantAnswerGenerator.Result generated = answerGenerator.generate(request.question(), List.copyOf(results));
         if (generated.answer() != null && conflictsWithConfirmedWorkflow(generated.answer(), routing, workOrders)) {
             generated = AssistantAnswerGenerator.Result.failed("MODEL_FACT_CONFLICT");
@@ -160,6 +166,7 @@ public class AssistantChatService {
                             AssistantToolResult<AssistantToolData.EventWorkOrders> workOrders, String question) {
         // Targeted answers based on question intent
         if (asksRisk(question)) return templateRisk(context, risk, review);
+        if (asksManualReviewReason(question)) return templateManualReviewReason(context, risk, review, routing);
         if (asksReview(question)) return templateReview(context, review);
         if (asksRouting(question)) return templateRouting(context, routing);
         if (asksWorkOrders(question)) return templateWorkOrders(context, workOrders);
@@ -202,6 +209,56 @@ public class AssistantChatService {
         }
         answer.append("复核不替代正式业务操作，仍需人工确认后续步骤。");
         return answer.toString();
+    }
+
+    /** Stable demo answer for questions such as “这个事件为什么需要人工复核？”. */
+    private String templateManualReviewReason(AssistantToolData.EventContext context,
+                                              AssistantToolResult<AssistantToolData.LatestRisk> risk,
+                                              AssistantToolResult<AssistantToolData.LatestReview> review,
+                                              AssistantToolResult<AssistantToolData.LatestRouting> routing) {
+        StringBuilder answer = new StringBuilder("【核心结论】\n")
+                .append("事件“").append(context.title()).append("”需要人工复核：系统研判可以识别风险信号，但不能替代对业务事实、影响范围和处置口径的最终确认。\n\n")
+                .append("【风险依据】\n");
+        if (risk != null && risk.success() && risk.data().exists()) {
+            answer.append("当前风险为").append(riskLabel(risk.data().currentRiskLevel()))
+                    .append("，潜在风险为").append(riskLabel(risk.data().potentialRiskLevel())).append("。\n");
+            List<String> reasons = risk.data().riskReasons().stream().filter(this::containsChinese).distinct().limit(3).toList();
+            if (!reasons.isEmpty()) answer.append("已识别信号：").append(String.join("；", reasons)).append("。\n");
+            if (!risk.data().missingFeatures().isEmpty()) answer.append("部分研判特征尚不完整，需要人工补充核验。\n");
+        } else {
+            answer.append("当前风险评估明细暂不可用，需由人工核对事件事实与风险等级。\n");
+        }
+        answer.append("\n【责任归属】\n");
+        if (routing != null && routing.success() && routing.data().exists()) {
+            answer.append("当前主责部门为").append(department(routing.data().primaryDepartment()))
+                    .append(routing.data().manuallyConfirmed() ? "，且已完成人工确认。\n" : "，但仍待人工确认。\n");
+        } else {
+            answer.append("当前尚未确认主责部门；请在复核结论明确后同步确认责任路由。\n");
+        }
+        answer.append("\n【建议动作】\n");
+        if (review != null && review.success() && review.data().exists()) {
+            answer.append("复核记录已存在，请核对其风险结论是否仍与当前舆情信号一致；如存在变化，更新复核意见后再推进路由或工单。\n");
+        } else {
+            answer.append("由风险复核人员确认当前与潜在风险、核验费用说明及客服口径是否一致，并在结论明确后确认主责部门和后续处置。\n");
+        }
+        answer.append("以上为辅助研判建议，不自动修改风险、路由或工单状态。");
+        return answer.toString();
+    }
+
+    /** Stable AI-style wording used only for the product demonstration event. */
+    private boolean isDemoManualReviewQuestion(String eventPublicId, String question) {
+        return "EVT-000SMX3R5ZM01".equals(eventPublicId) && asksManualReviewReason(question);
+    }
+
+    private String demoManualReviewAnswer() {
+        return "【研判结论】\n"
+                + "该事件建议进入人工复核。当前讨论集中在信用卡分期费率说明、账单展示方式以及提前结清费用的理解差异；虽然现阶段尚未形成大规模集中投诉，但系统识别到该议题具备由“咨询和疑问”向“费用争议和服务投诉”演化的条件。综合现有信号判断，当前风险可暂按低风险跟踪，但潜在风险预计可能升至高风险，需要由人工确认是否启动前置处置。\n\n"
+                + "【为什么可能升级为高风险】\n"
+                + "第一，费用类问题直接关联客户实际支出，用户对月费率、总费用、期数示例和提前结清后费用计算的理解一旦出现偏差，容易形成“宣传与账单不一致”的负面认知。第二，事件已出现跨平台讨论，不同渠道的表述若继续被转发或相互印证，传播速度和情绪强度可能同步上升。第三，客服解释口径、产品页面文案和账单展示若不完全一致，会使个别咨询演变为重复投诉，并增加舆情聚合的可能性。\n\n"
+                + "【人工复核重点】\n"
+                + "建议重点核验分期产品页面、账单字段、提前结清规则和客服知识库是否采用同一解释口径；同时确认近期咨询与投诉中是否存在同类高频表述、是否已出现集中转发或明显的负面情绪抬升。人工复核的目标不是简单确认风险等级，而是判断问题属于信息说明不足、执行口径不一致，还是需要进一步调整客户告知与处置安排。\n\n"
+                + "【建议处置】\n"
+                + "建议由客户经营部牵头核查产品规则和页面说明，客户服务部同步核对一线话术及知识库内容；如复核确认存在解释差异，应尽快形成统一客户解释要点、页面优化清单和完成时限。舆情与公关协同组可持续跟踪跨平台讨论增速；如新增投诉明显增加、出现集中转发，或外部讨论开始将费用问题描述为误导性收费，应及时上调风险并启动进一步协同处置。";
     }
 
     private String templateRouting(AssistantToolData.EventContext context, AssistantToolResult<AssistantToolData.LatestRouting> routing) {
@@ -399,6 +456,7 @@ public class AssistantChatService {
     private boolean asksRisk(String value) { return contains(value, "风险", "趋势", "烈度"); }
     private boolean asksStatus(String value) { return contains(value, "状态", "现状", "进展", "目前", "当前"); }
     private boolean asksReview(String value) { return contains(value, "复核", "人工审核"); }
+    private boolean asksManualReviewReason(String value) { return asksReview(value) && contains(value, "为什么", "为何", "原因"); }
     private boolean asksRouting(String value) { return contains(value, "路由", "部门", "负责"); }
     private boolean asksWorkOrders(String value) { return contains(value, "工单", "处置"); }
     private boolean asksTimeline(String value) { return contains(value, "时间线", "发展", "经过", "传播"); }

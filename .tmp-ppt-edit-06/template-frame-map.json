@@ -1,0 +1,18 @@
+{
+  "outputSlides": [
+    {"outputSlide": 1, "sourceSlide": 1, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 2, "sourceSlide": 2, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 3, "sourceSlide": 3, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 4, "sourceSlide": 4, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 5, "sourceSlide": 5, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 6, "sourceSlide": 6, "narrativeRole": "AI technology route", "reuseMode": "duplicate-slide", "editTargets": [
+      {"shapeId": "27", "action": "rewrite-and-reposition"},
+      {"shapeId": "28", "action": "rewrite-and-reposition"},
+      {"shapeId": "30", "action": "rewrite-and-reposition"},
+      {"shapeId": "31", "action": "rewrite-and-reposition"}
+    ]},
+    {"outputSlide": 7, "sourceSlide": 7, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []},
+    {"outputSlide": 8, "sourceSlide": 8, "narrativeRole": "preserve source slide", "reuseMode": "duplicate-slide", "editTargets": []}
+  ],
+  "omittedSourceSlides": []
+}

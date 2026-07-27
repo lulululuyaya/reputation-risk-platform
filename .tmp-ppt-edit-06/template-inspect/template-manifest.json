@@ -1,0 +1,662 @@
+{
+  "sourcePptx": "/Users/luu/Playground/IMAGE/editable_deck/舆情智能巡航_可编辑.pptx",
+  "workspace": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06",
+  "outDir": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect",
+  "generatedAt": "2026-07-26T18:04:42.357Z",
+  "slideCount": 8,
+  "slideArtifacts": [
+    {
+      "slide": 1,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-01.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-01.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-01.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-01.layout.json"
+    },
+    {
+      "slide": 2,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-02.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-02.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-02.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-02.layout.json"
+    },
+    {
+      "slide": 3,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-03.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-03.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-03.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-03.layout.json"
+    },
+    {
+      "slide": 4,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-04.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-04.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-04.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-04.layout.json"
+    },
+    {
+      "slide": 5,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-05.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-05.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-05.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-05.layout.json"
+    },
+    {
+      "slide": 6,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-06.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-06.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-06.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-06.layout.json"
+    },
+    {
+      "slide": 7,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-07.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-07.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-07.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-07.layout.json"
+    },
+    {
+      "slide": 8,
+      "previewPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/source-slides/source-slide-08.png",
+      "previewRelativePath": "template-inspect/source-slides/source-slide-08.png",
+      "layoutPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/layouts/source-slide-08.layout.json",
+      "layoutRelativePath": "template-inspect/layouts/source-slide-08.layout.json"
+    }
+  ],
+  "inspectPath": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/template-inspect.ndjson",
+  "inspectRelativePath": "template-inspect/template-inspect.ndjson",
+  "inspectTruncated": true,
+  "inspectMetadata": {
+    "revision": "y773me",
+    "target": {
+      "id": "pr/b5r9ig"
+    },
+    "kind": {
+      "requested": "slide,textbox,shape,image,table,chart",
+      "tokens": [
+        "slide",
+        "textbox",
+        "shape",
+        "image",
+        "table",
+        "chart"
+      ]
+    },
+    "include": {
+      "tokens": []
+    },
+    "exclude": {
+      "tokens": []
+    },
+    "notices": []
+  },
+  "extractedMedia": [
+    {
+      "entry": "ppt/media/image18.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image18.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image18.svg",
+      "bytes": 333
+    },
+    {
+      "entry": "ppt/media/image20.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image20.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image20.svg",
+      "bytes": 333
+    },
+    {
+      "entry": "ppt/media/image21.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image21.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image21.svg",
+      "bytes": 467
+    },
+    {
+      "entry": "ppt/media/image17.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image17.png",
+      "relativePath": "template-inspect/assets/ppt/media/image17.png",
+      "bytes": 43699
+    },
+    {
+      "entry": "ppt/media/image22.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image22.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image22.svg",
+      "bytes": 1020
+    },
+    {
+      "entry": "ppt/media/image23.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image23.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image23.svg",
+      "bytes": 658
+    },
+    {
+      "entry": "ppt/media/image24.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image24.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image24.svg",
+      "bytes": 1121
+    },
+    {
+      "entry": "ppt/media/image25.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image25.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image25.svg",
+      "bytes": 1048
+    },
+    {
+      "entry": "ppt/media/image26.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image26.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image26.svg",
+      "bytes": 1044
+    },
+    {
+      "entry": "ppt/media/image27.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image27.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image27.svg",
+      "bytes": 931
+    },
+    {
+      "entry": "ppt/media/image28.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image28.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image28.svg",
+      "bytes": 1046
+    },
+    {
+      "entry": "ppt/media/image29.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image29.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image29.svg",
+      "bytes": 973
+    },
+    {
+      "entry": "ppt/media/image30.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image30.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image30.svg",
+      "bytes": 942
+    },
+    {
+      "entry": "ppt/media/image31.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image31.png",
+      "relativePath": "template-inspect/assets/ppt/media/image31.png",
+      "bytes": 25499
+    },
+    {
+      "entry": "ppt/media/image32.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image32.png",
+      "relativePath": "template-inspect/assets/ppt/media/image32.png",
+      "bytes": 21456
+    },
+    {
+      "entry": "ppt/media/image16.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image16.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image16.svg",
+      "bytes": 366
+    },
+    {
+      "entry": "ppt/media/image33.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image33.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image33.svg",
+      "bytes": 1045
+    },
+    {
+      "entry": "ppt/media/image34.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image34.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image34.svg",
+      "bytes": 1070
+    },
+    {
+      "entry": "ppt/media/image35.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image35.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image35.svg",
+      "bytes": 649
+    },
+    {
+      "entry": "ppt/media/image36.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image36.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image36.svg",
+      "bytes": 938
+    },
+    {
+      "entry": "ppt/media/image37.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image37.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image37.svg",
+      "bytes": 1050
+    },
+    {
+      "entry": "ppt/media/image38.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image38.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image38.svg",
+      "bytes": 1068
+    },
+    {
+      "entry": "ppt/media/image39.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image39.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image39.svg",
+      "bytes": 935
+    },
+    {
+      "entry": "ppt/media/image40.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image40.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image40.svg",
+      "bytes": 977
+    },
+    {
+      "entry": "ppt/media/image15.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image15.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image15.svg",
+      "bytes": 1041
+    },
+    {
+      "entry": "ppt/media/image42.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image42.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image42.svg",
+      "bytes": 448
+    },
+    {
+      "entry": "ppt/media/image14.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image14.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image14.svg",
+      "bytes": 191
+    },
+    {
+      "entry": "ppt/media/image13.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image13.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image13.svg",
+      "bytes": 191
+    },
+    {
+      "entry": "ppt/media/image45.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image45.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image45.svg",
+      "bytes": 416
+    },
+    {
+      "entry": "ppt/media/image12.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image12.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image12.svg",
+      "bytes": 191
+    },
+    {
+      "entry": "ppt/media/image47.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image47.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image47.svg",
+      "bytes": 746
+    },
+    {
+      "entry": "ppt/media/image48.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image48.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image48.svg",
+      "bytes": 749
+    },
+    {
+      "entry": "ppt/media/image49.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image49.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image49.svg",
+      "bytes": 753
+    },
+    {
+      "entry": "ppt/media/image50.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image50.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image50.svg",
+      "bytes": 946
+    },
+    {
+      "entry": "ppt/media/image51.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image51.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image51.svg",
+      "bytes": 1071
+    },
+    {
+      "entry": "ppt/media/image52.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image52.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image52.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image53.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image53.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image53.svg",
+      "bytes": 982
+    },
+    {
+      "entry": "ppt/media/image54.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image54.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image54.svg",
+      "bytes": 1048
+    },
+    {
+      "entry": "ppt/media/image55.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image55.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image55.svg",
+      "bytes": 986
+    },
+    {
+      "entry": "ppt/media/image56.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image56.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image56.svg",
+      "bytes": 954
+    },
+    {
+      "entry": "ppt/media/image57.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image57.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image57.svg",
+      "bytes": 700
+    },
+    {
+      "entry": "ppt/media/image58.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image58.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image58.svg",
+      "bytes": 905
+    },
+    {
+      "entry": "ppt/media/image59.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image59.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image59.svg",
+      "bytes": 986
+    },
+    {
+      "entry": "ppt/media/image60.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image60.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image60.svg",
+      "bytes": 1300
+    },
+    {
+      "entry": "ppt/media/image11.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image11.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image11.svg",
+      "bytes": 191
+    },
+    {
+      "entry": "ppt/media/image61.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image61.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image61.svg",
+      "bytes": 699
+    },
+    {
+      "entry": "ppt/media/image62.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image62.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image62.svg",
+      "bytes": 1061
+    },
+    {
+      "entry": "ppt/media/image63.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image63.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image63.svg",
+      "bytes": 924
+    },
+    {
+      "entry": "ppt/media/image64.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image64.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image64.svg",
+      "bytes": 427
+    },
+    {
+      "entry": "ppt/media/image65.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image65.png",
+      "relativePath": "template-inspect/assets/ppt/media/image65.png",
+      "bytes": 195406
+    },
+    {
+      "entry": "ppt/media/image66.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image66.png",
+      "relativePath": "template-inspect/assets/ppt/media/image66.png",
+      "bytes": 72978
+    },
+    {
+      "entry": "ppt/media/image67.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image67.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image67.svg",
+      "bytes": 254
+    },
+    {
+      "entry": "ppt/media/image68.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image68.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image68.svg",
+      "bytes": 931
+    },
+    {
+      "entry": "ppt/media/image69.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image69.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image69.svg",
+      "bytes": 648
+    },
+    {
+      "entry": "ppt/media/image70.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image70.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image70.svg",
+      "bytes": 944
+    },
+    {
+      "entry": "ppt/media/image71.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image71.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image71.svg",
+      "bytes": 929
+    },
+    {
+      "entry": "ppt/media/image72.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image72.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image72.svg",
+      "bytes": 920
+    },
+    {
+      "entry": "ppt/media/image73.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image73.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image73.svg",
+      "bytes": 426
+    },
+    {
+      "entry": "ppt/media/image10.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image10.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image10.svg",
+      "bytes": 1050
+    },
+    {
+      "entry": "ppt/media/image74.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image74.png",
+      "relativePath": "template-inspect/assets/ppt/media/image74.png",
+      "bytes": 131781
+    },
+    {
+      "entry": "ppt/media/image75.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image75.png",
+      "relativePath": "template-inspect/assets/ppt/media/image75.png",
+      "bytes": 118812
+    },
+    {
+      "entry": "ppt/media/image76.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image76.png",
+      "relativePath": "template-inspect/assets/ppt/media/image76.png",
+      "bytes": 107288
+    },
+    {
+      "entry": "ppt/media/image77.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image77.png",
+      "relativePath": "template-inspect/assets/ppt/media/image77.png",
+      "bytes": 51940
+    },
+    {
+      "entry": "ppt/media/image78.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image78.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image78.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image79.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image79.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image79.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image80.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image80.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image80.svg",
+      "bytes": 191
+    },
+    {
+      "entry": "ppt/media/image81.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image81.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image81.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image82.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image82.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image82.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image83.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image83.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image83.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image84.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image84.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image84.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image85.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image85.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image85.svg",
+      "bytes": 188
+    },
+    {
+      "entry": "ppt/media/image9.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image9.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image9.svg",
+      "bytes": 1150
+    },
+    {
+      "entry": "ppt/media/image8.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image8.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image8.svg",
+      "bytes": 866
+    },
+    {
+      "entry": "ppt/media/image7.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image7.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image7.svg",
+      "bytes": 979
+    },
+    {
+      "entry": "ppt/media/image6.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image6.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image6.svg",
+      "bytes": 1056
+    },
+    {
+      "entry": "ppt/media/image5.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image5.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image5.svg",
+      "bytes": 920
+    },
+    {
+      "entry": "ppt/media/image4.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image4.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image4.svg",
+      "bytes": 931
+    },
+    {
+      "entry": "ppt/media/image3.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image3.png",
+      "relativePath": "template-inspect/assets/ppt/media/image3.png",
+      "bytes": 16826
+    },
+    {
+      "entry": "ppt/media/image2.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image2.png",
+      "relativePath": "template-inspect/assets/ppt/media/image2.png",
+      "bytes": 78101
+    },
+    {
+      "entry": "ppt/media/image1.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image1.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image1.svg",
+      "bytes": 441
+    },
+    {
+      "entry": "ppt/media/image44.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image44.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image44.svg",
+      "bytes": 448
+    },
+    {
+      "entry": "ppt/media/image46.png",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image46.png",
+      "relativePath": "template-inspect/assets/ppt/media/image46.png",
+      "bytes": 9751
+    },
+    {
+      "entry": "ppt/media/image41.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image41.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image41.svg",
+      "bytes": 923
+    },
+    {
+      "entry": "ppt/media/image43.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image43.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image43.svg",
+      "bytes": 572
+    },
+    {
+      "entry": "ppt/media/image19.svg",
+      "path": "/Users/luu/Developer/projects/reputation-risk-platform/.tmp-ppt-edit-06/template-inspect/assets/ppt/media/image19.svg",
+      "relativePath": "template-inspect/assets/ppt/media/image19.svg",
+      "bytes": 333
+    }
+  ],
+  "fonts": [
+    "+mj-cs",
+    "+mj-ea",
+    "+mj-lt",
+    "+mn-cs",
+    "+mn-ea",
+    "+mn-lt",
+    "Angsana New",
+    "Arial",
+    "Cordia New",
+    "DaunPenh",
+    "DokChampa",
+    "Ebrima",
+    "Estrangelo Edessa",
+    "Euphemia",
+    "Gautami",
+    "Iskoola Pota",
+    "Javanese Text",
+    "Kalinga",
+    "Kartika",
+    "Latha",
+    "Leelawadee UI",
+    "MV Boli",
+    "Mangal",
+    "Microsoft Himalaya",
+    "Microsoft JhengHei",
+    "Microsoft New Tai Lue",
+    "Microsoft Tai Le",
+    "Microsoft Uighur",
+    "Microsoft Yi Baiti",
+    "Mongolian Baiti",
+    "MoolBoran",
+    "Myanmar Text",
+    "Nirmala UI",
+    "Nyala",
+    "Phagspa",
+    "PingFang SC",
+    "Plantagenet Cherokee",
+    "Raavi",
+    "Segoe UI",
+    "Shruti",
+    "Sylfaen",
+    "Times New Roman",
+    "Tunga",
+    "Vrinda",
+    "新細明體",
+    "游ゴシック",
+    "游ゴシック Light",
+    "等线",
+    "等线 Light",
+    "맑은 고딕"
+  ],
+  "packageParts": {
+    "mediaCount": 85,
+    "slideXmlCount": 8,
+    "chartCount": 0,
+    "tableSlideCount": 0
+  }
+}

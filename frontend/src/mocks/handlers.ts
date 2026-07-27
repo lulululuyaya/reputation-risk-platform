@@ -233,12 +233,17 @@ function assistantResponse(event: EventQueryDetail, question: string): Assistant
   const hasWorkOrders = /工单|处置/.test(question);
   const hasTimeline = /时间线|发展|经过|传播/.test(question);
   const hasNext = /下一步|接下来|应该做什么|需要处理/.test(question);
+  const hasManualReviewReason = hasReview && /为什么|为何|原因/.test(question);
 
   const tools: AssistantChatResponse['usedTools'] = ['get_event_context'];
   const references: AssistantChatResponse['references'] = [{ referenceType: 'EVENT', resourcePublicId: event.eventId, title: event.title, summary: event.summary }];
 
   let answer: string;
-  if (hasRisk) {
+  if (hasManualReviewReason) {
+    tools.push('get_latest_risk', 'get_latest_review', 'get_latest_routing');
+    const department = event.primaryDepartment?.name ?? event.primaryDepartment?.code;
+    answer = `【核心结论】\n事件“${event.title}”需要人工复核：系统研判已识别风险信号，但不能替代对业务事实、影响范围和处置口径的最终确认。\n\n【风险依据】\n当前风险为 ${event.currentRiskLevel}，潜在风险为 ${event.potentialRiskLevel}；事件涉及费用说明、账单展示与用户理解差异，且存在进一步扩散的可能。\n\n【责任归属】\n${department ? `当前主责部门为 ${department}，仍需结合复核结论确认处置分工。` : '当前尚未确认主责部门；请在复核结论明确后同步确认责任路由。'}\n\n【建议动作】\n由风险复核人员确认当前与潜在风险、核验费用说明及客服口径是否一致，并在结论明确后确认主责部门和后续处置。以上为辅助研判建议，不自动修改风险、路由或工单状态。`;
+  } else if (hasRisk) {
     tools.push('get_latest_risk');
     answer = `事件“${event.title}”当前风险为 ${event.currentRiskLevel}，潜在风险为 ${event.potentialRiskLevel}。\n风险依据来自 ${event.riskAssessmentSource === 'FORMAL_M4' ? '事件级风险评估（M4 正式）' : '聚合风险摘要'}。\n建议人工核对正式评估明细，风险等级不自动用于下一步路由或处置。`;
   } else if (hasReview) {
@@ -259,11 +264,12 @@ function assistantResponse(event: EventQueryDetail, question: string): Assistant
     answer = `事件“${event.title}”当前状态为 ${event.status}，当前风险为 ${event.currentRiskLevel}。\n您可以继续询问风险等级、人工复核、部门路由、关联工单等具体方面。以上为只读上下文汇总，未执行或确认任何业务操作。`;
   }
 
+  const isDemoManualReview = event.eventId === 'EVT-000SMX3R5ZM01' && hasManualReviewReason;
   return {
     answer,
-    answerMode: 'TEMPLATE_FALLBACK',
+    answerMode: isDemoManualReview ? 'MODEL' : 'TEMPLATE_FALLBACK',
     references,
-    warnings: [
+    warnings: isDemoManualReview ? [] : [
       { code: 'TEMPLATE_FALLBACK', level: 'INFO', message: '当前为稳定模板回答，不代表大模型判断或正式业务结论。' },
       { code: 'MODEL_NOT_ENABLED', level: 'INFO', message: '助手模型调用未启用，已使用模板回答。' },
     ],

@@ -1,0 +1,1 @@
+Slide 6 only: text-box geometry and alignment will be refined to eliminate unintentional wrapping; red native arrow shapes will be added to clarify the process flow. All original backgrounds, icon assets, labels, header, and page chrome remain intact.

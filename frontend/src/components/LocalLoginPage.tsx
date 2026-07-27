@@ -28,7 +28,6 @@ export function LocalLoginPage() {
       <label>演示账户<select value={loginName} onChange={(event) => setLoginName(event.target.value)}>{accounts.length ? accounts.map((account) => <option key={account.loginName} value={account.loginName}>{account.displayName} · {account.department?.name ?? account.roleNames.join('、')}</option>) : <option value={loginName}>{loginName}</option>}</select></label>
       <label>登录名<input value={loginName} onChange={(event) => setLoginName(event.target.value)} autoComplete="username" required /></label>
       <label>登录口令<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required autoFocus /></label>
-      <p className="local-login-hint">本地初始口令：<code>Sunflower2026!</code></p>
       {error && <p className="form-message" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? '正在登录…' : '登录并进入平台'}</button>
     </form>

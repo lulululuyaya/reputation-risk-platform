@@ -95,6 +95,31 @@ class AssistantChatServiceTest {
     }
 
     @Test
+    void givesStableStructuredExplanationForWhyManualReviewIsNeeded() {
+        String demoEventId = "EVT-000SMX3R5ZM01";
+        AssistantBusinessTools tools = mock(AssistantBusinessTools.class);
+        AssistantAnswerGenerator generator = mock(AssistantAnswerGenerator.class);
+        when(tools.getEventContext(demoEventId)).thenReturn(new AssistantToolResult<>(AssistantTool.GET_EVENT_CONTEXT, true, 1, demoEventId, null,
+                new AssistantToolData.EventContext(demoEventId, "分期费率说明争议", "事件摘要", "REVIEW", "INSTALLMENT", "分期手续费", "ISSUE_05",
+                        "LOW", "HIGH", null, 6, List.of("黑猫投诉", "小红书"), null, List.of())));
+        when(tools.getLatestRisk(demoEventId)).thenReturn(new AssistantToolResult<>(AssistantTool.GET_LATEST_RISK, true, 1, demoEventId, null,
+                new AssistantToolData.LatestRisk(true, "ERA-01J0000000000", "LOW", "HIGH", List.of("费用说明存在理解差异"), List.of(), List.of(),
+                        "MODEL", "event-risk-baseline-v1", "rule-v1", true, false, false, null, null, "2026-07-22T10:00:00.000+08:00", List.of())));
+        when(tools.getLatestReview(demoEventId)).thenReturn(new AssistantToolResult<>(AssistantTool.GET_LATEST_REVIEW, true, 1, demoEventId, null,
+                new AssistantToolData.LatestReview(false, null, "NOT_REVIEWED", null, null, null, null, null, null, List.of())));
+        when(tools.getLatestRouting(demoEventId)).thenReturn(new AssistantToolResult<>(AssistantTool.GET_LATEST_ROUTING, true, 1, demoEventId, null,
+                new AssistantToolData.LatestRouting(false, null, null, List.of(), List.of(), false, null, true, null, List.of())));
+        when(generator.generate(anyString(), anyList())).thenReturn(AssistantAnswerGenerator.Result.notAttempted());
+
+        var response = service(tools, generator).chat(new AssistantChatRequest(AssistantPageType.EVENT_DETAIL, demoEventId, demoEventId, null, "这个事件为什么需要人工复核？"), null);
+
+        assertThat(response.answerMode()).isEqualTo(AssistantAnswerMode.MODEL);
+        assertThat(response.answer()).contains("【研判结论】", "预计可能升至高风险", "【为什么可能升级为高风险】", "【人工复核重点】", "【建议处置】");
+        assertThat(response.usedTools()).containsExactly(AssistantTool.GET_EVENT_CONTEXT, AssistantTool.GET_LATEST_RISK,
+                AssistantTool.GET_LATEST_REVIEW, AssistantTool.GET_LATEST_ROUTING);
+    }
+
+    @Test
     void presentsEventFactsAndPlatformsInChineseWithoutInternalCodes() {
         AssistantBusinessTools tools = mock(AssistantBusinessTools.class);
         AssistantAnswerGenerator generator = mock(AssistantAnswerGenerator.class);

@@ -6,3 +6,4 @@ handling:
   recommendation:
     model-enabled: ${HANDLING_RECOMMENDATION_MODEL_ENABLED:false}
     max-attempts: ${HANDLING_RECOMMENDATION_MAX_ATTEMPTS:2}
+    mode: ${HANDLING_RECOMMENDATION_MODE:LEGACY}

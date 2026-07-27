@@ -1,0 +1,5 @@
+Source deck: 舆情智能巡航_可编辑.pptx
+Structure: 8 slides, all using the DEFAULT layout and a shared Office/PingFang SC theme.
+Slide 6 is a one-off technology-route diagram composed of editable text boxes layered over SVG background and icon assets. No inherited slide placeholders were detected.
+Typography: PingFang SC; red #A20B15 is the primary accent; white and light-gray process bands form the diagram structure.
+Edit contract: preserve all existing slides and visual assets. On slide 6 only, adjust the existing text boxes for readable centered/one-line labels and add red directional arrows in the empty gaps between existing process nodes.

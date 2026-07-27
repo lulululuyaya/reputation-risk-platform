@@ -28,6 +28,8 @@ import java.util.Optional;
 public class DemoWorkflowService {
     private static final List<String> RISK = List.of("LOW","MEDIUM","HIGH","CRITICAL");
     private static final List<String> CANCELLATION_REASONS = List.of("DUPLICATE","CREATED_BY_MISTAKE","EVENT_MERGED","FALSE_POSITIVE","ROUTING_ERROR");
+    private static final String RISK_START_DEMO_EVENT = "EVT-000SMX3R5ZM01";
+    private static final String RISK_START_DEMO_ROUTE_ISSUE = "INSTALLMENT_PRODUCT";
     private final DemoWorkflowRepository repo; private final DistributedIdGenerator ids; private final ObjectMapper json; private final NotificationService notifications;
     public DemoWorkflowService(DemoWorkflowRepository repo, DistributedIdGenerator ids, ObjectMapper json) { this(repo, ids, json, Optional.empty()); }
     @Autowired
@@ -59,9 +61,9 @@ public class DemoWorkflowService {
 
     public Map<String,Object> recommend(String eventCode,Map<String,Object> input) {
         Map<String,Object> event=requireEvent(eventCode); long eventId=number(event,"id"); Map<String,Object> defaults=defaultFor(eventCode);
-        // A pinned Demo default takes precedence for the stable demo event. The
-        // source event's issue code remains untouched and is used for all others.
-        String issue=nonnull(nullable(input,"issueCode"), defaults==null?null:text(defaults,"issueCode"), text(event,"issue_code"));
+        // The stable demo event has a route-only business mapping. It does not
+        // populate any work-order title or handling requirement.
+        String issue=nonnull(nullable(input,"issueCode"), defaults==null?null:text(defaults,"issueCode"), routeIssue(eventCode, text(event,"issue_code")));
         Map<String,Object> mapping=issue==null?null:repo.routeConfig(issue); Map<String,Object> risk=risk(event);
         boolean fallback=booleanValue(input,"analysisFallback",repo.hasFallback(eventId)); boolean cross=booleanValue(input,"crossPlatform",repo.crossPlatform(eventId));
         boolean media=booleanValue(input,"mediaInvolved",false), kol=booleanValue(input,"kolInvolved",false);
@@ -180,6 +182,7 @@ public class DemoWorkflowService {
         Map<String,Object> event=requireEvent(eventCode); long eventId=number(event,"id"); Map<String,Object> risk=risk(event); String id=publicId("OBS");
         repo.insertObservation(decode(id),id,eventId,state,nullable(input,"observationComment"),text(risk,"currentRiskLevel"),text(risk,"potentialRiskLevel"),decision,operator); transition(eventId,state,operator,message,id); return overview(eventCode);
     }
+    private String routeIssue(String eventCode, String eventIssueCode) { return RISK_START_DEMO_EVENT.equals(eventCode) ? RISK_START_DEMO_ROUTE_ISSUE : eventIssueCode; }
     private Map<String,Object> changeWork(String publicId,String expected,String next,String operator,LocalDateTime completed,String message) {
         Map<String,Object> work=repo.workOrder(publicId); requireStatus(work,expected); LocalDateTime accepted=next.equals("ACCEPTED")?LocalDateTime.now():null;
         repo.updateWorkOrder(number(work,"id"),WorkOrderStatusAdapter.toPersistedStatus(next),next.equals("ACCEPTED")?operator:null,accepted,completed); long eventId=number(work,"event_id");
